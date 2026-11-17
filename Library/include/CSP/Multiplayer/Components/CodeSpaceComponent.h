@@ -61,14 +61,14 @@ public:
     /// @brief The engine-wide ComponentSchema describing this component type.
     /// @note Named GetComponentSchema (not GetSchema like other components) because GetSchema()
     /// on this component already returns the replicated per-script `$schema` JSON string.
-    CSP_NO_EXPORT static const ComponentSchema& GetComponentSchema();
+    CSP_NO_EXPORT static const schema::ComponentSchema& GetComponentSchema();
 
     CodeSpaceComponent(csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 
     /// @brief Creates a code space component using the provided schema if it is compatible with the built-in schema.
     /// @see csp::multiplayer::IsCompatible
     CSP_NO_EXPORT static std::unique_ptr<CodeSpaceComponent> TryMake(
-        const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+        const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 
     const csp::common::String& GetScriptAssetPath() const;
     void SetScriptAssetPath(const csp::common::String& Value);
@@ -95,7 +95,7 @@ public:
     csp::common::List<NgxScriptAttribute> GetScriptAttributes() const;
 
 private:
-    CodeSpaceComponent(const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+    CodeSpaceComponent(const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 };
 
 } // namespace csp::multiplayer

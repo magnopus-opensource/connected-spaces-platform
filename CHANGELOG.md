@@ -2,6 +2,230 @@
 
 All notable changes to this project will be documented in this file. For compiled binaries, deployment packages, and version-specific artifacts, please visit our [GitHub Releases](https://github.com/magnopus-opensource/connected-spaces-platform/releases).
 
+## [7.2.0]
+
+### 🔥 ❗Breaking Changes
+
+- [NT-0] refac!: Remove the sinkhole Quota System by @MAG-AdamThorn
+  The QuotaSystem was a sinkhole system, in that it wrapped backend service endpoints without adding any business logic at the CSP level.
+  Now that client teams are making quota requests directly to the backend services, we can safely remove this sinkhole system and its tests.
+  
+  The following breaking changes have been made:
+  - The `Quota` and `QuotaSystem` classes have been removed.
+  - The `UserSystem::GetCheckoutSessionUrl()` method signature has changed to take a Tiername String as the first argument rather than a TierNames enum.
+  - The `SystemsManager::GetQuotaSystem()` method has been removed.
+  
+- [OF-1942] refac!: Remove the Voip System by @MAG-AdamThorn
+  The `VoipSystem` is not being used by client applications and there are no plans to make use of it in the future. All clients manage Voip themselves directly.  We are therefore removing this system.
+
+### 📔 📔 Documentation
+
+- [OB-3918] docs: Make Global/Local space statements in entity/component docs consistent and correct by @MAG-ElliotMorris.
+
+### 💫 💥 Code Refactors
+
+- [OF-1923] fix!: Update ClientId to uint32 by @MAG-mv
+  Usage of ClientId has been changed from uint64_t to uint32_t to match mcs.
+  This affects MultiplayerConnection::GetClientId and NetworkEventBus::SendNetworkEventToClient.
+  No client changes should have to be made to account for this.
+
+- [OB-6121] refac: Un-deprecate `ExternalResourceAssetId` for animated and static model components by @MAG-ThomasGreenhalgh
+  Un-deprecate `GetExternalResourceAssetId` and `SetExternalResourceAssetId` for both `AnimatedModelSpaceComponent` and `StaticModelSpaceComponent`.
+  Clients should continue to set the `ExternalResourceAssetId` to the id of the original model asset even when LODs are generated or set for the LOD chain of the collection.
+
+## [7.1.0]
+
+### 🔥 ❗Breaking Changes
+
+- [OF-1902] refac!: Remove redundant SSO flows by @MAG-AdamThorn
+  Now that we have federated login, we no-longer require a means by which users can authenticate directly using third party SSO.
+  
+  The following public UserSystem methods have been removed.
+  - `UserSystem::GetThirdPartyProviderAuthorizeURL()`
+  - `UserSystem::LoginToThirdPartyAuthenticationProvider()`
+
+- [OF-1894] build!: Remove the legacy premake build system by @mag-lt
+  Removes the premake scripts and `generate_solution*`, along with premake-only tooling, all submodules, and the
+  vendored dependencies CMake doesn't use. CMake + Conan is now the only way to build CSP, see the
+  [build system guide](Library/docs/source/manual/building/build-system.md).
+
+- [OF-1864] feat!: Upgrade to C++20 by @mag-lt.
+  The CMake build now compiles CSP as C++20, which is now the minimum standard required to build and consume CSP.
+  The premake build has not been updated, as it is being phased out.
+
+  If you consume CSP via CMake, you should not need to do anything. `cxx_std_20` is a public usage requirement of the
+  library target, so your targets are moved to C++20 automatically. Otherwise, you need to compile any code that
+  includes CSP's headers as C++20.
+
+  No C++20 features are used yet, in the public headers or internally, but we intend to start using them soon.
+
+- [OF-1666] feat!: Refactor CSP event deserialization by @MAG-mv
+  This is mostly an internal refactor of the way CSP deserializes server events.
+  This also removes the NetworkEventData base class from our events (e.g AssetDetailBlobChangedNetworkEventData), making this a breaking change. The data that was removed is technically unneeded, as it gets deserialized into the strongly typed values on the event.
+  Internal event types have also been changed, due to this, events are now incompatible for older clients.
+
+### 🔩 🔧 Ci
+
+- [OF-1894] ci: Remove the remaining TeamCity scripts and workflows by @mag-lt
+  These relied on premake, so they're retired alongside it. CSP is now built and packaged only with GitHub Actions.
+
+### 🐛 🔨 Bug Fixes
+
+- [OF-1885] fix: CSP no longer crashes when entity fetching internally fails with an exception by @MAG-mv
+  We found this issue specifically when a space is deleted before SetEntityFetchCompleteCallback had complete. However, if this call failed internally for other reasons,
+  CSP could still crash. If a failure is found SetEntityFetchCompleteCallback will be called with 0 entities passed, and an error log callback will be fired.
+
+- [OB-5497] fix: Introduce mutex to control access to PocoWebSocket ptr by @MAG-AdamThorn
+  Fix an issue whereby one thread may be trying to Send on the `PocoWebSocket` while it is being teared down by another thread. This was caused by `connection_impl::send()` only checking `connection_state == connected` before calling Send. However, it is only after the call to `CSPWebsocketClient::Stop()` returns that the connection state is changed. However, `ScopeLeadershipManager::SendHeartbeatIfElectedScopeLeader()` and entity creation both use the main thread via `CSPFoundation::Tick()`. The issue occurs when the connection state check made via send() passes while ReceiveThread is mid teardown.
+
+  To fix this issue I have introduced a new mutex (PocoWebSocketMutex) to control access to the PocoWebSocket pointer.
+
+  A regression test has also been added (`SendStopRaceConditionRegressionTest`) which replicates the behaviour by having multiple threads call Send in a loop and then calling Stop, which ultimately deletes and nulls the `PocoWebSocket`. This test was failing as expected, but after making the changes to ensure Send/Stop coordinate their access to `PocoWebSocket`, it now passes reliably.
+  
+### 💫 💥 Code Refactors
+
+- [NT-0] refac: Remove logger.h by @MAG-AdamThorn
+  The CSP_LOG macro was used internally by the LogSystem to log to the debugger output on Windows and logcat on Android as well as to write the log to disk. As all clients register a logging callback, debugger output is not necessary and no-one was using the log file. In addition one of the internal teams encountered an issue whereby their deadline render machines were trying to write the logs to somewhere they did not have access and failing as a result. After removing the call to `SaveLogToFile()` and working it through it became clear we did not need the `logger.h` file at all so it has been removed.
+
+## [6.49.0] / [7.0.0]
+
+### 🔩 🔧 Ci
+
+- Completed the migration of our build pipeline from TeamCity to GitHub Actions.
+  - `v6.49.0` is the final release produced via TeamCity.
+  - `v7.0.0` is the first release produced via GitHub Actions.
+  
+  Both releases contain identical changes.
+
+### 🔥 ❗Breaking Changes
+
+- [NT-0] chore!: Remove SpaceID args from SiteInfo functions by @ElliotMorris
+           - `AddSiteInfo(const SpaceId&, SiteInfo&, Callback)` now `AddSiteInfo(const SiteInfo&, Callback)`
+           - `RemoveSiteInfo(const SpaceId&, SiteInfo&, Callback)` now `RemoveSiteInfo(const SiteInfo&, Callback)` 
+        The mutable input param was confusing and breaking const correctness assumptions, we always just put the spaceID provided
+        into the siteinfo anyway. Callers should now populate the space ID field in the site info object before passing to the function.           
+
+### 🍰 🙌 New Features
+
+- [OF-1890] feat: Two step material retrieval. By @mag-lt.
+  Clients already fetch most asset data themselves, from an `Asset`'s `Uri`. Materials were the exception, where CSP
+  did the downloading and the parsing on their behalf. This brings materials in line with the rest.
+
+  Retrieving a material is now a two step process. `AssetSystem::GetMaterialInfo` and `AssetSystem::GetMaterialInfos`
+  report where materials can be downloaded from, as a `MaterialInfo`. Clients fetch those uris themselves, and pass
+  the data to `AssetSystem::ParseMaterial` along with the info it came from, to get a `Material`.
+
+  The payload is passed back as a `BufferAssetDataSource`, as used elsewhere in the asset APIs. It is opaque to
+  clients, who only need to hand back the bytes they fetched.
+
+  Migrating from the material APIs, all of which are deprecated:
+  - `GetMaterial` becomes `GetMaterialInfo`, a fetch of the info's `Uri`, then `ParseMaterial`. In languages with
+    async/await that is two lines either side of the fetch, otherwise it is another level of nested callbacks.
+  - `GetMaterials` becomes `GetMaterialInfos`, then that same fetch and parse for each info. This one is more
+    involved, as CSP previously ran every download and joined the results. Clients now decide how to run them, and
+    get finer control over failures, which were previously logged and silently dropped from the results.
+  - `GetMaterialFromUri` becomes a fetch of the uri, then `ParseMaterialFromAssetCollection`. That covers material
+    data located without asking CSP, such as from a scene description, where there is no `MaterialInfo` to be had.
+
+  Separately, CSP is getting out of downloading asset data altogether, so the remaining APIs that do it are
+  deprecated too:
+  - `DownloadAssetData` and `DownloadAssetDataEx` become a fetch of `Asset::Uri`.
+  - `GetAssetDataSize` becomes a HEAD request for `Asset::Uri`, reading its content-length.
+
+  Everything deprecated here will be removed in a future release.
+
+- [OF-1896] feat!: Add double support to `ReplicatedValue`. By @mag-lt.
+  `ReplicatedValue` can now hold a `double` as well as a `float`, via `SetDouble`/`GetDouble` and a new `Double`
+  case on the `ReplicatedValueType` enum. Component schemas can declare `double` properties, which behave as the
+  other primitive types do.
+
+  This is a **breaking change** to custom events sent via the `NetworkEventBus`. Float event arguments were previously
+  sent using the wire type for doubles, leaving no way to tell the two apart. Each is now sent using the
+  corresponding wire type.
+  Clients need to be updated together. Entity and component replication are unaffected.
+  
+### 🐛 🔨 Bug Fixes
+
+- [OB-2824] fix: Retry failing requests on web platforms by @ElliotMorris
+  CSP has a retry mechanism for certain failing requests, but it appears on web platforms, that mechanism has not been working since 2023,
+  ater [this](https://github.com/magnopus-opensource/connected-spaces-platform/commit/a73e98d559eb16771f1b8bf6254704ad082161e0) commit. 
+  Re-enable the retry mechanism as intended for web platforms. Non-web platforms are not effected, and have always had a retry mechanism.
+  
+  Codes that are retried are : 
+    - 0 (Network error)
+    - 429
+    - 408
+    - Anything above 500.
+  
+  This is historical, and could probably use some refinement.
+
+###  🔨 🔨 Chore
+  
+- [NT-0] chore: Various bindings-motivated const correctness changes by @ElliotMorris
+    - `Array<AssetCollection>&` arg made `const Array<AssetCollections>&` in `DeleteMultipleAssetCollections` and `CopyAssetcollectionsToSpace`
+    - `Map<String,String>&` arg made const `Map<String,String>`& in `CreateMaterial`
+    - `const String& GraphQLResult::GetResponse()` made `const String& GraphQLResult::GetResponse() const`
+
+- [NT-0] feat: PDB files are now installed for Debug and RelWithDebInfo builds by @MAG-mv
+
+## [6.48.0]
+
+### 🍰 🙌 New Features
+
+- [OF-1888] feat!: Extend component schemas with value constraints, string map properties, scripting opt-out, and an API to export built-in schemas as JSON. By @mag-lt.
+
+  Added to component schema:
+  - `range` (`min`/`max`) on `int` and `float` properties, and `options` (distinct set of named values) on `int`, `float` and `string` properties, which provides a way of expressing enum cases in a more general way. These constraints are checked by `ComponentBase::SetProperty`, and non-conforming values are rejected (with a warning in the log)
+  - `stringToStringMap` property type, bound into scripting as a plain JS object (which facilitates exposing `materialOverrides` to scripting).
+  - `scriptable` flag on components and properties to opt out of automatically binding into the script system, true when unspecified. False on a component opts the whole component out.
+
+  Added to public API:
+  - `csp::GetComponentSchemasJson()`, which dumps the built-in schemas as pretty printed JSON.
+
+  Breaking API changes:
+  - Removed `IRealtimeEngine::GetComponentSchemaRegistry()` and `IComponentSchemaRegistry`. 
+  - `ComponentSchema` and `ComponentProperty` are no longer public types. Schema types are now internal. JSON is the only way to define a component schema.
+  - The realtime engine constructors taking `Array<ComponentSchema>` are now `CSP_NO_EXPORT`. Use the `List<String>` JSON overloads instead.
+  - No clients had adopted the above, so this shouldn't have any practical impact
+
+### 🐛 🔨 Bug Fixes
+  
+- [OB-5315] fix: Route remote script updates through the same binding path as local script updates go through. (OnSourceChanged). By @MAG-ElliotMorris
+  Prior to this, we were not clearing the `MessageMap` or `PropertyMap` containers as we should, which meant any `subscribeToMessage`
+  events would keep executing if the script was modified on a remote client.
+  This also causes us to call `ResetContext` when the script is modified, which also seems like the right thing to be doing.
+  
+- [OF-1882] fix: Guard RealtimeEngine destruction pathway against null NetworkEventBus, which could cause crashes on out-of-order teardown in GC'd langauges. By @MAG-ElliotMorris
+
+###  🔨 🔨 Chore
+
+- [NT-0] chore: Remove unreferenced `multiplayer::ExternalLinkActions`, `multiplayer::VideoPlayerActions` and `multiplayer::AnimatedModelActions` enums. By @MAG-ElliotMorris
+
+## [6.47.0]
+
+### 🐛 🔨 Bug Fixes
+
+- [OB-5754] fix!: Expose base component name vs deprecated name to scripting for Image, ExternalLink, FiducialMarker, and VideoPlayer components. @mag-lt.
+  This addresses a regression introduced in 6.38.0 made in the context of binding components created w/ Schemas into scripts automatically.
+  The `name` property in scripts accidentally switched back to the older deprecated name property on the video player vs the name corresponding
+  to `ComponentBase::GetComponentName()`/`ComponentBase::SetComponentName()`. This has now been rectified.
+  Additionally, `Image`, `ExternalLink`, and `FiducialMarker` have also been updated to return the `ComponentName` vs the deprecated name in scripts,
+  as these were never updated to do so. This is technically a breaking change (without doing a data migration on the server), but should be low impact
+  in practice.
+
+###  🔨 🔨 Chore
+
+- [OF-1835] chore: Remove handling for old AsyncCallCompleted event data structure. By@MAG-AdamThorn
+  Remove backwards compatibility logic for legacy `AsyncCallCompleted` event data structure.
+  
+- [NT-0] chore: Add -fstandalone-debug to Emscripten Debug builds. By @MAG-ElliotMorris
+  This should improve symbol availability when debugging in the browser.
+  
+📔 📔 Documentation
+
+- [NT-0] doc: Add additional clarifying docs to EventBus deregistration. By @MAG-ElliotMorris
+  Clarify that these methods immediately delete the callback, and should not be called whilst in the callback.
+
 ## [6.46.0]
 
 ### 🔌 API Changes

@@ -5,7 +5,7 @@ set(CSP_ROOT_INCLUDE_DIR ${CSP_INCLUDE_DIR}/CSP)
 set(CSP_COMMON_INCLUDE_DIR ${CSP_INCLUDE_DIR}/CSP/Common)
 set(CSP_COMMON_SOURCE_DIR  ${CSP_SOURCE_DIR}/Common)
 
-set(CSP_COMMON_PUBLIC_INCLUDES 
+set(CSP_COMMON_PUBLIC_INCLUDES
     ${CSP_COMMON_INCLUDE_DIR}/Array.h
     ${CSP_COMMON_INCLUDE_DIR}/CancellationToken.h
     ${CSP_COMMON_INCLUDE_DIR}/ContinuationUtils.h
@@ -63,7 +63,6 @@ set(CSP_COMMON_SOURCES
 
     ${CSP_COMMON_SOURCE_DIR}/Systems/Log/LogSystem.cpp
 
-    ${CSP_COMMON_SOURCE_DIR}/Web/HttpAuth.cpp
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpPayload.cpp
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpProgress.cpp
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpRequest.cpp
@@ -107,20 +106,19 @@ set(CSP_COMMON_SOURCES
 
 )
 
-set(CSP_COMMON_PRIVATE_INCLUDES 
+set(CSP_COMMON_PRIVATE_INCLUDES
     ${CSP_COMMON_SOURCE_DIR}/Convert.h
     ${CSP_COMMON_SOURCE_DIR}/DateTime.h
     ${CSP_COMMON_SOURCE_DIR}/Encode.h
-    ${CSP_COMMON_SOURCE_DIR}/Logger.h
     ${CSP_COMMON_SOURCE_DIR}/LoginStateData.h
     ${CSP_COMMON_SOURCE_DIR}/NumberFormatter.h
     ${CSP_COMMON_SOURCE_DIR}/Queue.h
+    ${CSP_COMMON_SOURCE_DIR}/Result.h
     ${CSP_COMMON_SOURCE_DIR}/Scheduler.h
     ${CSP_COMMON_SOURCE_DIR}/ThreadPool.h
     ${CSP_COMMON_SOURCE_DIR}/UUIDGenerator.h
     ${CSP_COMMON_SOURCE_DIR}/Wrappers.h
 
-    ${CSP_COMMON_SOURCE_DIR}/Web/HttpAuth.h
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpPayload.h
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpProgress.h
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpRequest.h

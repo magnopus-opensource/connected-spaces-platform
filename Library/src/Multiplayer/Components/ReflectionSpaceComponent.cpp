@@ -15,11 +15,12 @@
  */
 
 #include "CSP/Multiplayer/Components/ReflectionSpaceComponent.h"
-
-#include "CSP/Multiplayer/ComponentSchema.h"
+#include "Multiplayer/ComponentSchema.h"
 
 namespace csp::multiplayer
 {
+
+using namespace schema;
 
 const auto Schema = ComponentSchema {
     static_cast<ComponentSchema::TypeIdType>(ComponentType::Reflection),
@@ -27,40 +28,49 @@ const auto Schema = ComponentSchema {
     csp::common::Array<ComponentProperty> {
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::Name_DEPRECATED),
-            {}, // not exposed to scripting
-            "",
+            "name_DEPRECATED",
+            PlainValue<std::string> { "" },
+            /*.IsScriptable =*/false,
         },
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::ReflectionAssetId),
             "reflectionAssetId",
-            "",
+            PlainValue<std::string> { "" },
         },
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::AssetCollectionId),
             "assetCollectionId",
-            "",
+            PlainValue<std::string> { "" },
         },
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::Position),
             "position",
-            csp::common::Vector3::Zero(),
+            PlainValue<csp::common::Vector3> { csp::common::Vector3::Zero() },
         },
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::Scale),
             "scale",
-            csp::common::Vector3::One(),
+            PlainValue<csp::common::Vector3> { csp::common::Vector3::One() },
         },
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::ReflectionShape),
             "reflectionShape",
-            static_cast<int64_t>(ReflectionShape::UnitBox),
+            EnumeratedValue<int64_t> {
+                static_cast<int64_t>(ReflectionShape::UnitBox),
+                {
+                    SchemaOption<int64_t> { "UnitSphere", static_cast<int64_t>(ReflectionShape::UnitSphere) },
+                    SchemaOption<int64_t> { "UnitBox", static_cast<int64_t>(ReflectionShape::UnitBox) },
+                },
+            },
         },
         {
             static_cast<ComponentProperty::KeyType>(ReflectionPropertyKeys::ThirdPartyComponentRef),
-            {}, // not exposed to scripting
-            "",
+            "thirdPartyComponentRef",
+            PlainValue<std::string> { "" },
+            /*.IsScriptable =*/false,
         },
     },
+    /*.IsScriptable =*/false, // not exposed to scripting historically, so honouring that for now
 };
 
 const ComponentSchema& ReflectionSpaceComponent::GetSchema() { return Schema; }

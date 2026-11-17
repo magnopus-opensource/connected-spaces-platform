@@ -26,20 +26,26 @@ class IJSScriptRunner;
 class IRealtimeEngine;
 }
 
+namespace csp::multiplayer::schema
+{
+class ComponentSchemaRegistry;
+}
+
 namespace csp::multiplayer
 {
 
 class EntityScriptBinding : public csp::common::IScriptBinding
 {
 public:
-    EntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, bool LocalScope = false);
+    EntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, bool LocalScope = false,
+        const schema::ComponentSchemaRegistry* Registry = nullptr);
     ~EntityScriptBinding();
 
 
     void Bind(int64_t ContextId, csp::common::IJSScriptRunner& ScriptRunner) override;
 
     static EntityScriptBinding* BindEntitySystem(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem,
-        csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope = false);
+        csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope = false, const schema::ComponentSchemaRegistry* Registry = nullptr);
     static void RemoveBinding(EntityScriptBinding* InEntityBinding, csp::common::IJSScriptRunner& ScriptRunner);
 
 private:
@@ -47,6 +53,7 @@ private:
     std::unique_ptr<SchemaCacheImpl> SchemaCache;
 
     csp::common::IRealtimeEngine* EntitySystem;
+    const schema::ComponentSchemaRegistry* SchemaRegistry;
     csp::common::LogSystem& LogSystem;
     bool LocalScope;
 };

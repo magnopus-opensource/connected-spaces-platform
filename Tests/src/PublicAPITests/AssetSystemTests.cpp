@@ -20,6 +20,7 @@
 #include "CSP/Systems/Assets/AssetSystem.h"
 #include "CSP/Systems/Spaces/SpaceSystem.h"
 #include "CSP/Systems/SystemsManager.h"
+#include "Multiplayer/MCS/MCSTypes.h"
 #include "RAIIMockLogger.h"
 #include "Services/PrototypeService/PrototypeServiceApiMock.h"
 #include "SpaceSystemTestHelpers.h"
@@ -354,11 +355,9 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, CreateAssetCollectionTest)
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
     csp::common::String UserId;
 
@@ -401,8 +400,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, CreateAssetCollectionNoSpaceTest)
 
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
     csp::common::String UserId;
 
@@ -440,14 +438,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, GetAssetCollectionsByIdsTest)
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName1[256];
-    SPRINTF(UniqueAssetCollectionName1, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName1 = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetCollectionName2[256];
-    SPRINTF(UniqueAssetCollectionName2, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName2 = MakeUniqueName(TestAssetCollectionName);
 
     csp::common::String UserId;
 
@@ -513,14 +508,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, CreateAssetTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String ThirdPartyPackagedAssetIdentifier;
     ThirdPartyPackagedAssetIdentifier = "OKO interoperable assets Test";
@@ -577,11 +569,9 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, CreateAssetNoSpaceTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String ThirdPartyPackagedAssetIdentifier;
     ThirdPartyPackagedAssetIdentifier = "OKO interoperable assets Test";
@@ -634,14 +624,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateExternalUriAssetTest)
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
     const char* TestExternalUri = "https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/Duck/glTF-Binary/Duck.glb";
     const char* TestExternalMimeType = "model/gltf-binary";
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String ThirdPartyPackagedAssetIdentifier;
     ThirdPartyPackagedAssetIdentifier = "OKO interoperable assets Test";
@@ -713,17 +700,14 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, GetAssetsByCollectionIdsTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName1[256], UniqueAssetCollectionName2[256];
-    SPRINTF(UniqueAssetCollectionName1, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
-    SPRINTF(UniqueAssetCollectionName2, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName1 = MakeUniqueName(TestAssetCollectionName);
+    const auto UniqueAssetCollectionName2 = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName1[256], UniqueAssetName2[256], UniqueAssetName3[256];
-    SPRINTF(UniqueAssetName1, "%s-%s", TestAssetName, GetUniqueString().c_str());
-    SPRINTF(UniqueAssetName2, "%s-%s", TestAssetName, GetUniqueString().c_str());
-    SPRINTF(UniqueAssetName3, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName1 = MakeUniqueName(TestAssetName);
+    const auto UniqueAssetName2 = MakeUniqueName(TestAssetName);
+    const auto UniqueAssetName3 = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -803,17 +787,13 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, FindAssetCollectionsTest)
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName1[256];
-    SPRINTF(UniqueAssetCollectionName1, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName1 = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetCollectionName2[256];
-    SPRINTF(UniqueAssetCollectionName2, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName2 = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetCollectionName3[256];
-    SPRINTF(UniqueAssetCollectionName3, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName3 = MakeUniqueName(TestAssetCollectionName);
 
     csp::common::String UserId;
 
@@ -940,17 +920,13 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, GetAssetsByDifferentCriteriaTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueFirstAssetName[256];
-    SPRINTF(UniqueFirstAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueFirstAssetName = MakeUniqueName(TestAssetName);
 
-    char UniqueSecondAssetName[256];
-    SPRINTF(UniqueSecondAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueSecondAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1046,20 +1022,15 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, GetAssetsFromMultipleAssetCollectio
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueFirstAssetCollectionName[256];
-    SPRINTF(UniqueFirstAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueFirstAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueSecondAssetCollectionName[256];
-    SPRINTF(UniqueSecondAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueSecondAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueFirstAssetName[256];
-    SPRINTF(UniqueFirstAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueFirstAssetName = MakeUniqueName(TestAssetName);
 
-    char UniqueSecondAssetName[256];
-    SPRINTF(UniqueSecondAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueSecondAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1148,14 +1119,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsFileTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1176,7 +1144,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsFileTest)
     CreateAsset(AssetSystem, AssetCollection, UniqueAssetName, nullptr, nullptr, Asset);
     auto FilePath = std::filesystem::absolute("assets/Test.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
     const csp::common::String& FileNoMimeType = "";
     const csp::common::String& FileMimeType = "application/json";
 
@@ -1268,14 +1236,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsIncorrectFileTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1296,7 +1261,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsIncorrectFileTest)
     CreateAsset(AssetSystem, AssetCollection, UniqueAssetName, nullptr, nullptr, Asset);
     auto FilePath = std::filesystem::absolute("assets/Incorrect_File.jpg");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     // Upload data
     auto [Result] = AWAIT_PRE(AssetSystem, UploadAssetData, RequestPredicateWithProgress, AssetCollection, Asset, Source);
@@ -1329,11 +1294,9 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsFileNoSpaceTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1349,7 +1312,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsFileNoSpaceTest)
     CreateAsset(AssetSystem, AssetCollection, UniqueAssetName, nullptr, nullptr, Asset);
     auto FilePath = std::filesystem::absolute("assets/Test.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
     const csp::common::String& FileNoMimeType = "";
     const csp::common::String& FileMimeType = "application/json";
 
@@ -1435,14 +1398,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetWithUnencodedSpace)
     constexpr const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     constexpr const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1463,7 +1423,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetWithUnencodedSpace)
     CreateAsset(AssetSystem, AssetCollection, UniqueAssetName, nullptr, nullptr, Asset);
     auto FilePath = std::filesystem::absolute("assets/TestWith Space.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     // Upload data
     auto [UploadResult] = AWAIT_PRE(AssetSystem, UploadAssetData, RequestPredicateWithProgress, AssetCollection, Asset, Source);
@@ -1503,14 +1463,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetWithEncodedSpace)
     constexpr const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     constexpr const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1531,7 +1488,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetWithEncodedSpace)
     CreateAsset(AssetSystem, AssetCollection, UniqueAssetName, nullptr, nullptr, Asset);
     auto FilePath = std::filesystem::absolute("assets/TestWithEncoded%20Space.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     // Upload data
     auto [UploadResult] = AWAIT_PRE(AssetSystem, UploadAssetData, RequestPredicateWithProgress, AssetCollection, Asset, Source);
@@ -1571,14 +1528,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsBufferTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1662,14 +1616,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetDataAsFileTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1691,7 +1642,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetDataAsFileTest)
     // Upload data
     auto FilePath = std::filesystem::absolute("assets/Test.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     Source.SetMimeType("application/json");
 
@@ -1708,7 +1659,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetDataAsFileTest)
 
     // Replace data
     FilePath = std::filesystem::absolute("assets/Test2.json");
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     printf("Uploading new asset data...\n");
 
@@ -1749,14 +1700,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetDataAsBufferTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1780,7 +1728,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetDataAsBufferTest)
     // Upload data
     auto FilePath = std::filesystem::absolute("assets/Test.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     Source.SetMimeType("application/json");
 
@@ -1848,11 +1796,9 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetCollectionMetadataTest)
 
     csp::common::Array<csp::common::String> Tags = { "tag-test" };
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1897,11 +1843,9 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, GetAssetDataSizeTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION";
     const char* TestAssetName = "CSP-UNITTEST-ASSET";
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String UserId;
 
@@ -1965,14 +1909,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, ThirdPartyPackagedAssetIdentifierTe
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     csp::common::String ThirdPartyPackagedAssetIdentifier = "OKO interoperable assets Test";
     csp::common::String ThirdPartyPackagedAssetIdentifierLocal = "OKO interoperable assets Test Local";
@@ -2047,14 +1988,11 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessedCallbackTest)
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     // Log in
     csp::common::String UserId;
@@ -2066,13 +2004,18 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessedCallbackTest)
         SpaceSystem, UniqueSpaceName, TestSpaceDescription, csp::systems::SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, Space);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) {});
+    
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
+
     RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) {});
 
     // Enter space
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
-
     EXPECT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Setup Asset callback
     bool AssetDetailBlobChangedCallbackCalled = false;
@@ -2106,7 +2049,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessedCallbackTest)
     // Upload data
     auto FilePath = std::filesystem::absolute("assets/Test.json");
     csp::systems::FileAssetDataSource Source;
-    Source.FilePath = FilePath.u8string().c_str();
+    Source.FilePath = ToString(FilePath);
 
     Source.SetMimeType("application/json");
 
@@ -2140,8 +2083,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessGracefulFailureCallback
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Log in
     csp::common::String UserId;
@@ -2179,15 +2121,22 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessGracefulFailureCallback
 
     AssetSystem->SetAssetDetailBlobChangedCallback(AssetDetailBlobChangedCallback);
 
-    csp::common::ReplicatedValue Param1 = static_cast<int64_t>(csp::common::EAssetChangeType::Invalid);
-    csp::common::ReplicatedValue Param2 = "";
-    csp::common::ReplicatedValue Param3 = "";
-    csp::common::ReplicatedValue Param4 = "";
-    csp::common::ReplicatedValue Param5 = "";
+    std::map<uint16_t, mcs::ItemComponentData> Components;
+    Components[1] = mcs::ItemComponentData { std::optional<uint16_t> { static_cast<uint16_t>(csp::common::EAssetChangeType::Invalid) } };
+    Components[100] = mcs::ItemComponentData { std::string { "" } };
+    Components[101] = mcs::ItemComponentData { std::string { "" } };
+    Components[102] = mcs::ItemComponentData { std::string { "" } };
+    Components[200] = mcs::ItemComponentData { std::string { "" } };
 
-    SystemsManager.GetEventBus()->SendNetworkEventToClient(
-        NetworkEventBus::StringFromNetworkEvent(NetworkEventBus::NetworkEvent::AssetDetailBlobChanged), { Param1, Param2, Param3, Param4, Param5 },
-        Connection->GetClientId(), [](ErrorCode Error) { EXPECT_EQ(Error, ErrorCode::None); });
+    mcs::EventMessage Event { NetworkEventBus::StringFromNetworkEvent(NetworkEventBus::NetworkEvent::AssetDetailBlobChanged).c_str(),
+        static_cast<uint32_t>(Connection->GetClientId()), static_cast<uint32_t>(Connection->GetClientId()), Components };
+
+    SignalRSerializer Serializer;
+    Serializer.WriteValue(Event);
+
+    std::vector<signalr::value> Params { Serializer.Get() };
+
+    Connection->GetSignalRConnection()->Send("SendEventMessage", Params);
 
     // Wait for message
     WaitForCallback(AssetDetailBlobChangedCallbackCalled);
@@ -2244,11 +2193,9 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, AssetSystemTests, CopyAssetCollectionTest)
     const char* TestAssetName = "CSP-UNITTEST-ASSET-MAG";
     auto FilePath = std::filesystem::absolute("assets/test.json");
 
-    char SourceSpaceName[256];
-    SPRINTF(SourceSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto SourceSpaceName = MakeUniqueName(TestSpaceName);
 
-    char DestSpaceName[256];
-    SPRINTF(DestSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto DestSpaceName = MakeUniqueName(TestSpaceName);
 
     csp::systems::AssetCollection SourceAssetCollection;
 
@@ -2264,11 +2211,9 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, AssetSystemTests, CopyAssetCollectionTest)
         CreateSpace(
             SpaceSystem, SourceSpaceName, SpaceDescription, csp::systems::SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, SourceSpace);
 
-        char AssetCollectionName[256];
-        SPRINTF(AssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+        const auto AssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-        char AssetName[256];
-        SPRINTF(AssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+        const auto AssetName = MakeUniqueName(TestAssetName);
 
         // Create an asset collection that belongs to the source space with a single valid asset
         CreateAssetCollection(AssetSystem, SourceSpace.Id, nullptr, AssetCollectionName, nullptr, nullptr, SourceAssetCollection);
@@ -2279,7 +2224,7 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, AssetSystemTests, CopyAssetCollectionTest)
 
         // Upload data for the source asset we have created
         csp::systems::FileAssetDataSource Source;
-        Source.FilePath = FilePath.u8string().c_str();
+        Source.FilePath = ToString(FilePath);
         Source.SetMimeType("application/json");
 
         printf("Uploading source asset data...\n");
@@ -2461,17 +2406,13 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, GetAssetCollectionCountTest)
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
     const char* TestAssetCollectionName = "CSP-UNITTEST-ASSETCOLLECTION-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniqueAssetCollectionName1[256];
-    SPRINTF(UniqueAssetCollectionName1, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName1 = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetCollectionName2[256];
-    SPRINTF(UniqueAssetCollectionName2, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName2 = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetCollectionName3[256];
-    SPRINTF(UniqueAssetCollectionName3, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName3 = MakeUniqueName(TestAssetCollectionName);
 
     csp::common::String UserId;
 

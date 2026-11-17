@@ -15,8 +15,8 @@
  */
 
 #include "CSP/Multiplayer/Components/CollisionSpaceComponent.h"
+#include "Multiplayer/ComponentSchema.h"
 
-#include "CSP/Multiplayer/ComponentSchema.h"
 #include "Multiplayer/Script/ComponentBinding/CollisionSpaceComponentScriptInterface.h"
 
 namespace
@@ -31,6 +31,8 @@ constexpr const float DefaultCapsuleHalfHeight = 1.f;
 namespace csp::multiplayer
 {
 
+using namespace schema;
+
 const auto Schema = ComponentSchema {
     static_cast<ComponentSchema::TypeIdType>(ComponentType::Collision),
     "Collision",
@@ -38,64 +40,80 @@ const auto Schema = ComponentSchema {
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::Position),
             "position",
-            csp::common::Vector3 { 0, 0, 0 },
+            PlainValue<csp::common::Vector3> { csp::common::Vector3 { 0, 0, 0 } },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::Rotation),
             "rotation",
-            csp::common::Vector4 { 0, 0, 0, 1 },
+            PlainValue<csp::common::Vector4> { csp::common::Vector4 { 0, 0, 0, 1 } },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::Scale),
             "scale",
-            csp::common::Vector3 { 1, 1, 1 },
+            PlainValue<csp::common::Vector3> { csp::common::Vector3 { 1, 1, 1 } },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::CollisionShape),
             "collisionShape",
-            static_cast<int64_t>(CollisionShape::Box),
+            EnumeratedValue<int64_t> {
+                static_cast<int64_t>(CollisionShape::Box),
+                {
+                    SchemaOption<int64_t> { "Box", static_cast<int64_t>(CollisionShape::Box) },
+                    SchemaOption<int64_t> { "Mesh", static_cast<int64_t>(CollisionShape::Mesh) },
+                    SchemaOption<int64_t> { "Capsule", static_cast<int64_t>(CollisionShape::Capsule) },
+                    SchemaOption<int64_t> { "Sphere", static_cast<int64_t>(CollisionShape::Sphere) },
+                },
+            },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::CollisionMode),
             "collisionMode",
-            static_cast<int64_t>(CollisionMode::CollisionStatic),
+            EnumeratedValue<int64_t> {
+                static_cast<int64_t>(CollisionMode::Collision),
+                {
+                    SchemaOption<int64_t> { "Collision", static_cast<int64_t>(CollisionMode::Collision) },
+                    SchemaOption<int64_t> { "Trigger", static_cast<int64_t>(CollisionMode::Trigger) },
+                },
+            },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::CollisionAssetId),
             "collisionAssetId",
-            "",
+            PlainValue<std::string> { "" },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::AssetCollectionId),
             "assetCollectionId",
-            "",
+            PlainValue<std::string> { "" },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::ThirdPartyComponentRef),
-            {}, // not exposed to scripting
-            "",
+            "thirdPartyComponentRef",
+            PlainValue<std::string> { "" },
+            /*.IsScriptable =*/false,
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::IsEnabled),
-            {}, // not exposed to scripting
-            true,
+            "isEnabled",
+            PlainValue<bool> { true },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::Friction),
             "friction",
-            0.5f,
+            PlainValue<float> { 0.5f },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::Restitution),
             "restitution",
-            0.0f,
+            PlainValue<float> { 0.0f },
         },
         {
             static_cast<ComponentProperty::KeyType>(CollisionPropertyKeys::Mass),
             "mass",
-            1.0f,
+            PlainValue<float> { 1.0f },
         },
     },
+    /*.IsScriptable =*/false, // not exposed to scripting historically, so honouring that for now
 };
 
 const ComponentSchema& CollisionSpaceComponent::GetSchema() { return Schema; }

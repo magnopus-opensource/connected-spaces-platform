@@ -28,6 +28,7 @@
 #include "Common/Wrappers.h"
 #include "Debug/Logging.h"
 #include "Events/EventSystem.h"
+#include "Multiplayer/ComponentSchemaRegistry.h"
 
 #include <filesystem>
 #include <cstdio>
@@ -481,7 +482,7 @@ bool CSPFoundation::InitialiseWithInject(const csp::common::String& EndpointRoot
     // Apply feature flag overrides
     ApplyFeatureFlagOverrides(FeatureFlagOverrides, FeatureFlags);
 
-    csp::systems::SystemsManager::Instantiate(SignalRInject, WebClientInject);
+    csp::systems::SystemsManager::Instantiate(*Endpoints, *ClientUserAgentString, SignalRInject, WebClientInject);
 
     std::optional<std::string> NewDeviceId = LoadDeviceId();
     assert(NewDeviceId.has_value());
@@ -702,6 +703,8 @@ void CSPFoundation::SetClientUserAgentInfo(const csp::ClientUserAgent& ClientUse
 }
 
 void Free(void* Pointer) { std::free(Pointer); }
+
+csp::common::String GetComponentSchemasJson() { return csp::multiplayer::schema::GetBuiltInComponentSchemasJson(); }
 
 void* ModuleHandle = nullptr;
 

@@ -16,6 +16,9 @@ set(CSP_ROOT        ${CMAKE_CURRENT_SOURCE_DIR}/Library)
 set(CSP_INCLUDE_DIR ${CSP_ROOT}/include)
 set(CSP_SOURCE_DIR  ${CSP_ROOT}/src)
 
+# Disable scanning for C++20 modules, we don't use them.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/common_files.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/core_files.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/multiplayer_files.cmake)
@@ -63,7 +66,7 @@ include(FetchContent)
 FetchContent_Declare(
   csp-services
   GIT_REPOSITORY https://github.com/magnopus-opensource/csp-services.git
-  GIT_TAG        v2.0-d20260421.r0e1d359b9.Release
+  GIT_TAG        v2.0-d20261022.rf6bf1d06c.Release
   GIT_SHALLOW    TRUE
   GIT_PROGRESS   TRUE
 )
@@ -112,6 +115,7 @@ target_include_directories(csp-lib
     $<INSTALL_INTERFACE:include>
   PRIVATE
     ${CSP_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/clay
 )
 
 # The generated services should be included as a system header for now,
@@ -150,8 +154,8 @@ set(TINYSPLINE_BUILD_TESTS OFF)
 set(TINYSPLINE_BUILD_EXAMPLES OFF)
 set(TINYSPLINE_BUILD_DOCS OFF)
 
-# Public as it is a requiremnt that consumers also be >= c++17
-target_compile_features(csp-lib PUBLIC cxx_std_17)
+# Public as it is a requiremnt that consumers also be >= c++20
+target_compile_features(csp-lib PUBLIC cxx_std_20)
 
 target_compile_definitions(csp-lib
   PRIVATE
@@ -221,6 +225,7 @@ target_compile_options(csp-lib
     >
 
     $<$<CXX_COMPILER_ID:AppleClang,Clang>:
+	    -Wall
 	    -Wextra
 	    # --Don't error on deprecation warnings, this is because we use Uri a lot in our services generated code,
 	    # which has deprecation warnings for some unused but still generated endpoints.
@@ -229,27 +234,38 @@ target_compile_options(csp-lib
 	    -Wno-braced-scalar-init
 	    # Don't warn against missing field initializers, e.g. uninitialized fields in structs (because of the wrapper generator)
 	    -Wno-missing-field-initializers
-	    # Don't error on ignored qualifiers, such as returning const objects. These should be simple to remove at some point.
-	    -Wno-ignored-qualifiers
+      # Don't error on unknown pragma warnings, specifically working around pragmas in `signalr_value.h`
+      -Wno-error=unknown-pragmas
     >
 
     $<$<CXX_COMPILER_ID:GNU>:
+      -Wall
       -Werror
       -Wextra
       # Don't error when naming members the same as class
       -Wno-error=changes-meaning
       -Wno-error=deprecated-declarations
       -Wno-missing-field-initializers
-      -Wno-ignored-qualifiers
 
       # Needed to compile with the Linux Unreal Toolchain
       -Wno-error=attributes
+
+      # Don't error on unknown pragma warnings, specifically working around pragmas in `signalr_value.h`
+      -Wno-error=unknown-pragmas
 
       -fpermissive
     >
 
     $<$<PLATFORM_ID:Emscripten>:-pthread;-fwasm-exceptions>
 )
+
+# This causes the clang compiler to output all debug information no matter what.
+# Normally the things it does are fine, as I think it's essentially deduplicating debug symbols,
+# but things don't work as one might expect in WASM land.
+# https://clang.llvm.org/docs/UsersManual.html#cmdoption-fstandalone-debug
+if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+  target_compile_options(csp-lib PRIVATE $<$<CONFIG:Debug>:-fstandalone-debug>)
+endif()
 
 target_link_options(csp-lib PRIVATE
   $<$<PLATFORM_ID:Emscripten>:
@@ -301,6 +317,26 @@ install(TARGETS csp-lib
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
+
+if(MSVC)
+    if(CSP_BUILD_SHARED)
+        # Install linker generated PDB.
+        install(
+            FILES $<TARGET_PDB_FILE:csp-lib>
+            DESTINATION ${CMAKE_INSTALL_BINDIR}
+            CONFIGURATIONS Debug RelWithDebInfo
+            OPTIONAL
+        )
+    else()
+    
+         # Embed debug information in object files for static builds.
+        set_property(
+            TARGET csp-lib
+            PROPERTY MSVC_DEBUG_INFORMATION_FORMAT
+            "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>"
+        )
+    endif()
+endif()
 
 configure_package_config_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CSPConfig.cmake.in
@@ -403,7 +439,7 @@ if(BUILD_TESTING)
       ${CSP_SERVICES_DIR}
   )
 
-  target_compile_features(csp-tests PRIVATE cxx_std_17)
+  target_compile_features(csp-tests PRIVATE cxx_std_20)
 
   target_compile_definitions(csp-tests
     PRIVATE
@@ -414,11 +450,37 @@ if(BUILD_TESTING)
         MULTIPLAYER_TEST_RUNNER_PATH="$<TARGET_FILE:MultiplayerTestRunner>"
   )
 
+  # Warnings as errors flag
+  # Sets WX/Werror
+  set_target_properties(csp-tests PROPERTIES
+    COMPILE_WARNING_AS_ERROR ON
+  )
+
   target_compile_options(csp-tests PRIVATE
+    # strict standard compliance
     $<$<CXX_COMPILER_ID:MSVC>:/permissive->
 
+    # Set warning level and exceptions for msvc
+    $<$<CXX_COMPILER_ID:MSVC>:
+      /W4       # Sets warning level 4 (high)
+      /wd4996   # Function maybe unsafe warnings
+    >
+
+    $<$<CXX_COMPILER_ID:AppleClang,Clang>:
+      -Wall
+      -Wextra
+
+      # Don't error on unknown pragma warnings, specifically working around pragmas in `signalr_value.h`
+      -Wno-error=unknown-pragmas
+
+      # Don't error on warnings about deprecated in tests.
+      # At the time of writing, this specfically relates to sprintf use in the tests.
+      # We should fix the code, but for now demote back to a warning.
+      -Wno-error=deprecated-declarations
+    >
+
     $<$<CXX_COMPILER_ID:GNU>:
-      -Werror
+      -Wall
       -Wextra
       -Wno-error=changes-meaning
       -Wno-error=deprecated-declarations
@@ -427,8 +489,10 @@ if(BUILD_TESTING)
       -Wno-error=uninitialized
       -Wno-error=maybe-uninitialized
       -Wno-missing-field-initializers
-      -Wno-ignored-qualifiers
       -fpermissive
+
+      # Don't error on unknown pragma warnings, specifically working around pragmas in `signalr_value.h`
+      -Wno-error=unknown-pragmas
     >
   )
 

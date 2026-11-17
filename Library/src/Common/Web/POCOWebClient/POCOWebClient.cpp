@@ -50,11 +50,10 @@ namespace
 
 template <size_t N> constexpr size_t CStringLength(char const (&)[N]) { return N - 1; }
 
-void LogHttpResponseIfLoglevelVeryVerbose(
+void LogHttpResponse(
     csp::common::LogSystem* LogSystem, const char* Verb, const csp::web::HttpRequest& Request, const Poco::Net::HTTPResponse& PocoResponse)
 {
-    // If the LogSystem LogLevel has been set to VeryVerbose, log the response.
-    if (LogSystem != nullptr && LogSystem->GetSystemLevel() == csp::common::LogLevel::VeryVerbose)
+    if (LogSystem != nullptr)
     {
         LogSystem->LogMsg(csp::common::LogLevel::VeryVerbose,
             fmt::format("HTTP Response\n{0} {1}\nStatus: {2} - {3}", Verb, Request.GetUri().GetAsString(), static_cast<int>(PocoResponse.getStatus()),
@@ -157,8 +156,8 @@ std::istream& POCOWebClient::ReceiveResponse(Poco::Net::HTTPClientSession* Clien
     return ResponseStream;
 }
 
-POCOWebClient::POCOWebClient(const Port InPort, const ETransferProtocol Tp, csp::common::LogSystem* LogSystem, bool AutoRefresh)
-    : WebClient(InPort, Tp, LogSystem, AutoRefresh)
+POCOWebClient::POCOWebClient(csp::common::LogSystem* LogSystem, bool AutoRefresh)
+    : WebClient(LogSystem, AutoRefresh)
 {
     Poco::Net::initializeSSL();
 
@@ -177,9 +176,8 @@ POCOWebClient::POCOWebClient(const Port InPort, const ETransferProtocol Tp, csp:
     Cookies = new std::remove_pointer_t<decltype(Cookies)>();
 }
 
-POCOWebClient::POCOWebClient(
-    const Port InPort, const ETransferProtocol Tp, csp::common::IAuthContext& AuthContext, csp::common::LogSystem* LogSystem, bool AutoRefresh)
-    : POCOWebClient(InPort, Tp, LogSystem, AutoRefresh)
+POCOWebClient::POCOWebClient(csp::common::IAuthContext& AuthContext, csp::common::LogSystem* LogSystem, bool AutoRefresh)
+    : POCOWebClient(LogSystem, AutoRefresh)
 {
     SetAuthContext(AuthContext);
 }
@@ -276,7 +274,7 @@ void POCOWebClient::Get(HttpRequest& Request)
         ProcessResponseAsync(*ClientSession, PocoResponse, ResponseStream, Request);
     }
 
-    LogHttpResponseIfLoglevelVeryVerbose(LogSystem, "GET", Request, PocoResponse);
+    LogHttpResponse(LogSystem, "GET", Request, PocoResponse);
 }
 
 void POCOWebClient::Post(HttpRequest& Request)
@@ -305,7 +303,7 @@ void POCOWebClient::Post(HttpRequest& Request)
     // Get all response headers
     CopyResponseHeaders(PocoResponse, Payload);
 
-    LogHttpResponseIfLoglevelVeryVerbose(LogSystem, "POST", Request, PocoResponse);
+    LogHttpResponse(LogSystem, "POST", Request, PocoResponse);
 }
 
 void POCOWebClient::Put(HttpRequest& Request)
@@ -333,7 +331,7 @@ void POCOWebClient::Put(HttpRequest& Request)
         Request.SetResponseData(ResponseString.c_str(), ResponseString.length());
     }
 
-    LogHttpResponseIfLoglevelVeryVerbose(LogSystem, "PUT", Request, PocoResponse);
+    LogHttpResponse(LogSystem, "PUT", Request, PocoResponse);
 }
 
 void POCOWebClient::Delete(HttpRequest& Request)
@@ -358,7 +356,7 @@ void POCOWebClient::Delete(HttpRequest& Request)
         Request.SetResponseData(ResponseString.c_str(), ResponseString.length());
     }
 
-    LogHttpResponseIfLoglevelVeryVerbose(LogSystem, "DELETE", Request, PocoResponse);
+    LogHttpResponse(LogSystem, "DELETE", Request, PocoResponse);
 }
 
 void POCOWebClient::Head(HttpRequest& Request)
@@ -381,7 +379,7 @@ void POCOWebClient::Head(HttpRequest& Request)
         ProcessResponseAsync(*ClientSession, PocoResponse, ResponseStream, Request);
     }
 
-    LogHttpResponseIfLoglevelVeryVerbose(LogSystem, "HEAD", Request, PocoResponse);
+    LogHttpResponse(LogSystem, "HEAD", Request, PocoResponse);
 }
 
 void POCOWebClient::Patch(HttpRequest& Request)
@@ -410,7 +408,7 @@ void POCOWebClient::Patch(HttpRequest& Request)
     // Get all response headers
     CopyResponseHeaders(PocoResponse, Payload);
 
-    LogHttpResponseIfLoglevelVeryVerbose(LogSystem, "PATCH", Request, PocoResponse);
+    LogHttpResponse(LogSystem, "PATCH", Request, PocoResponse);
 }
 
 void POCOWebClient::ProcessResponseAsync(
@@ -501,18 +499,6 @@ void POCOWebClient::ProcessRequestAsync(
     }
 }
 
-std::string POCOWebClient::MD5Hash(const void* Data, const size_t Size)
-{
-    Poco::MD5Engine MD5Hasher;
-
-    MD5Hasher.update(Data, Size);
-
-    const Poco::DigestEngine::Digest& Digest = MD5Hasher.digest();
-
-    std::string DigestHex = Poco::DigestEngine::digestToHex(Digest);
-    return DigestHex;
-}
-
 void POCOWebClient::SetFileUploadContentFromFile(
     HttpPayload* Payload, const char* FilePath, const char* Version, const csp::common::String& MediaType)
 {
@@ -588,7 +574,7 @@ void POCOWebClient::SetFileUploadContent(HttpPayload* Payload, Poco::Net::PartSo
     Poco::MD5Engine MD5Hasher;
 
     Source->stream().seekg(0);
-    std::string FileAsString(std::istreambuf_iterator<char>(Source->stream()), {});
+    std::string FileAsString(std::istreambuf_iterator<char>(Source->stream()), { });
     MD5Hasher.update(FileAsString);
 
     const Poco::DigestEngine::Digest& Digest = MD5Hasher.digest();

@@ -24,8 +24,6 @@ csp::multiplayer::AudioSpaceComponentScriptInterface::AudioSpaceComponentScriptI
 {
 }
 
-DEFINE_SCRIPT_PROPERTY_TYPE(AudioSpaceComponent, float, float, Volume);
-
 void AudioSpaceComponentScriptInterface::PlaySound()
 {
     if (Component)

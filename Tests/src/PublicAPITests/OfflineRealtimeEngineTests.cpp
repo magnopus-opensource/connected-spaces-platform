@@ -16,7 +16,6 @@
 
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/CSPSceneDescription.h"
-#include "CSP/Multiplayer/ComponentSchema.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/Multiplayer/SpaceTransform.h"
@@ -25,6 +24,7 @@
 #include "CSP/Systems/Spaces/SpaceSystem.h"
 #include "CSP/Systems/SystemsManager.h"
 #include "CSP/Systems/Users/UserSystem.h"
+#include "Multiplayer/ComponentSchema.h"
 #include "UserSystemTestHelpers.h"
 
 #include "TestHelpers.h"
@@ -36,6 +36,7 @@
 
 using namespace csp;
 using namespace csp::multiplayer;
+using namespace csp::multiplayer::schema;
 
 namespace
 {
@@ -144,10 +145,6 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, CreateEntity)
     // Create test properties for our entity.
     const common::String TestName = "TestName";
     const SpaceTransform Transform { common::Vector3::One(), common::Vector4::One(), common::Vector3::Zero() };
-    static constexpr const bool IsVisible = false;
-    static constexpr const auto State = AvatarState::Running;
-    const common::String AvatarId = "Id";
-    static constexpr const auto PlayMode = AvatarPlayMode::Creator;
 
     SpaceEntity* CreatedEntity = nullptr;
 
@@ -659,7 +656,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ParentLoadTest)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     auto FilePath = std::filesystem::absolute("assets/checkpoint-parents.json");
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
@@ -798,7 +795,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, EmptySceneDescriptionTest
     // Get checkpoint file
     auto FilePath = std::filesystem::absolute("assets/checkpoint-empty.json");
 
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
@@ -855,7 +852,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, BasicSceneDescriptionTest
     // Get checkpoint file
     auto FilePath = std::filesystem::absolute("assets/checkpoint-basic.json");
 
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
@@ -956,7 +953,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
 
     const auto ExampleSchemaId = ComponentSchema::TypeIdType { 666 };
 
-    const auto Components = csp::common::Array<csp::multiplayer::ComponentSchema> {
+    const auto Components = csp::common::Array<ComponentSchema> {
         {
             ExampleSchemaId,
             "Example",
@@ -964,15 +961,18 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
                 {
                     ComponentProperty::KeyType { 42 },
                     "value",
-                    "DefaultValue",
+                    PlainValue<std::string> { "DefaultValue" },
                 },
             },
         },
     };
 
-    const auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), Components };
+    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), Components };
 
-    EXPECT_NE(Engine.GetComponentSchemaRegistry()->Find(ExampleSchemaId), nullptr);
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    ASSERT_NE(Entity, nullptr);
+
+    EXPECT_NE(Entity->AddComponentByTypeId(ExampleSchemaId), nullptr);
 }
 
 CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructFromJsonWithComponentSchemas)
@@ -1059,11 +1059,14 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructFromJsonWithComp
         csp::common::String { RawJsonThirdFile },
     };
 
-    const auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), JsonSchemas };
+    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), JsonSchemas };
 
-    EXPECT_NE(Engine.GetComponentSchemaRegistry()->Find(AllPropertyTypesSchemaId), nullptr);
-    EXPECT_NE(Engine.GetComponentSchemaRegistry()->Find(EmptySchemaId), nullptr);
-    EXPECT_EQ(Engine.GetComponentSchemaRegistry()->Find(InvalidSchemaId), nullptr);
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    ASSERT_NE(Entity, nullptr);
+
+    EXPECT_NE(Entity->AddComponentByTypeId(AllPropertyTypesSchemaId), nullptr);
+    EXPECT_NE(Entity->AddComponentByTypeId(EmptySchemaId), nullptr);
+    EXPECT_EQ(Entity->AddComponentByTypeId(InvalidSchemaId), nullptr);
 }
 
 CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSchemaBuiltInComponentTakesPrecedence)
@@ -1072,7 +1075,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
 
     const auto ExampleSchemaId = static_cast<ComponentSchema::TypeIdType>(csp::multiplayer::ComponentType::Audio);
 
-    const auto Components = csp::common::Array<csp::multiplayer::ComponentSchema> {
+    const auto Components = csp::common::Array<ComponentSchema> {
         {
             ExampleSchemaId,
             "Example",
@@ -1080,16 +1083,21 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
                 {
                     ComponentProperty::KeyType { 42 },
                     "value",
-                    "DefaultValue",
+                    PlainValue<std::string> { "DefaultValue" },
                 },
             },
         },
     };
 
-    const auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), Components };
+    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), Components };
 
-    const auto* Schema = Engine.GetComponentSchemaRegistry()->Find(ExampleSchemaId);
-    ASSERT_NE(Schema, nullptr);
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    ASSERT_NE(Entity, nullptr);
 
-    EXPECT_EQ(Schema->Name, "Audio");
+    auto* Component = Entity->AddComponentByTypeId(ExampleSchemaId);
+    ASSERT_NE(Component, nullptr);
+
+    // The built-in Audio component, not the "Example" schema registered against the same TypeId.
+    EXPECT_EQ(Component->GetComponentType(), csp::multiplayer::ComponentType::Audio);
+    EXPECT_EQ(Component->GetProperty(42), nullptr);
 }

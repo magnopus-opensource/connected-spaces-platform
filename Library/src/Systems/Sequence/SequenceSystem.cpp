@@ -298,16 +298,11 @@ void SequenceSystem::DeleteSequences(const Array<String>& InSequenceKeys, NullRe
         );
 }
 
-SequenceSystem::SequenceSystem()
-    : SystemBase(nullptr, nullptr, nullptr)
-    , SequenceAPI(nullptr)
+SequenceSystem::SequenceSystem(web::WebClient* WebClient, const csp::ServiceDefinition& AggregationServiceDefinition,
+    multiplayer::NetworkEventBus& EventBus, csp::common::LogSystem& LogSystem)
+    : SystemBase(WebClient, &EventBus, LogSystem)
 {
-}
-
-SequenceSystem::SequenceSystem(web::WebClient* WebClient, multiplayer::NetworkEventBus& EventBus, csp::common::LogSystem& LogSystem)
-    : SystemBase(WebClient, &EventBus, &LogSystem)
-{
-    SequenceAPI = new chs::SequenceApi(WebClient);
+    SequenceAPI = new chs::SequenceApi(WebClient, AggregationServiceDefinition);
 
     RegisterSystemCallback();
 }

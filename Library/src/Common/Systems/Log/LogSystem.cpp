@@ -15,7 +15,8 @@
  */
 #include "CSP/Common/Systems/Log/LogSystem.h"
 
-#include "Common/Logger.h"
+#include <cstdio>
+#include <utility>
 
 #if defined(CSP_ANDROID)
 #include <android/log.h>
@@ -58,7 +59,7 @@ void LogSystem::SetEndMarkerCallback(EndMarkerCallbackHandler InEndCallback) { C
 
 void LogSystem::SetSystemLevel(const csp::common::LogLevel InSystemLevel) { SystemLevel = InSystemLevel; }
 
-csp::common::LogLevel LogSystem::GetSystemLevel() { return SystemLevel; }
+csp::common::LogLevel LogSystem::GetSystemLevel() const { return SystemLevel; }
 
 bool LogSystem::LoggingEnabled(const csp::common::LogLevel Level) { return Level <= SystemLevel; }
 
@@ -68,9 +69,6 @@ void LogSystem::LogMsg(const csp::common::LogLevel Level, const csp::common::Str
     {
         return;
     }
-
-    // Log to our Connected Spaces Platform file system.
-    LogToFile(Level, InMessage);
 
     if (Callbacks->LogCallback != nullptr)
     {
@@ -115,8 +113,6 @@ void LogSystem::EndMarker()
         Callbacks->EndMarkerCallback(nullptr);
     }
 }
-
-void LogSystem::LogToFile(const csp::common::LogLevel Level, const csp::common::String& InMessage) { CSP_LOG(Level, InMessage.c_str()); }
 
 void LogSystem::ClearAllCallbacks() { Callbacks->Clear(); }
 

@@ -60,7 +60,7 @@ public:
     void SetSystemLevel(const csp::common::LogLevel InSystemLevel);
 
     /// @brief Retreive the log verbosity level.
-    csp::common::LogLevel GetSystemLevel();
+    csp::common::LogLevel GetSystemLevel() const;
 
     /// @brief Check if we currently log a specified log verbosity level.
     /// @param Level The level to check.
@@ -84,8 +84,6 @@ public:
 
 private:
     csp::common::LogLevel SystemLevel = LogLevel::All;
-
-    void LogToFile(const csp::common::LogLevel Level, const csp::common::String& InMessage);
 
     // Allocate internally to avoid warning C4251 'needs to have dll-interface to be used by clients'
     struct LogCallbacks* Callbacks;

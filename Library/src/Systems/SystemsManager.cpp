@@ -30,7 +30,6 @@
 #include "CSP/Systems/HotspotSequence/HotspotSequenceSystem.h"
 #include "CSP/Systems/Maintenance/MaintenanceSystem.h"
 #include "CSP/Systems/Multiplayer/MultiplayerSystem.h"
-#include "CSP/Systems/Quota/QuotaSystem.h"
 #include "CSP/Systems/Script/ScriptSystem.h"
 #include "Multiplayer/NgxScript/NgxCodeComponentRuntime.h"
 #include "Multiplayer/NgxScript/NgxScriptSystem.h"
@@ -40,7 +39,6 @@
 #include "CSP/Systems/Spaces/SpaceSystem.h"
 #include "CSP/Systems/Spatial/AnchorSystem.h"
 #include "CSP/Systems/Users/UserSystem.h"
-#include "CSP/Systems/Voip/VoipSystem.h"
 #include "ECommerce/ECommerceSystemHelpers.h"
 #include "Multiplayer/SignalR/SignalRClient.h"
 #include "Multiplayer/SignalR/SignalRConnection.h"
@@ -76,8 +74,6 @@ RuntimeMaterialSystem* SystemsManager::GetRuntimeMaterialSystem() { return Runti
 
 ScriptSystem* SystemsManager::GetScriptSystem() { return ScriptSystem; }
 
-VoipSystem* SystemsManager::GetVoipSystem() { return VoipSystem; }
-
 PointOfInterestSystem* SystemsManager::GetPointOfInterestSystem() { return PointOfInterestSystem; }
 
 AnchorSystem* SystemsManager::GetAnchorSystem() { return AnchorSystem; }
@@ -95,8 +91,6 @@ MaintenanceSystem* SystemsManager::GetMaintenanceSystem() { return MaintenanceSy
 EventTicketingSystem* SystemsManager::GetEventTicketingSystem() { return EventTicketingSystem; }
 
 ECommerceSystem* SystemsManager::GetECommerceSystem() { return ECommerceSystem; }
-
-QuotaSystem* SystemsManager::GetQuotaSystem() { return QuotaSystem; }
 
 SequenceSystem* SystemsManager::GetSequenceSystem() { return SequenceSystem; }
 
@@ -146,7 +140,7 @@ void SystemsManager::__SetWAFBypass(const csp::common::Optional<csp::common::Str
         throw std::logic_error("SystemsManager must be initialized before setting WAF bypass.");
     }
 
-     WebClient->SetWAFBypass(Value.HasValue() ? std::make_optional(std::string { Value->c_str() }) : std::nullopt);
+    WebClient->SetDefaultHeader("X-WAF-Bypass", Value.HasValue() ? std::make_optional(std::string { Value->c_str() }) : std::nullopt);
 }
 
 SystemsManager::SystemsManager()
@@ -159,7 +153,6 @@ SystemsManager::SystemsManager()
     , NgxScriptSystem(nullptr)
     , NgxCodeComponentRuntime(nullptr)
     , ScriptSystem(nullptr)
-    , VoipSystem(nullptr)
     , PointOfInterestSystem(nullptr)
     , AnchorSystem(nullptr)
     , LogSystem(nullptr)
@@ -169,7 +162,6 @@ SystemsManager::SystemsManager()
     , MaintenanceSystem(nullptr)
     , EventTicketingSystem(nullptr)
     , ECommerceSystem(nullptr)
-    , QuotaSystem(nullptr)
     , SequenceSystem(nullptr)
     , HotspotSequenceSystem(nullptr)
     , ConversationSystem(nullptr)
@@ -183,7 +175,8 @@ SystemsManager::~SystemsManager() { DestroySystems(); }
 
 ConversationSystemInternal* SystemsManager::GetConversationSystem() { return ConversationSystem; }
 
-void SystemsManager::CreateSystems(csp::multiplayer::ISignalRConnection* SignalRInject, csp::web::WebClient* WebClientInject)
+void SystemsManager::CreateSystems(const csp::EndpointURIs& Endpoints, const csp::common::String& ClientUserAgent,
+    csp::multiplayer::ISignalRConnection* SignalRInject, csp::web::WebClient* WebClientInject)
 {
     // Create Log system first, so we can log any startup issues in other systems
     LogSystem = new csp::common::LogSystem();
@@ -195,15 +188,19 @@ void SystemsManager::CreateSystems(csp::multiplayer::ISignalRConnection* SignalR
     else
     {
 #ifdef CSP_WASM
-        WebClient = new csp::web::EmscriptenWebClient(80, csp::web::ETransferProtocol::HTTPS, LogSystem);
+        WebClient = new csp::web::EmscriptenWebClient(LogSystem);
 #else
-        WebClient = new csp::web::POCOWebClient(80, csp::web::ETransferProtocol::HTTPS, LogSystem);
+        WebClient = new csp::web::POCOWebClient(LogSystem);
 #endif
     }
 
+    // Every request sends the client user agent (e.g. for backend logging and analytics). Not all browsers allow overriding
+    // `User-Agent`, hence the custom header, which despite its name has nothing to do with `assets`.
+    WebClient->SetDefaultHeader("X-AssetPlatform", ClientUserAgent.c_str());
+
     // Emergency Fix: We have a circular dependency issue here due to SignalR requiring the AuthContext for construction. To get around this
     // we pass nullptr for the NetworkEventBus and then set it after it has been constructed below.
-    UserSystem = new csp::systems::UserSystem(WebClient, nullptr, *LogSystem);
+    UserSystem = new csp::systems::UserSystem(WebClient, Endpoints.UserService, Endpoints.MultiplayerConnection.GetURI(), nullptr, *LogSystem);
 
     WebClient->SetAuthContext(UserSystem->GetAuthContext());
 
@@ -211,37 +208,38 @@ void SystemsManager::CreateSystems(csp::multiplayer::ISignalRConnection* SignalR
     ScriptSystem->Initialise();
 
     // At the moment, the inject is for mocking behaviour. In the future this will probably not even be instantiated here at all.
-    auto* SignalRConnection
-        = (SignalRInject == nullptr) ? csp::multiplayer::MultiplayerConnection::MakeSignalRConnection(UserSystem->GetAuthContext()) : SignalRInject;
+    auto* SignalRConnection = (SignalRInject == nullptr)
+        ? csp::multiplayer::MultiplayerConnection::MakeSignalRConnection(Endpoints.MultiplayerConnection.GetURI(), UserSystem->GetAuthContext())
+        : SignalRInject;
 
     MultiplayerConnection = new csp::multiplayer::MultiplayerConnection(*LogSystem, *SignalRConnection);
 
     // Set the NetworkEventBus now that it has been initialized.
     UserSystem->SetNetworkEventBus(MultiplayerConnection->GetEventBus());
 
-    VoipSystem = new csp::systems::VoipSystem();
-
     // SystemBase inheritors
 
-    SpaceSystem = new csp::systems::SpaceSystem(WebClient, MultiplayerConnection->GetEventBus(), UserSystem, *LogSystem);
+    SpaceSystem = new csp::systems::SpaceSystem(
+        WebClient, Endpoints.UserService, Endpoints.AggregationService, MultiplayerConnection->GetEventBus(), UserSystem, *LogSystem);
     RuntimeMaterialSystem = new csp::systems::RuntimeMaterialSystem(*LogSystem);
-    AssetSystem = new csp::systems::AssetSystem(WebClient, MultiplayerConnection->GetEventBus(), UserSystem->GetAuthContext(), *LogSystem);
-    AnchorSystem = new csp::systems::AnchorSystem(WebClient, *LogSystem);
-    PointOfInterestSystem = new csp::systems::PointOfInterestInternalSystem(WebClient, *LogSystem);
-    ApplicationSettingsSystem = new csp::systems::ApplicationSettingsSystem(WebClient, *LogSystem);
-    SettingsSystem = new csp::systems::SettingsSystem(WebClient, *LogSystem);
-    GraphQLSystem = new csp::systems::GraphQLSystem(WebClient, *LogSystem);
-    MaintenanceSystem = new csp::systems::MaintenanceSystem(WebClient, *LogSystem);
-    EventTicketingSystem = new csp::systems::EventTicketingSystem(WebClient, *LogSystem);
-    ECommerceSystem = new csp::systems::ECommerceSystem(WebClient, *LogSystem);
-    QuotaSystem = new csp::systems::QuotaSystem(WebClient, *LogSystem, UserSystem->GetAuthContext());
-    SequenceSystem = new csp::systems::SequenceSystem(WebClient, MultiplayerConnection->GetEventBus(), *LogSystem);
+    AssetSystem = new csp::systems::AssetSystem(
+        WebClient, Endpoints.PrototypeService, MultiplayerConnection->GetEventBus(), UserSystem->GetAuthContext(), *LogSystem);
+    AnchorSystem = new csp::systems::AnchorSystem(WebClient, Endpoints.SpatialDataService, *LogSystem);
+    PointOfInterestSystem = new csp::systems::PointOfInterestInternalSystem(WebClient, Endpoints.SpatialDataService, *LogSystem);
+    ApplicationSettingsSystem = new csp::systems::ApplicationSettingsSystem(WebClient, Endpoints.UserService, *LogSystem);
+    SettingsSystem = new csp::systems::SettingsSystem(WebClient, Endpoints.UserService, *LogSystem);
+    GraphQLSystem = new csp::systems::GraphQLSystem(WebClient, Endpoints.AggregationService, *LogSystem);
+    MaintenanceSystem = new csp::systems::MaintenanceSystem(WebClient, Endpoints.AggregationService, *LogSystem);
+    EventTicketingSystem = new csp::systems::EventTicketingSystem(WebClient, Endpoints.AggregationService, *LogSystem);
+    ECommerceSystem = new csp::systems::ECommerceSystem(WebClient, Endpoints.AggregationService, *LogSystem);
+    SequenceSystem = new csp::systems::SequenceSystem(WebClient, Endpoints.AggregationService, MultiplayerConnection->GetEventBus(), *LogSystem);
     HotspotSequenceSystem = new csp::systems::HotspotSequenceSystem(SequenceSystem, SpaceSystem, MultiplayerConnection->GetEventBus(), *LogSystem);
     ConversationSystem
         = new csp::systems::ConversationSystemInternal(AssetSystem, SpaceSystem, UserSystem, MultiplayerConnection->GetEventBus(), *LogSystem);
-    AnalyticsSystem = new csp::systems::AnalyticsSystem(WebClient, &(csp::CSPFoundation::GetClientUserAgentInfo()), *LogSystem);
-    ExternalServiceProxySystem = new csp::systems::ExternalServiceProxySystem(WebClient, *LogSystem);
-    MultiplayerSystem = new csp::systems::MultiplayerSystem(WebClient, *SpaceSystem, *LogSystem);
+    AnalyticsSystem
+        = new csp::systems::AnalyticsSystem(WebClient, Endpoints.UserService, &(csp::CSPFoundation::GetClientUserAgentInfo()), *LogSystem);
+    ExternalServiceProxySystem = new csp::systems::ExternalServiceProxySystem(WebClient, Endpoints.AggregationService, *LogSystem);
+    MultiplayerSystem = new csp::systems::MultiplayerSystem(WebClient, Endpoints.MultiplayerService, *SpaceSystem, *LogSystem);
     NgxScriptSystem = new csp::systems::NgxScriptSystem(*LogSystem);
     NgxCodeComponentRuntime = new csp::systems::NgxCodeComponentRuntime(*LogSystem, *NgxScriptSystem);
     LogSystem->LogMsg(csp::common::LogLevel::Log, "SystemsManager Trace: NgxScriptSystem created.");
@@ -258,7 +256,6 @@ void SystemsManager::DestroySystems()
     delete ConversationSystem;
     delete HotspotSequenceSystem;
     delete SequenceSystem;
-    delete QuotaSystem;
     delete ECommerceSystem;
     delete EventTicketingSystem;
     delete MaintenanceSystem;
@@ -281,7 +278,6 @@ void SystemsManager::DestroySystems()
     delete AssetSystem;
     delete SpaceSystem;
     delete UserSystem;
-    delete VoipSystem;
     delete MultiplayerConnection; // Also deletes NetworkEventBus
     delete ScriptSystem;
     delete MultiplayerSystem;
@@ -289,10 +285,11 @@ void SystemsManager::DestroySystems()
     delete LogSystem;
 }
 
-void SystemsManager::Instantiate(csp::multiplayer::ISignalRConnection* SignalRInject, csp::web::WebClient* WebClientInject)
+void SystemsManager::Instantiate(const csp::EndpointURIs& Endpoints, const csp::common::String& ClientUserAgent,
+    csp::multiplayer::ISignalRConnection* SignalRInject, csp::web::WebClient* WebClientInject)
 {
     Instance = new SystemsManager();
-    Instance->CreateSystems(SignalRInject, WebClientInject);
+    Instance->CreateSystems(Endpoints, ClientUserAgent, SignalRInject, WebClientInject);
 }
 
 void SystemsManager::Destroy()

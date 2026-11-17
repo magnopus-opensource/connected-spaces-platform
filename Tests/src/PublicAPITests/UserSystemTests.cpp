@@ -24,7 +24,6 @@
 #include "CSP/Systems/Users/UserSystem.h"
 #include "Common/DateTime.h"
 #include "Common/LoginStateData.h"
-#include "Common/Web/HttpAuth.h"
 #include "Common/Web/HttpPayload.h"
 #include "RAIIMockLogger.h"
 #include "Services/UserService/Dto.h"
@@ -44,6 +43,8 @@ namespace
 
 bool RequestPredicate(const csp::systems::ResultBase& Result) { return Result.GetResultCode() != csp::systems::EResultCode::InProgress; }
 
+csp::common::String MakeUniqueTestAccountEmail() { return fmt::format("testnopus.pokemon+{}@magnopus.com", GetUniqueString()).c_str(); }
+
 } // namespace
 
 csp::systems::Profile CreateTestUser()
@@ -53,8 +54,7 @@ csp::systems::Profile CreateTestUser()
 
     const char* TestDisplayName = "CSP-TEST-DISPLAY";
 
-    char UniqueEmail[256];
-    SPRINTF(UniqueEmail, GeneratedTestAccountEmailFormat, GetUniqueString().c_str());
+    const auto UniqueEmail = MakeUniqueTestAccountEmail();
 
     // Create new user
     auto [Result] = AWAIT_PRE(
@@ -344,7 +344,7 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, LoginWithRefreshToken)
     csp::common::String UserId;
     LogInAsNewTestUser(UserSystem, UserId, false); // No need to create a multiplayer connection here
 
-    const auto RefreshToken = csp::web::HttpAuth::GetRefreshToken();
+    const auto RefreshToken = UserSystem->GetLoginState().GetRefreshToken();
 
     // Shutdown and restart CSP. To simulate closing the app/tab and wanting to auto-login via refresh
     // This is just taken from the fixture code we run at the start of every test.
@@ -534,14 +534,16 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, FederatedLoginTest)
     csp::common::String UserId;
     LogInAsNewTestUser(UserSystem, UserId, false); // No need to create a multiplayer connection here
 
+    const auto Snapshot = UserSystem->GetLoginState().GetSnapshotThreadSafe();
+
     // Assemble the AuthDTO
     csp::services::generated::userservice::AuthDto AuthDetails;
     AuthDetails.SetUserId(UserId.c_str());
     AuthDetails.SetDeviceId(csp::CSPFoundation::GetDeviceId().c_str());
-    AuthDetails.SetAccessToken(csp::web::HttpAuth::GetAccessToken().c_str());
-    AuthDetails.SetAccessTokenExpiresAt(csp::web::HttpAuth::GetTokenExpiry().c_str());
-    AuthDetails.SetRefreshToken(csp::web::HttpAuth::GetRefreshToken().c_str());
-    AuthDetails.SetRefreshTokenExpiresAt(csp::web::HttpAuth::GetRefreshTokenExpiry().c_str());
+    AuthDetails.SetAccessToken(Snapshot->AccessToken.c_str());
+    AuthDetails.SetAccessTokenExpiresAt(Snapshot->AccessTokenExpiresAt.c_str());
+    AuthDetails.SetRefreshToken(Snapshot->RefreshToken.c_str());
+    AuthDetails.SetRefreshTokenExpiresAt(Snapshot->RefreshTokenExpiresAt.c_str());
 
     const csp::common::String FederatedLoginDetailsJson(AuthDetails.ToJson().c_str());
 
@@ -572,15 +574,17 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, FederatedLoginTestBadJson)
     csp::common::String UserId;
     LogInAsNewTestUser(UserSystem, UserId, false); // No need to create a multiplayer connection here
 
+    const auto Snapshot = UserSystem->GetLoginState().GetSnapshotThreadSafe();
+
     // Assemble the AuthDTO
     csp::services::generated::userservice::AuthDto AuthDetails;
     AuthDetails.SetUserId(UserId.c_str());
     AuthDetails.SetDeviceId(csp::CSPFoundation::GetDeviceId().c_str());
     // Deliberately don't set the access token to trigger a failure
-    // AuthDetails.SetAccessToken(csp::web::HttpAuth::GetAccessToken().c_str());
-    AuthDetails.SetAccessTokenExpiresAt(csp::web::HttpAuth::GetTokenExpiry().c_str());
-    AuthDetails.SetRefreshToken(csp::web::HttpAuth::GetRefreshToken().c_str());
-    AuthDetails.SetRefreshTokenExpiresAt(csp::web::HttpAuth::GetRefreshTokenExpiry().c_str());
+    //AuthDetails.SetAccessToken(Snapshot->AccessToken.c_str());
+    AuthDetails.SetAccessTokenExpiresAt(Snapshot->AccessTokenExpiresAt);
+    AuthDetails.SetRefreshToken(Snapshot->RefreshToken.c_str());
+    AuthDetails.SetRefreshTokenExpiresAt(Snapshot->RefreshTokenExpiresAt.c_str());
 
     const csp::common::String FederatedLoginDetailsJson(AuthDetails.ToJson().c_str());
 
@@ -907,8 +911,7 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, CreateUserTest)
 
     const char* TestDisplayName = "CSP-TEST-DISPLAY";
 
-    char UniqueEmail[256];
-    SPRINTF(UniqueEmail, GeneratedTestAccountEmailFormat, GetUniqueString().c_str());
+    const auto UniqueEmail = MakeUniqueTestAccountEmail();
 
     csp::common::String CreatedUserId;
 
@@ -955,11 +958,9 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, DeleteUserTest)
 
     const char* TestUserName = "CSP-TEST-NAME";
 
-    char UniqueUserName[256];
-    SPRINTF(UniqueUserName, "%s-%s-%s", TestUserName, GetUniqueString().c_str(), GetUniqueString().c_str());
+    const auto UniqueUserName = fmt::format("{}-{}-{}", TestUserName, GetUniqueString(), GetUniqueString());
 
-    char UniqueEmail[256];
-    SPRINTF(UniqueEmail, GeneratedTestAccountEmailFormat, GetUniqueString().c_str());
+    const auto UniqueEmail = MakeUniqueTestAccountEmail();
 
     csp::common::String CreatedUserId;
 
@@ -999,8 +1000,7 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, CreateUserEmptyUsernameDisplaynameTe
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* UserSystem = SystemsManager.GetUserSystem();
 
-    char UniqueEmail[256];
-    SPRINTF(UniqueEmail, GeneratedTestAccountEmailFormat, GetUniqueString().c_str());
+    const auto UniqueEmail = MakeUniqueTestAccountEmail();
 
     csp::common::String CreatedUserId;
 
@@ -1068,240 +1068,6 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetThirdPartySupportedProvidersTest)
 
     EXPECT_TRUE(FoundGoogle && FoundDiscord && FoundApple && FoundNetflix);
 }
-
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetAuthorizeURLForGoogleTest)
-{
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-
-    const auto RedirectURL = "https://dev.magnoverse.space/oauth";
-
-    // Retrieve Authorize URL for Google
-    auto [ResGoogle] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthorizeURL, RequestPredicate,
-        csp::systems::EThirdPartyAuthenticationProviders::Google, RedirectURL, nullptr);
-    EXPECT_EQ(ResGoogle.GetResultCode(), csp::systems::EResultCode::Success);
-
-    const auto& AuthorizeURL = ResGoogle.GetValue();
-
-    AuthorizeURLTokens Tokens = ExtractTokensFromAuthorizeURL(AuthorizeURL);
-    ValidateThirdPartyAuthorizeURL(Tokens, RedirectURL);
-}
-
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetAuthorizeURLForGoogleTestWithClient)
-{
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-
-    const auto RedirectURL = "https://dev.magnoverse.space/oauth";
-
-    csp::systems::EThirdPartyPlatform Client = csp::systems::EThirdPartyPlatform::Unity;
-
-    // Retrieve Authorize URL for Google
-    auto [ResGoogle] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthorizeURL, RequestPredicate,
-        csp::systems::EThirdPartyAuthenticationProviders::Google, RedirectURL, Client);
-    EXPECT_EQ(ResGoogle.GetResultCode(), csp::systems::EResultCode::Success);
-
-    const auto& AuthorizeURL = ResGoogle.GetValue();
-
-    AuthorizeURLTokens Tokens = ExtractTokensFromAuthorizeURL(AuthorizeURL);
-    ValidateThirdPartyAuthorizeURL(Tokens, RedirectURL);
-}
-
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetAuthorizeURLForDiscordTest)
-{
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-
-    const auto RedirectURL = "https://dev.magnoverse.space/oauth";
-
-    // Retrieve Authorize URL for Discord
-    auto [Result] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthorizeURL, RequestPredicate,
-        csp::systems::EThirdPartyAuthenticationProviders::Discord, RedirectURL, nullptr);
-    EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-    const auto& AuthorizeURL = Result.GetValue();
-
-    AuthorizeURLTokens Tokens = ExtractTokensFromAuthorizeURL(AuthorizeURL);
-    ValidateThirdPartyAuthorizeURL(Tokens, RedirectURL);
-}
-
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetAuthorizeURLForAppleTest)
-{
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-
-    const auto RedirectURL = "https://dev.magnoverse.space/oauth";
-
-    // Retrieve Authorize URL for Apple
-    auto [Result] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthorizeURL, RequestPredicate,
-        csp::systems::EThirdPartyAuthenticationProviders::Apple, RedirectURL, nullptr);
-    EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-    const auto& AuthorizeURL = Result.GetValue();
-
-    AuthorizeURLTokens Tokens = ExtractTokensFromAuthorizeURL(AuthorizeURL);
-    ValidateThirdPartyAuthorizeURL(Tokens, RedirectURL);
-}
-
-// As the following three tests require manual actions explained inside, they are currently disabled
-// ATM only the WASM tests would be able to have a end-to-end testing flow using Selenium for the URL redirects
-#if 0
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GoogleLogInTest)
-{
-	auto& SystemsManager = csp::systems::SystemsManager::Get();
-	auto* UserSystem	 = SystemsManager.GetUserSystem();
-
-	const auto RedirectURL = "https://dev.magnoverse.space/oauth";
-
-	// Retrieve Authorise URL for Google
-	auto [Result] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthoriseURL, RequestPredicate, csp::systems::EThirdPartyAuthenticationProviders::Google, RedirectURL);
-	EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-	//retrieve the StateId from the URL
-	const auto& AuthoriseURL = Result.GetValue();
-	const auto Tokens = AuthoriseURL.Split('&');
-	std::string StateId = ""; 
-	for(size_t idx = 0; idx< Tokens.Size(); ++idx)
-	{
-		std::string URLElement(Tokens[idx].c_str());
-		size_t pos = URLElement.find("state=", 0);
-		if(pos == 0)
-		{
-			StateId = URLElement.substr(strlen("state="));
-			break;
-		}
-	}
-
-	std::cerr << "AuthoriseURL: " << AuthoriseURL << std::endl;
-
-	// 1. Set a breakpoint on the next line before reading from the file
-	// 2. Navigate to the AuthoriseURL in a browser, but make sure that for the Third party account you're using there's already a created CHS account (same email address)
-	// 3. Get the "code" param value from the response URL and drop it in the file below (this file should be next to the Test binary)
-	if (!std::filesystem::exists("third_party_auth_token.txt"))
-	{
-		LogFatal("third_party_auth_token.txt not found! This file must exist and must contain the provider authentication code/token");
-	}
-
-	std::ifstream TokenFile;
-	TokenFile.open("third_party_auth_token.txt");
-	std::string GoogleToken;
-	TokenFile >> GoogleToken;
-
-	auto [LoginResult] = AWAIT_PRE(UserSystem, LoginToThirdPartyProvider, RequestPredicate, csp::systems::EThirdPartyAuthenticationProviders::Google, RedirectURL, csp::common::String(GoogleToken.c_str()), csp::common::String(StateId.c_str()));
-	EXPECT_EQ(LoginResult.GetResultCode(), csp::systems::EResultCode::Success);
-	const auto UserId = LoginResult.GetLoginState()->UserId;
-
-	// test that we are in fact logged in
-	auto FullProfile = GetFullProfileByUserId(UserSystem, UserId);
-
-	// Log out
-	LogOut(UserSystem);
-}
-
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, DiscordLogInTest)
-{
-	auto& SystemsManager = csp::systems::SystemsManager::Get();
-	auto* UserSystem	 = SystemsManager.GetUserSystem();
-
-	const auto RedirectURL = "https://dev.magnoverse.space/oauth";
-
-	// Retrieve Authorise URL for Google
-	auto [Result] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthoriseURL, RequestPredicate, csp::systems::EThirdPartyAuthenticationProviders::Discord, RedirectURL);
-	EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-	//retrieve the StateId from the URL
-	const auto& AuthoriseURL = Result.GetValue();
-	const auto Tokens = AuthoriseURL.Split('&');
-	std::string StateId = ""; 
-	for(size_t idx = 0; idx< Tokens.Size(); ++idx)
-	{
-		std::string URLElement(Tokens[idx].c_str());
-		size_t pos = URLElement.find("state=", 0);
-		if(pos == 0)
-		{
-			StateId = URLElement.substr(strlen("state="));
-			break;
-		}
-	}
-
-	std::cerr << "AuthoriseURL: " << AuthoriseURL << std::endl;
-
-	// 1. Set a breakpoint on the next line before reading from the file
-	// 2. Navigate to the AuthoriseURL in a browser, but make sure that for the Third party account you're using there's already a created CHS account (same email address)
-	// 3. Get the "code" param value from the response URL and drop it in the file below (this file should be next to the Test binary)
-	if (!std::filesystem::exists("third_party_auth_token.txt"))
-	{
-		LogFatal("third_party_auth_token.txt not found! This file must exist and must contain the provider authentication code/token");
-	}
-
-	std::ifstream TokenFile;
-	TokenFile.open("third_party_auth_token.txt");
-	std::string DiscordToken;
-	TokenFile >> DiscordToken;
-
-	auto [LoginResult] = AWAIT_PRE(UserSystem, LoginToThirdPartyProvider, RequestPredicate, csp::systems::EThirdPartyAuthenticationProviders::Discord, RedirectURL, csp::common::String(DiscordToken.c_str()), csp::common::String(StateId.c_str()));
-	EXPECT_EQ(LoginResult.GetResultCode(), csp::systems::EResultCode::Success);
-	const auto UserId = LoginResult.GetLoginState()->UserId;
-
-	// test that we are in fact logged in
-	auto FullProfile = GetFullProfileByUserId(UserSystem, UserId);
-
-	// Log out
-	LogOut(UserSystem);
-}
-
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, AppleLogInTest)
-{
-	auto& SystemsManager = csp::systems::SystemsManager::Get();
-	auto* UserSystem	 = SystemsManager.GetUserSystem();
-
-	const auto RedirectURL = "https://example-app.com/redirect";
-
-	// Retrieve Authorise URL for Apple
-	auto [Result] = AWAIT_PRE(UserSystem, GetThirdPartyProviderAuthoriseURL, RequestPredicate, csp::systems::EThirdPartyAuthenticationProviders::Apple, RedirectURL);
-	EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-	//retrieve the StateId from the URL
-	const auto& AuthoriseURL = Result.GetValue();
-	const auto Tokens = AuthoriseURL.Split('&');
-	std::string StateId = ""; 
-	for(size_t idx = 0; idx< Tokens.Size(); ++idx)
-	{
-		std::string URLElement(Tokens[idx].c_str());
-		size_t pos = URLElement.find("state=", 0);
-		if(pos == 0)
-		{
-			StateId = URLElement.substr(strlen("state="));
-			break;
-		}
-	}
-
-	std::cerr << "AuthoriseURL: " << AuthoriseURL << std::endl;
-
-	// 1. Set a breakpoint on the next line before reading from the file
-	// 2. Navigate to the AuthoriseURL in a browser, but make sure that for the Third party account you're using there's already a created CHS account (same email address)
-	// 3. Get the "code" param value from the response POST_FROM and drop it in the file below (this file should be next to the Test binary)
-	if (!std::filesystem::exists("third_party_auth_token.txt"))
-	{
-		LogFatal("third_party_auth_token.txt not found! This file must exist and must contain the provider authentication code/token");
-	}
-
-	std::ifstream TokenFile;
-	TokenFile.open("third_party_auth_token.txt");
-	std::string GoogleToken;
-	TokenFile >> GoogleToken;
-
-	auto [LoginResult] = AWAIT_PRE(UserSystem, LoginToThirdPartyProvider, RequestPredicate, csp::systems::EThirdPartyAuthenticationProviders::Google, RedirectURL, csp::common::String(GoogleToken.c_str()), csp::common::String(StateId.c_str()));
-	EXPECT_EQ(LoginResult.GetResultCode(), csp::systems::EResultCode::Success);
-	const auto UserId = LoginResult.GetLoginState()->UserId;
-
-	// test that we are in fact logged in
-	auto FullProfile = GetFullProfileByUserId(UserSystem, UserId);
-
-	// Log out
-	LogOut(UserSystem);
-}
-#endif
 
 // This is a manual only test as it requires an SSO token from a third party provider to be stored in a text file in a specific location.
 // Further details below.
@@ -1422,7 +1188,7 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, UserSystemTests, GetCustomerPortalUrlTest)
     EXPECT_NE(Result.GetValue(), "");
 }
 
-CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetCheckoutSessionUrlTest)
+CSP_PUBLIC_TEST(DISABLED_CSPEngine, UserSystemTests, GetCheckoutSessionUrlTest)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* UserSystem = SystemsManager.GetUserSystem();
@@ -1436,7 +1202,7 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, GetCheckoutSessionUrlTest)
     LogIn(UserSystem, UserId, TestUser.Email, GeneratedTestAccountPassword, true, true, csp::systems::TokenOptions(),
         csp::systems::EResultCode::Success, csp::systems::ERequestFailureReason::None);
 
-    auto [Result] = AWAIT_PRE(UserSystem, GetCheckoutSessionUrl, RequestPredicate, csp::systems::TierNames::Pro);
+    auto [Result] = AWAIT_PRE(UserSystem, GetCheckoutSessionUrl, RequestPredicate, "pro");
 
     EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
 

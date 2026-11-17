@@ -28,17 +28,11 @@ namespace chs = csp::systems::maintenanceservice;
 namespace csp::systems
 {
 
-MaintenanceSystem::MaintenanceSystem()
-    : SystemBase(nullptr, nullptr, nullptr)
-    , MaintenanceAPI(nullptr)
+MaintenanceSystem::MaintenanceSystem(
+    csp::web::WebClient* InWebClient, const csp::ServiceDefinition& AggregationServiceDefinition, csp::common::LogSystem& LogSystem)
+    : SystemBase(InWebClient, nullptr, LogSystem)
 {
-    AllowMaintenanceInfoRequests = true;
-}
-
-MaintenanceSystem::MaintenanceSystem(csp::web::WebClient* InWebClient, csp::common::LogSystem& LogSystem)
-    : SystemBase(InWebClient, nullptr, &LogSystem)
-{
-    MaintenanceAPI = new chs::MaintenanceApi(InWebClient);
+    MaintenanceAPI = new chs::MaintenanceApi(InWebClient, AggregationServiceDefinition);
     AllowMaintenanceInfoRequests = true;
 }
 

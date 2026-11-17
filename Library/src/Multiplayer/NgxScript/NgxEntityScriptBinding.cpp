@@ -68,9 +68,10 @@ private:
 namespace csp::multiplayer
 {
 
-NgxEntityScriptBinding::NgxEntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& InLogSystem, bool LocalScope)
+NgxEntityScriptBinding::NgxEntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& InLogSystem, bool LocalScope,
+    const schema::ComponentSchemaRegistry* Registry)
     : EntitySystem(InEntitySystem)
-    , LegacyBinding(std::make_unique<EntityScriptBinding>(InEntitySystem, InLogSystem, LocalScope))
+    , LegacyBinding(std::make_unique<EntityScriptBinding>(InEntitySystem, InLogSystem, LocalScope, Registry))
 {
 }
 
@@ -634,9 +635,10 @@ if (globalThis.TheEntitySystem) {
 }
 
 NgxEntityScriptBinding* NgxEntityScriptBinding::BindEntitySystem(
-    csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope)
+    csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope,
+    const schema::ComponentSchemaRegistry* Registry)
 {
-    auto* ScriptBinding = new NgxEntityScriptBinding(InEntitySystem, LogSystem, LocalScope);
+    auto* ScriptBinding = new NgxEntityScriptBinding(InEntitySystem, LogSystem, LocalScope, Registry);
     ScriptRunner.RegisterScriptBinding(ScriptBinding);
     return ScriptBinding;
 }

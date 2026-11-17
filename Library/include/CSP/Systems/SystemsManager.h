@@ -39,7 +39,6 @@ class AssetSystem;
 class RuntimeMaterialSystem;
 class NgxScriptSystem;
 class NgxCodeComponentRuntime;
-class VoipSystem;
 class ScriptSystem;
 class PointOfInterestSystem;
 class PointOfInterestInternalSystem;
@@ -50,7 +49,6 @@ class GraphQLSystem;
 class MaintenanceSystem;
 class EventTicketingSystem;
 class ECommerceSystem;
-class QuotaSystem;
 class SequenceSystem;
 class HotspotSequenceSystem;
 class ConversationSystemInternal;
@@ -70,6 +68,7 @@ namespace csp
 {
 
 class CSPFoundation;
+class EndpointURIs;
 
 } // namespace csp
 
@@ -110,10 +109,6 @@ public:
     AssetSystem* GetAssetSystem();
     RuntimeMaterialSystem* GetRuntimeMaterialSystem();
 
-    /// @brief Retrieves voip system.
-    /// @return SpaceSystem : pointer to the voip system class
-    VoipSystem* GetVoipSystem();
-
     /// @brief Retrieves script system.
     /// @return ScriptingSystem : pointer to the script system class
     ScriptSystem* GetScriptSystem();
@@ -153,10 +148,6 @@ public:
     /// @brief Retrieves the ECommerce system.
     /// @return ECommerceSystem : pointer to the ECommerce system class
     ECommerceSystem* GetECommerceSystem();
-
-    /// @brief Retrieves the Quota system.
-    /// @return QuotaSystem : pointer to the Quota system class
-    QuotaSystem* GetQuotaSystem();
 
     /// @brief Retrieves the Sequence system.
     /// @return SequenceSystem : pointer to the Sequence system class
@@ -201,13 +192,15 @@ private:
     ConversationSystemInternal* GetConversationSystem();
 
     // Optional SignalR inject, null means the systemsmanager will make one of its own
-    static void Instantiate(csp::multiplayer::ISignalRConnection* SignalRInject = nullptr, csp::web::WebClient* WebClientInject =  nullptr);
+    static void Instantiate(const csp::EndpointURIs& Endpoints, const csp::common::String& ClientUserAgent,
+        csp::multiplayer::ISignalRConnection* SignalRInject = nullptr, csp::web::WebClient* WebClientInject = nullptr);
     static void Destroy();
 
     static SystemsManager* Instance;
 
     // Optional SignalR inject, null means the systemsmanager will make one of its own
-    void CreateSystems(csp::multiplayer::ISignalRConnection* SignalRInject, csp::web::WebClient* WebClientInject);
+    void CreateSystems(const csp::EndpointURIs& Endpoints, const csp::common::String& ClientUserAgent,
+        csp::multiplayer::ISignalRConnection* SignalRInject, csp::web::WebClient* WebClientInject);
     void DestroySystems();
 
     csp::web::WebClient* WebClient;
@@ -220,7 +213,6 @@ private:
     NgxScriptSystem* NgxScriptSystem;
     NgxCodeComponentRuntime* NgxCodeComponentRuntime;
     ScriptSystem* ScriptSystem;
-    VoipSystem* VoipSystem;
     PointOfInterestInternalSystem* PointOfInterestSystem;
     AnchorSystem* AnchorSystem;
     csp::common::LogSystem* LogSystem;
@@ -230,7 +222,6 @@ private:
     MaintenanceSystem* MaintenanceSystem;
     EventTicketingSystem* EventTicketingSystem;
     ECommerceSystem* ECommerceSystem;
-    QuotaSystem* QuotaSystem;
     SequenceSystem* SequenceSystem;
     HotspotSequenceSystem* HotspotSequenceSystem;
     ConversationSystemInternal* ConversationSystem;

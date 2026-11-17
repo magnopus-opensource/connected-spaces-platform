@@ -15,7 +15,7 @@
  */
 
 #include "CSP/Multiplayer/Components/CodeSpaceComponent.h"
-#include "CSP/Multiplayer/ComponentSchema.h"
+#include "Multiplayer/ComponentSchema.h"
 #include "Multiplayer/Script/ComponentScriptInterface.h"
 
 #include <cmath>
@@ -23,6 +23,8 @@
 
 namespace csp::multiplayer
 {
+
+using namespace schema;
 
 namespace
 {
@@ -33,22 +35,24 @@ namespace
             {
                 static_cast<ComponentProperty::KeyType>(CodeSpaceComponentPropertyKeys::ScriptAssetPath),
                 "scriptAssetPath",
-                "",
+                PlainValue<std::string> { "" },
             },
             {
                 static_cast<ComponentProperty::KeyType>(CodeSpaceComponentPropertyKeys::CodeScopeType),
                 "codeScopeType",
-                static_cast<int64_t>(CodeScopeType::Local),
+                PlainValue<int64_t> { static_cast<int64_t>(CodeScopeType::Local) },
             },
             {
                 static_cast<ComponentProperty::KeyType>(CodeSpaceComponentPropertyKeys::Attributes),
                 {}, // StringMap of CodeAttributes; managed via the CodeSpaceComponent attribute API, not scriptable via schema
-                csp::common::Map<csp::common::String, csp::common::ReplicatedValue> {},
+                PlainValue<std::unordered_map<std::string, std::string>> { {} },
+                /*.IsScriptable =*/false,
             },
             {
                 static_cast<ComponentProperty::KeyType>(CodeSpaceComponentPropertyKeys::Schema),
                 {}, // raw $schema JSON replicated by the script runtime, not scriptable via schema
-                "",
+                PlainValue<std::string> { "" },
+                /*.IsScriptable =*/false,
             },
         },
     };

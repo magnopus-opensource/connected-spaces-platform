@@ -59,10 +59,8 @@ enum class CollisionShape
 /// @brief Enumerates the list of collision modes supported by the collision component.
 enum class CollisionMode
 {
-    CollisionStatic = 0,
-    Trigger,
-    CollisionDynamic,
-    CollisionKinematic
+    Collision = 0,
+    Trigger
 };
 
 /// @ingroup CollisionSpaceComponent
@@ -72,7 +70,7 @@ enum class CollisionMode
 class CSP_API CollisionSpaceComponent : public ComponentBase, public IThirdPartyComponentRef, public ITransformComponent, public IEnableableComponent
 {
 public:
-    CSP_NO_EXPORT static const ComponentSchema& GetSchema();
+    CSP_NO_EXPORT static const schema::ComponentSchema& GetSchema();
 
     /// @brief Constructs the collision space component, and associates it with the specified Parent space entity.
     /// @param Parent The Space entity that owns this component.
@@ -84,9 +82,9 @@ public:
     /// @param Parent The space entity that owns this component.
     /// @return A new CollisionSpaceComponent if the schema is compatible, nullptr otherwise.
     ///
-    /// @see csp::multiplayer::IsCompatible
+    /// @see csp::multiplayer::schema::IsCompatible
     CSP_NO_EXPORT static std::unique_ptr<CollisionSpaceComponent> TryMake(
-        const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+        const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 
     /// \addtogroup ITransformComponent
     /// @{
@@ -211,7 +209,7 @@ public:
     /// @}
 
 private:
-    CollisionSpaceComponent(const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+    CollisionSpaceComponent(const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 };
 
 } // namespace csp::multiplayer

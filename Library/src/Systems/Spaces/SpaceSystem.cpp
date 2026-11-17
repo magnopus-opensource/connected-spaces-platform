@@ -113,24 +113,16 @@ std::shared_ptr<chsaggregation::DuplicateSpaceOptions> ConstructDuplicateSpaceOp
 
 namespace csp::systems
 {
-SpaceSystem::SpaceSystem()
-    : SystemBase { nullptr, nullptr, nullptr }
-    , UserSystem(nullptr)
-    , GroupAPI { nullptr }
-    , SpaceAPI { nullptr }
-    , MultiplayerSystem { nullptr }
-{
-    SetRuntimeMode(csp::systems::ESpaceRuntimeMode::Unset);
-}
 
-SpaceSystem::SpaceSystem(
-    csp::web::WebClient* WebClient, multiplayer::NetworkEventBus& EventBus, csp::systems::UserSystem* UserSystem, csp::common::LogSystem& LogSystem)
-    : SystemBase(WebClient, &EventBus, &LogSystem)
+SpaceSystem::SpaceSystem(csp::web::WebClient* WebClient, const csp::ServiceDefinition& UserServiceDefinition,
+    const csp::ServiceDefinition& AggregationServiceDefinition, multiplayer::NetworkEventBus& EventBus, csp::systems::UserSystem* UserSystem,
+    csp::common::LogSystem& LogSystem)
+    : SystemBase(WebClient, &EventBus, LogSystem)
     , UserSystem(UserSystem)
     , CurrentSpace()
 {
-    GroupAPI = new chs::GroupApi(WebClient);
-    SpaceAPI = new chsaggregation::SpaceApi(WebClient);
+    GroupAPI = new chs::GroupApi(WebClient, UserServiceDefinition);
+    SpaceAPI = new chsaggregation::SpaceApi(WebClient, AggregationServiceDefinition);
     SetRuntimeMode(csp::systems::ESpaceRuntimeMode::Unset);
 }
 
@@ -338,7 +330,7 @@ std::function<async::task<SpaceResult>(const SpaceResult& SpaceResult)> SpaceSys
 
                     if (Scopes.Size() < 1)
                     {
-                        this->LogSystem->LogMsg(csp::common::LogLevel::Error, "SpaceSystem::RegisterScopesInSpace: Space doesn't have a scope.");
+                        this->LogSystem.LogMsg(csp::common::LogLevel::Error, "SpaceSystem::RegisterScopesInSpace: Space doesn't have a scope.");
                         FinishedGetScopeEvent->set_exception(std::make_exception_ptr(csp::common::continuations::ResultException(
                             "SpaceSystem::RegisterScopesInSpace: Space doesn't have a scope", MakeInvalid<csp::systems::SpaceResult>())));
                         return;
@@ -346,7 +338,7 @@ std::function<async::task<SpaceResult>(const SpaceResult& SpaceResult)> SpaceSys
 
                     if (Scopes.Size() > 1)
                     {
-                        this->LogSystem->LogMsg(csp::common::LogLevel::Error,
+                        this->LogSystem.LogMsg(csp::common::LogLevel::Error,
                             "SpaceSystem::RegisterScopesInSpace: Multiple scopes found. This version of CSP only supports spaces that have only a "
                             "single global scope.");
                         FinishedGetScopeEvent->set_exception(std::make_exception_ptr(csp::common::continuations::ResultException(
@@ -356,7 +348,7 @@ std::function<async::task<SpaceResult>(const SpaceResult& SpaceResult)> SpaceSys
 
                     if (Scopes[0].PubSubType != PubSubModelType::Global)
                     {
-                        this->LogSystem->LogMsg(
+                        this->LogSystem.LogMsg(
                             csp::common::LogLevel::Error, "SpaceSystem::RegisterScopesInSpace: Space doesn't contain a global scope.");
                         FinishedGetScopeEvent->set_exception(std::make_exception_ptr(csp::common::continuations::ResultException(
                             "SpaceSystem::RegisterScopesInSpace: Space doesn't contain a global scope.", MakeInvalid<csp::systems::SpaceResult>())));
@@ -381,8 +373,8 @@ std::function<async::task<SpaceResult>(const SpaceResult& SpaceResult)> SpaceSys
 
                             const ScopeLeader& Leader = LeaderResult.GetScopeLeader();
 
-                            std::optional<uint64_t> LeaderUserId
-                                = (Leader.ScopeClientId != 0) ? std::make_optional<uint64_t>(Leader.ScopeClientId) : std::nullopt;
+                            std::optional<uint32_t> LeaderUserId
+                                = (Leader.ScopeClientId != 0) ? std::make_optional<uint32_t>(Leader.ScopeClientId) : std::nullopt;
 
                             static_cast<csp::multiplayer::OnlineRealtimeEngine*>(RealtimeEngine)
                                 ->RegisterDefaultScope(Leader.ScopeId.c_str(), LeaderUserId);
@@ -703,7 +695,7 @@ void SpaceSystem::ExitSpace(NullResultCallback Callback)
             .then(multiplayer::continuations::UnwrapSignalRResultOrThrow<false>())
             .then(async::inline_scheduler(), [MultiplayerConnection]() { MultiplayerConnection->SetOnlineRealtimeEngine(nullptr); })
             .then(systems::continuations::ReportSuccess(Callback, "Successfully exited space."))
-            .then(common::continuations::InvokeIfExceptionInChain(*LogSystem,
+            .then(common::continuations::InvokeIfExceptionInChain(LogSystem,
                 [Callback, MultiplayerConnection]([[maybe_unused]] const csp::common::continuations::ExpectedExceptionBase& exception)
                 {
                     csp::systems::SystemsManager::Get().GetLogSystem()->LogMsg(
@@ -745,9 +737,9 @@ void SpaceSystem::SetRuntimeMode(csp::systems::ESpaceRuntimeMode InRuntimeMode)
     const csp::systems::ESpaceRuntimeMode PreviousRuntimeMode = GetGlobalRuntimeMode();
     GSpaceRuntimeMode.store(static_cast<int32_t>(InRuntimeMode), std::memory_order_relaxed);
 
-    if ((LogSystem != nullptr) && (PreviousRuntimeMode != InRuntimeMode))
+    if (PreviousRuntimeMode != InRuntimeMode)
     {
-        LogSystem->LogMsg(csp::common::LogLevel::Log,
+        LogSystem.LogMsg(csp::common::LogLevel::Log,
             fmt::format("SpaceSystem Trace: Runtime mode changed {} -> {}.", RuntimeModeToString(PreviousRuntimeMode),
                 RuntimeModeToString(InRuntimeMode))
                 .c_str());
@@ -1000,7 +992,6 @@ void SpaceSystem::GetSpacesByAttributes(const Optional<bool>& InIsDiscoverable, 
             std::nullopt, // AutoModerator
             RequiresInvite, // RequiresInvite
             IsArchived, // Archived
-            std::nullopt, // OrganizationIds (no longer used)
             Tags, // Tags
             ExcludedTags, // ExcludedTags
             MustIncludeAllTags, // TagsAll
@@ -1209,21 +1200,19 @@ void SpaceSystem::RemoveUserFromSpace(const String& SpaceId, const String& UserI
     static_cast<chs::GroupApi*>(GroupAPI)->groupsGroupIdUsersUserIdDelete({ SpaceId, UserId }, ResponseHandler);
 }
 
-void SpaceSystem::AddSiteInfo(const String& SpaceId, Site& SiteInfo, SiteResultCallback Callback)
+void SpaceSystem::AddSiteInfo(const Site& SiteInfo, SiteResultCallback Callback)
 {
     auto& SystemsManager = SystemsManager::Get();
     auto* POIInternalSystem = static_cast<PointOfInterestInternalSystem*>(SystemsManager.GetPointOfInterestSystem());
 
-    SiteInfo.SpaceId = SpaceId;
     POIInternalSystem->CreateSite(SiteInfo, Callback);
 }
 
-void SpaceSystem::RemoveSiteInfo(const String& SpaceId, Site& SiteInfo, NullResultCallback Callback)
+void SpaceSystem::RemoveSiteInfo(const Site& SiteInfo, NullResultCallback Callback)
 {
     auto& SystemsManager = SystemsManager::Get();
     auto* POIInternalSystem = static_cast<PointOfInterestInternalSystem*>(SystemsManager.GetPointOfInterestSystem());
 
-    SiteInfo.SpaceId = SpaceId;
     POIInternalSystem->DeleteSite(SiteInfo, Callback);
 }
 

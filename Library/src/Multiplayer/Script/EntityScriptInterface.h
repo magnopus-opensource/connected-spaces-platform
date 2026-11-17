@@ -28,6 +28,8 @@ namespace csp::multiplayer
 class SpaceEntity;
 class ComponentScriptInterface;
 class SplineSpaceComponentScriptInterface;
+class LightSpaceComponentScriptInterface;
+class ButtonSpaceComponentScriptInterface;
 
 class EntityScriptInterface
 {

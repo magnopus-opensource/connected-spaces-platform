@@ -17,6 +17,7 @@
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/Systems/Script/ScriptSystem.h"
+#include "Multiplayer/ComponentSchema.h"
 #include "Multiplayer/MCS/MCSTypes.h"
 #include "Multiplayer/MCSComponentPacker.h"
 #include "TestHelpers.h"
@@ -37,14 +38,14 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesLargeComponentTyp
         LogSystem,
         *ScriptSystem,
         {
-            csp::multiplayer::ComponentSchema {
-                csp::multiplayer::ComponentSchema::TypeIdType { LargeTypeId },
+            csp::multiplayer::schema::ComponentSchema {
+                csp::multiplayer::schema::ComponentSchema::TypeIdType { LargeTypeId },
                 "Example",
                 {
-                    csp::multiplayer::ComponentProperty {
-                        csp::multiplayer::ComponentProperty::KeyType { 0 },
+                    csp::multiplayer::schema::ComponentProperty {
+                        csp::multiplayer::schema::ComponentProperty::KeyType { 0 },
                         "value",
-                        "hello",
+                        csp::multiplayer::schema::PlainValue<std::string> { "hello" },
                     },
                 },
             },
@@ -75,6 +76,31 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesLargeComponentTyp
     };
 
     EXPECT_EQ(Packer.GetComponents(), Expected);
+}
+
+CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesDoublePrecision)
+{
+    constexpr auto Key = uint16_t { 0 };
+    const auto TestValue = 1.0 + std::numeric_limits<double>::epsilon();
+    const auto DoubleValue = csp::common::ReplicatedValue { TestValue };
+
+    auto Packer = MCSComponentPacker {};
+    Packer.WriteValue(Key, DoubleValue);
+
+    const auto Packed = Packer.GetComponents();
+
+    const auto Expected = std::map<uint16_t, mcs::ItemComponentData> {
+        { Key, mcs::ItemComponentData { TestValue } },
+    };
+
+    EXPECT_EQ(Packed, Expected);
+
+    const auto Unpacker = MCSComponentUnpacker { Packed };
+
+    auto Unpacked = csp::common::ReplicatedValue {};
+    EXPECT_TRUE(Unpacker.TryReadValue(Key, Unpacked));
+
+    EXPECT_EQ(Unpacked, DoubleValue);
 }
 
 // Test constructor values of ObjectMessage are correct.

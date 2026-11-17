@@ -93,8 +93,7 @@ void CreateDefaultTestSpace(SpaceSystem* SpaceSystem, Space& OutSpace, csp::syst
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     CreateSpace(SpaceSystem, UniqueSpaceName, TestSpaceDescription, Attributes, nullptr, nullptr, nullptr, nullptr, OutSpace);
 }
@@ -157,8 +156,9 @@ void AddSiteInfo(::SpaceSystem* SpaceSystem, const char* Name, const String& Spa
     SiteInfo.Name = SiteName;
     SiteInfo.Location = SiteLocation;
     SiteInfo.Rotation = SiteRotation;
+    SiteInfo.SpaceId = SpaceId;
 
-    auto [Result] = AWAIT_PRE(SpaceSystem, AddSiteInfo, RequestPredicate, SpaceId, SiteInfo);
+    auto [Result] = AWAIT_PRE(SpaceSystem, AddSiteInfo, RequestPredicate, SiteInfo);
 
     EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
 
@@ -173,9 +173,9 @@ void DeleteSpace(::SpaceSystem* SpaceSystem, const String& SpaceId)
     EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
 }
 
-void RemoveSiteInfo(::SpaceSystem* SpaceSystem, const String& SpaceId, ::Site& Site)
+void RemoveSiteInfo(::SpaceSystem* SpaceSystem, ::Site& Site)
 {
-    auto [Result] = AWAIT_PRE(SpaceSystem, RemoveSiteInfo, RequestPredicate, SpaceId, Site);
+    auto [Result] = AWAIT_PRE(SpaceSystem, RemoveSiteInfo, RequestPredicate, Site);
 
     EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
 
@@ -321,8 +321,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -351,8 +350,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithThumbnailTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -362,7 +360,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithThumbnailTest)
     FileAssetDataSource SpaceThumbnail;
     const std::string LocalFileName = "OKO.png";
     const auto FilePath = std::filesystem::absolute("assets/" + LocalFileName);
-    SpaceThumbnail.FilePath = FilePath.u8string().c_str();
+    SpaceThumbnail.FilePath = ToString(FilePath);
     SpaceThumbnail.SetMimeType("image/png");
 
     ::Space Space;
@@ -391,8 +389,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithInvalidThumbnailTest
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -402,7 +399,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithInvalidThumbnailTest
     FileAssetDataSource SpaceThumbnail;
     const std::string LocalFileName = "OKO.png";
     const auto FilePath = std::filesystem::absolute("assets/badpath/" + LocalFileName);
-    SpaceThumbnail.FilePath = FilePath.u8string().c_str();
+    SpaceThumbnail.FilePath = ToString(FilePath);
     SpaceThumbnail.SetMimeType("image/png");
 
     auto [Result] = AWAIT_PRE(SpaceSystem, CreateSpace, RequestPredicate, TestSpaceName, TestSpaceDescription, SpaceAttributes::Private, nullptr,
@@ -441,8 +438,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithTagsTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     Array<String> Tags = { "tag-test" };
 
@@ -473,8 +469,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithBulkInviteTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     auto InviteUsers = CreateInviteUsers();
 
@@ -516,8 +511,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithEmptyBulkInviteTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -553,8 +547,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithBufferTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -594,8 +587,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithBufferWithThumbnailT
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -658,8 +650,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithInvalidBufferWithThu
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     auto InviteUsers = CreateInviteUsers();
 
@@ -716,8 +707,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithBufferWithBulkInvite
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     auto InviteUsers = CreateInviteUsers();
 
@@ -769,8 +759,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithBufferWithEmptyBulkI
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -816,8 +805,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceDescriptionTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -829,21 +817,20 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceDescriptionTest)
     CreateSpace(SpaceSystem, UniqueSpaceName, TestSpaceDescription, SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, Space);
 
     // Update space description
-    char UpdatedDescription[256];
-    SPRINTF(UpdatedDescription, "%s-Updated", TestSpaceDescription);
+    const auto UpdatedDescription = fmt::format("{}-Updated", TestSpaceDescription);
 
     BasicSpace UpdatedBasicSpace;
-    UpdateSpace(SpaceSystem, Space.Id, nullptr, UpdatedDescription, nullptr, nullptr, UpdatedBasicSpace);
+    UpdateSpace(SpaceSystem, Space.Id, nullptr, UpdatedDescription.c_str(), nullptr, nullptr, UpdatedBasicSpace);
 
     EXPECT_EQ(UpdatedBasicSpace.Name, Space.Name);
-    EXPECT_EQ(UpdatedBasicSpace.Description, UpdatedDescription);
+    EXPECT_EQ(UpdatedBasicSpace.Description, UpdatedDescription.c_str());
     EXPECT_EQ(UpdatedBasicSpace.Attributes, Space.Attributes);
 
     ::Space UpdatedSpace;
     GetSpace(SpaceSystem, Space.Id, UpdatedSpace);
 
     EXPECT_EQ(UpdatedSpace.Name, Space.Name);
-    EXPECT_EQ(UpdatedSpace.Description, UpdatedDescription);
+    EXPECT_EQ(UpdatedSpace.Description, UpdatedDescription.c_str());
     EXPECT_EQ(UpdatedSpace.Attributes, Space.Attributes);
 
     // Delete space
@@ -864,8 +851,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceTypeTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -912,8 +898,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpacesTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -965,8 +950,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpaceTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -1000,11 +984,9 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpacesByIdsTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniquePublicSpaceName[256];
-    SPRINTF(UniquePublicSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniquePublicSpaceName = MakeUniqueName(TestSpaceName);
 
-    char UniquePrivateSpaceName[256];
-    SPRINTF(UniquePrivateSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniquePrivateSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -1075,8 +1057,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPublicSpacesAsGuestTest)
 
     for (size_t i = 0; i < SPACE_COUNT; ++i)
     {
-        char UniqueSpaceName[256];
-        SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+        const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
         ::Space Space;
 
@@ -1142,8 +1123,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPublicSpacesTest)
 
     for (size_t i = 0; i < SPACE_COUNT; ++i)
     {
-        char UniqueSpaceName[256];
-        SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+        const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
         ::Space Space;
 
@@ -1198,8 +1178,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPrivateSpacesTest)
 
     for (size_t i = 0; i < SPACE_COUNT; ++i)
     {
-        char UniqueSpaceName[256];
-        SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+        const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
         ::Space Space;
 
@@ -1254,8 +1233,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPaginatedPrivateSpacesTest)
 
     for (size_t i = 0; i < SPACE_COUNT; ++i)
     {
-        char UniqueSpaceName[256];
-        SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+        const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
         ::Space Space;
 
@@ -1299,8 +1277,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, JoinPublicSpaceTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Login as an admin user in order to be able to create the test space
     String SpaceOwnerUserId;
@@ -1366,8 +1343,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, AddSiteInfoTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -1379,7 +1355,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, AddSiteInfoTest)
     Site SiteInfo;
     AddSiteInfo(SpaceSystem, nullptr, Space.Id, SiteInfo);
 
-    RemoveSiteInfo(SpaceSystem, Space.Id, SiteInfo);
+    RemoveSiteInfo(SpaceSystem, SiteInfo);
 
     DeleteSpace(SpaceSystem, Space.Id);
 
@@ -1397,8 +1373,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSiteInfoTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -1435,8 +1410,8 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSiteInfoTest)
 
     EXPECT_TRUE(Site1Found && Site2Found);
 
-    RemoveSiteInfo(SpaceSystem, Space.Id, SiteInfo1);
-    RemoveSiteInfo(SpaceSystem, Space.Id, SiteInfo2);
+    RemoveSiteInfo(SpaceSystem, SiteInfo1);
+    RemoveSiteInfo(SpaceSystem, SiteInfo2);
 
     DeleteSpace(SpaceSystem, Space.Id);
 
@@ -1457,8 +1432,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateUserRolesTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String DefaultUserId;
 
@@ -1489,11 +1463,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateUserRolesTest)
     // Ensure alt test account can join space
     {
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
-
         ASSERT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
         auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
     }
@@ -1562,8 +1540,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateGuestUserRoleTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Login as an admin user in order to be able to create the test space
     String SpaceOwnerUserId;
@@ -1615,8 +1592,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, SetUserRoleOnInviteTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String DefaultUserId;
     csp::systems::Profile DefaultUser = CreateTestUser();
@@ -1656,8 +1632,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceMetadataTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     LogInAsNewTestUser(UserSystem, UserId);
@@ -1697,8 +1672,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpacesMetadataTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     LogInAsNewTestUser(UserSystem, UserId);
@@ -1746,8 +1720,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceTagsMetadataTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     LogInAsNewTestUser(UserSystem, UserId);
@@ -1789,8 +1762,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpacesTagsMetadataTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     LogInAsNewTestUser(UserSystem, UserId);
@@ -1826,8 +1798,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceThumbnailTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -1849,7 +1820,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceThumbnailTest)
         FileAssetDataSource SpaceThumbnail;
         const std::string LocalFileName = "OKO.png";
         const auto FilePath = std::filesystem::absolute("assets/badpath/" + LocalFileName);
-        SpaceThumbnail.FilePath = FilePath.u8string().c_str();
+        SpaceThumbnail.FilePath = ToString(FilePath);
         SpaceThumbnail.SetMimeType("image/png");
 
         auto [Result] = AWAIT_PRE(SpaceSystem, UpdateSpaceThumbnail, RequestPredicate, Space.Id, SpaceThumbnail);
@@ -1861,7 +1832,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceThumbnailTest)
         FileAssetDataSource SpaceThumbnail;
         const std::string LocalFileName = "OKO.png";
         const auto FilePath = std::filesystem::absolute("assets/" + LocalFileName);
-        SpaceThumbnail.FilePath = FilePath.u8string().c_str();
+        SpaceThumbnail.FilePath = ToString(FilePath);
         SpaceThumbnail.SetMimeType("image/png");
 
         auto [Result] = AWAIT_PRE(SpaceSystem, UpdateSpaceThumbnail, RequestPredicate, Space.Id, SpaceThumbnail);
@@ -1891,8 +1862,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceThumbnailWithBufferTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -1960,8 +1930,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, CreateSpaceWithEmptyMetadataTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     LogInAsNewTestUser(UserSystem, UserId);
@@ -1990,8 +1959,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, UpdateSpaceWithEmptyMetadataTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     LogInAsNewTestUser(UserSystem, UserId);
@@ -2022,8 +1990,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPendingUserInvitesTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // It is not possible to record pending invites and see them decrement as they are accepted,
     // because the invites are sent by email and have to be accepted by clicking a link in them.
@@ -2079,8 +2046,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetAcceptedUserInvitesTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     const char* TestEmailLinkUrl = "https://dev.magnoverse.space/";
     const char* TestSignupUrl = "https://dev.magnoverse.space/";
@@ -2127,10 +2093,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetAcceptedUserInvitesTest)
     LogIn(UserSystem, User1Id, User1.Email, GeneratedTestAccountPassword);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     auto [EnterSpaceResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
     ASSERT_EQ(EnterSpaceResult.GetResultCode(), csp::systems::EResultCode::Success);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Log back in as Space Creator to check the accepted invites
     LogOut(UserSystem);
@@ -2164,8 +2135,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, BulkInvitetoSpaceTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     auto InviteUsers = CreateInviteUsers();
 
@@ -2209,8 +2179,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPublicSpaceMetadataTest)
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
     Map<String, String> TestSpaceMetadata = { { "site", "Void" } };
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -2229,11 +2198,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPublicSpaceMetadataTest)
     LogIn(UserSystem, AltUserId, AltUser.Email, GeneratedTestAccountPassword);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     auto [Result] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
-
     ASSERT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Get metadata for public space
     Map<String, String> RetrievedMetadata = GetAndAssertSpaceMetadata(SpaceSystem, Space.Id);
@@ -2245,9 +2218,14 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetPublicSpaceMetadataTest)
     // Exit and re-enter space to verify its OK to always add self to public space
     auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
     {
-        auto [Result2] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
+        std::promise<void> EntityFetchCompletePromise2;
+        std::future<void> EntityFetchCompleteFuture2 = EntityFetchCompletePromise2.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise2](uint32_t) { EntityFetchCompletePromise2.set_value(); });
 
+        auto [Result2] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
         EXPECT_EQ(Result2.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture2.wait_for(std::chrono::seconds { 10 });
 
         auto [ExitSpaceResult2] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
     }
@@ -2274,8 +2252,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpaceThumbnailTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String PrimaryUserId;
 
@@ -2286,7 +2263,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpaceThumbnailTest)
     FileAssetDataSource SpaceThumbnail;
     const std::string LocalFileName = "Test.json";
     const auto FilePath = std::filesystem::absolute("assets/" + LocalFileName);
-    SpaceThumbnail.FilePath = FilePath.u8string().c_str();
+    SpaceThumbnail.FilePath = ToString(FilePath);
     SpaceThumbnail.SetMimeType("application/json");
 
     CreateSpace(SpaceSystem, UniqueSpaceName, TestSpaceDescription, SpaceAttributes::Private, nullptr, nullptr, SpaceThumbnail, nullptr, Space);
@@ -2335,8 +2312,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpaceThumbnailWithGuestUserTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String PrimaryUserId;
     csp::systems::Profile PrimaryUser = CreateTestUser();
@@ -2346,7 +2322,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpaceThumbnailWithGuestUserTest)
     FileAssetDataSource SpaceThumbnail;
     const std::string LocalFileName = "Test.json";
     auto FilePath = std::filesystem::absolute("assets/" + LocalFileName);
-    SpaceThumbnail.FilePath = FilePath.u8string().c_str();
+    SpaceThumbnail.FilePath = ToString(FilePath);
     SpaceThumbnail.SetMimeType("application/json");
 
     CreateSpace(SpaceSystem, UniqueSpaceName, TestSpaceDescription, SpaceAttributes::Public, nullptr, nullptr, SpaceThumbnail, nullptr, Space);
@@ -2358,7 +2334,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GetSpaceThumbnailWithGuestUserTest)
 
     FileAssetDataSource UpdatedSpaceThumbnail;
     FilePath = std::filesystem::absolute("assets/Fox.glb");
-    UpdatedSpaceThumbnail.FilePath = FilePath.u8string().c_str();
+    UpdatedSpaceThumbnail.FilePath = ToString(FilePath);
     UpdatedSpaceThumbnail.SetMimeType("model/gltf-binary");
 
     {
@@ -2394,8 +2370,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, BanGuestUserTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Login with first user to create space
     String PrimaryUserId;
@@ -2458,8 +2433,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, BanUserTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Login with first user to create space
     String PrimaryUserId;
@@ -2522,8 +2496,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String PrimaryUserId;
     csp::systems::Profile PrimaryUser = CreateTestUser();
@@ -2536,11 +2509,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceTest)
         EXPECT_FALSE(SpaceSystem->IsInSpace());
 
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [Result] = AWAIT(SpaceSystem, EnterSpace, Space.Id, RealtimeEngine.get());
-
         EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
         EXPECT_TRUE(SpaceSystem->IsInSpace());
 
@@ -2557,11 +2534,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceTest)
 
     {
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [Result] = AWAIT(SpaceSystem, EnterSpace, Space.Id, RealtimeEngine.get());
-
         EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Failed);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
     }
 
     LogOut(UserSystem);
@@ -2583,8 +2564,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceAsNonModeratorTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String AltUserId;
     csp::systems::Profile AltUser = CreateTestUser();
@@ -2602,11 +2582,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceAsNonModeratorTest)
 
     {
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [Result] = AWAIT(SpaceSystem, EnterSpace, Space.Id, RealtimeEngine.get());
-
         EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Failed);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
     }
 
     LogOut(UserSystem);
@@ -2628,8 +2612,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceAsModeratorTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String AltUserId;
     csp::systems::Profile AltUser = CreateTestUser();
@@ -2660,11 +2643,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, EnterSpaceAsModeratorTest)
     // Note the space is now out of date and does not have the new user in its lists
     {
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [Result] = AWAIT(SpaceSystem, EnterSpace, Space.Id, RealtimeEngine.get());
-
         EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
         auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
     }
@@ -2688,8 +2675,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GeoLocationTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String PrimaryUserId;
     LogInAsNewTestUser(UserSystem, PrimaryUserId);
@@ -2814,8 +2800,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GeoLocationValidationTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String PrimaryUserId;
     LogInAsNewTestUser(UserSystem, PrimaryUserId);
@@ -2964,8 +2949,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GeoLocationWithoutPermissionTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Create a space as the primary user
     String PrimaryUserId;
@@ -3058,8 +3042,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, GeoLocationWithoutPermissionPublicS
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     // Create a space as the primary user
     String PrimaryUserId;
@@ -3155,8 +3138,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, DuplicateSpaceTest)
     const char* TestSpaceName = "CSP-TEST-SPACE";
     const char* TestSpaceDescription = "CSP-TEST-SPACEDESC";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -3183,16 +3165,17 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, DuplicateSpaceTest)
 
     // Attempt to duplicate space
     {
-        SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+        const auto DuplicatedSpaceName = MakeUniqueName(TestSpaceName);
 
-        auto [Result] = AWAIT_PRE(SpaceSystem, DuplicateSpace, RequestPredicate, Space.Id, UniqueSpaceName, SpaceAttributes::Private, nullptr, true);
+        auto [Result]
+            = AWAIT_PRE(SpaceSystem, DuplicateSpace, RequestPredicate, Space.Id, DuplicatedSpaceName, SpaceAttributes::Private, nullptr, true);
 
         ASSERT_EQ(Result.GetResultCode(), EResultCode::Success);
 
         const auto& NewSpace = Result.GetSpace();
 
         ASSERT_NE(NewSpace.Id, Space.Id);
-        ASSERT_EQ(NewSpace.Name, UniqueSpaceName);
+        ASSERT_EQ(NewSpace.Name, DuplicatedSpaceName);
         ASSERT_EQ(NewSpace.Description, Space.Description);
         ASSERT_EQ(NewSpace.Attributes, SpaceAttributes::Private);
         ASSERT_EQ(NewSpace.OwnerId, UserId);
@@ -3200,10 +3183,15 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, DuplicateSpaceTest)
 
         // Ensure we can enter the newly duplicated Space
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, NewSpace.Id, RealtimeEngine.get());
         ASSERT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
         auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
         ASSERT_EQ(ExitSpaceResult.GetResultCode(), csp::systems::EResultCode::Success);
@@ -3234,8 +3222,7 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, DuplicateSpaceAsyncTest)
     const char* TestSpaceName = "CSP-TEST-SPACE";
     const char* TestSpaceDescription = "CSP-TEST-SPACEDESC";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
 
@@ -3264,21 +3251,21 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, DuplicateSpaceAsyncTest)
 
     // Attempt to duplicate space asynchrously
     {
-        std::promise<std::tuple<String, String, String>> AsyncCallCompletedPromise;
-        std::future<std::tuple<String, String, String>> AsyncCallCompletedFuture = AsyncCallCompletedPromise.get_future();
+        std::promise<std::tuple<String, String>> AsyncCallCompletedPromise;
+        std::future<std::tuple<String, String>> AsyncCallCompletedFuture = AsyncCallCompletedPromise.get_future();
 
         const char* ReceiverId = "TestReceiverId";
         const char* EventName = "DuplicateSpaceAsync";
 
         auto AsyncCallCompletedCallback = [&](const csp::common::AsyncCallCompletedEventData& NetworkEventData)
-        { AsyncCallCompletedPromise.set_value({ NetworkEventData.OperationName, NetworkEventData.ReferenceId, NetworkEventData.ReferenceType }); };
+        { AsyncCallCompletedPromise.set_value({ NetworkEventData.OperationName, NetworkEventData.References["SpaceId"] }); };
 
         SystemsManager.GetEventBus()->ListenAsyncCallCompletedEvent(ReceiverId, EventName, AsyncCallCompletedCallback);
 
-        SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+        const auto DuplicatedSpaceName = MakeUniqueName(TestSpaceName);
 
         auto [Result]
-            = AWAIT_PRE(SpaceSystem, DuplicateSpaceAsync, RequestPredicate, Space.Id, UniqueSpaceName, SpaceAttributes::Private, nullptr, true);
+            = AWAIT_PRE(SpaceSystem, DuplicateSpaceAsync, RequestPredicate, Space.Id, DuplicatedSpaceName, SpaceAttributes::Private, nullptr, true);
 
         ASSERT_EQ(Result.GetResultCode(), EResultCode::Success);
 
@@ -3290,23 +3277,26 @@ CSP_PUBLIC_TEST(CSPEngine, SpaceSystemTests, DuplicateSpaceAsyncTest)
 
         ASSERT_NE(Status, std::future_status::timeout) << "The DuplicateSpaceAsync operation timed out after 30 seconds.";
 
-        std::tuple<String, String, String> AsyncCallResult = AsyncCallCompletedFuture.get();
+        std::tuple<String, String> AsyncCallResult = AsyncCallCompletedFuture.get();
 
         String OperationName = std::get<0>(AsyncCallResult);
-        String ReferenceType = std::get<2>(AsyncCallResult);
         NewSpaceId = std::get<1>(AsyncCallResult);
 
         ASSERT_TRUE(OperationName == "DuplicateSpaceAsync");
-        ASSERT_TRUE(ReferenceType == "GroupId");
     }
 
     // Ensure we can enter the newly duplicated Space
     {
         std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, NewSpaceId, RealtimeEngine.get());
         ASSERT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
         auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
         ASSERT_EQ(ExitSpaceResult.GetResultCode(), csp::systems::EResultCode::Success);
@@ -3344,8 +3334,7 @@ TEST_P(ExitSpaceRealtimeEngine, ExitSpaceRealtimeEngineTest)
     const char* TestSpaceName = "CSP-UNITTEST-SPACE-MAG";
     const char* TestSpaceDescription = "CSP-UNITTEST-SPACEDESC-MAG";
 
-    char UniqueSpaceName[256];
-    SPRINTF(UniqueSpaceName, "%s-%s", TestSpaceName, GetUniqueString().c_str());
+    const auto UniqueSpaceName = MakeUniqueName(TestSpaceName);
 
     String UserId;
     csp::systems::Profile User = CreateTestUser();
@@ -3364,18 +3353,21 @@ TEST_P(ExitSpaceRealtimeEngine, ExitSpaceRealtimeEngineTest)
     }
 
     std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType) };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     auto [Result] = AWAIT(SpaceSystem, EnterSpace, Space.Id, RealtimeEngine.get());
-
     ASSERT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
     ASSERT_TRUE(SpaceSystem->IsInSpace());
 
     if (RealtimeEngineType == csp::common::RealtimeEngineType::Online)
     {
         ASSERT_TRUE(MultiplayerConnection->GetOnlineRealtimeEngine() == RealtimeEngine.get());
     }
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
 
@@ -3452,7 +3444,10 @@ TEST_P(EnterSpaceWhenGuest, EnterSpaceWhenGuestTest)
     LogInAsGuest(UserSystem, GuestUserId);
 
     std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType::Online) };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     // Attempt to enter the space and check the expected result
     testing::internal::CaptureStderr();
@@ -3463,6 +3458,8 @@ TEST_P(EnterSpaceWhenGuest, EnterSpaceWhenGuestTest)
     // Verify that Stderr contains expected message.
     std::string OutStdErr = testing::internal::GetCapturedStderr();
     EXPECT_NE(OutStdErr.find(ExpectedMsg), std::string::npos);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Log out
     LogOut(UserSystem);
@@ -3505,7 +3502,10 @@ TEST_P(EnterSpaceWhenUninvited, EnterSpaceWhenUninvitedTest)
     LogIn(UserSystem, UninvitedUserId, UninvitedUser.Email, GeneratedTestAccountPassword);
 
     std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType::Online) };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+    
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     // Attempt to enter the space and check the expected result
     testing::internal::CaptureStderr();
@@ -3515,6 +3515,8 @@ TEST_P(EnterSpaceWhenUninvited, EnterSpaceWhenUninvitedTest)
     // Verify that Stderr contains expected message.
     std::string OutStdErr = testing::internal::GetCapturedStderr();
     EXPECT_NE(OutStdErr.find(ExpectedMsg), std::string::npos);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Log out
     LogOut(UserSystem);
@@ -3564,12 +3566,17 @@ TEST_P(EnterSpaceWhenInvited, EnterSpaceWhenInvitedTest)
     LogIn(UserSystem, InvitedUserId, InvitedUser.Email, GeneratedTestAccountPassword);
 
     std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType::Online) };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     // Attempt to enter the space and check the expected result
     testing::internal::CaptureStderr();
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, CreatedSpace.Id, RealtimeEngine.get());
     ASSERT_EQ(EnterResult.GetResultCode(), JoinSpaceResultExpected);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Verify that Stderr contains expected message.
     std::string OutStdErr = testing::internal::GetCapturedStderr();
@@ -3610,12 +3617,17 @@ TEST_P(EnterSpaceWhenCreator, EnterSpaceWhenCreatorTest)
     CreateSpace(SpaceSystem, UniqueSpaceName.c_str(), TestSpaceDescription, SpacePermission, nullptr, nullptr, nullptr, nullptr, CreatedSpace);
 
     std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType::Online) };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     // Attempt to enter the space and check the expected result
     testing::internal::CaptureStderr();
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, CreatedSpace.Id, RealtimeEngine.get());
     ASSERT_EQ(EnterResult.GetResultCode(), JoinSpaceResultExpected);
+
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
     // Verify that Stderr contains expected message.
     std::string OutStdErr = testing::internal::GetCapturedStderr();
@@ -3667,11 +3679,17 @@ TEST_P(EnterSpaceWhenBanned, EnterSpaceWhenBannedTest)
 
     {
         std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType::Online) };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         // In order to ban the user, they have to have entered the space. (This seems like an underthought limitation)
         auto [EnterSpaceResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, CreatedSpace.Id, RealtimeEngine.get());
         ASSERT_EQ(EnterSpaceResult.GetResultCode(), csp::systems::EResultCode::Success);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
+
         auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
         ASSERT_EQ(ExitSpaceResult.GetResultCode(), csp::systems::EResultCode::Success);
         LogOut(UserSystem);
@@ -3680,6 +3698,7 @@ TEST_P(EnterSpaceWhenBanned, EnterSpaceWhenBannedTest)
         LogIn(UserSystem, SpaceOwnerUserId, SpaceOwnerUser.Email, GeneratedTestAccountPassword);
         auto [Result] = AWAIT_PRE(SpaceSystem, AddUserToSpaceBanList, RequestPredicate, CreatedSpace.Id, BannedUser.UserId);
         EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
+
         LogOut(UserSystem);
     }
     {
@@ -3687,7 +3706,10 @@ TEST_P(EnterSpaceWhenBanned, EnterSpaceWhenBannedTest)
         LogIn(UserSystem, BannedUserId, BannedUser.Email, GeneratedTestAccountPassword);
 
         std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType::Online) };
-        RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+        std::promise<void> EntityFetchCompletePromise;
+        std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+        RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
         testing::internal::CaptureStderr();
         auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, CreatedSpace.Id, RealtimeEngine.get());
@@ -3696,6 +3718,8 @@ TEST_P(EnterSpaceWhenBanned, EnterSpaceWhenBannedTest)
         // Verify that Stderr contains expected message.
         std::string OutStdErr = testing::internal::GetCapturedStderr();
         EXPECT_NE(OutStdErr.find(ExpectedMsg), std::string::npos);
+
+        EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
 
         // Log out
         LogOut(UserSystem);
@@ -3818,7 +3842,10 @@ TEST_P(EnterSpaceOnlineOffline, EnterSpaceOnlineOfflineTest)
     LogInAsGuest(UserSystem, GuestUserId, LoginWithMultiplayerConnection);
 
     std::unique_ptr<csp::common::IRealtimeEngine> RealtimeEngine { SystemsManager.MakeRealtimeEngine(RealtimeEngineType) };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+
+    std::promise<void> EntityFetchCompletePromise;
+    std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
+    RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
     // Attempt to enter the space and check the expected result
     testing::internal::CaptureStderr();
@@ -3832,6 +3859,8 @@ TEST_P(EnterSpaceOnlineOffline, EnterSpaceOnlineOfflineTest)
     std::string OutStdErr = testing::internal::GetCapturedStderr();
     EXPECT_NE(OutStdErr.find(ExpectedMsg), std::string::npos);
 
+    EntityFetchCompleteFuture.wait_for(std::chrono::seconds { 10 });
+
     // If we're offline, check that we havn't actually entered the space as far as CHS is concerned
     // This is a bit of an encapsulation break, as this depends on knowing that the local user ID and the logged in one are different.
     // With network mocks, we could check that we never actually call the endpoints, which would be better
@@ -3840,7 +3869,7 @@ TEST_P(EnterSpaceOnlineOffline, EnterSpaceOnlineOfflineTest)
         ::Space QueriedSpace;
         GetSpace(SpaceSystem, CreatedSpace.Id, QueriedSpace);
         EXPECT_FALSE(std::any_of(QueriedSpace.UserIds.cbegin(), QueriedSpace.UserIds.cend(),
-            [&EnterResult](const csp::common::String& UserId) { return UserId == EnterResult.GetSpace().CreatedBy; }));
+            [&EnterResult = EnterResult](const csp::common::String& UserId) { return UserId == EnterResult.GetSpace().CreatedBy; }));
     }
 
     LogOut(UserSystem);

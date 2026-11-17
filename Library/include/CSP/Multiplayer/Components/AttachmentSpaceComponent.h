@@ -54,7 +54,7 @@ enum class AttachmentPropertyKeys
 class CSP_API AttachmentSpaceComponent : public ComponentBase
 {
 public:
-    CSP_NO_EXPORT static const ComponentSchema& GetSchema();
+    CSP_NO_EXPORT static const schema::ComponentSchema& GetSchema();
 
     /// @brief Constructs the attachment component and associates it with the specified parent space entity.
     /// @param Parent The space entity that owns this component.
@@ -63,7 +63,7 @@ public:
     /// @brief Creates an attachment space component using the provided schema if it is compatible with the built-in schema.
     /// @see csp::multiplayer::IsCompatible
     CSP_NO_EXPORT static std::unique_ptr<AttachmentSpaceComponent> TryMake(
-        const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+        const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 
     /// @brief Gets the anchor path that the renderer should resolve for this entity.
     /// An empty string means the entity is not attached.
@@ -106,7 +106,7 @@ public:
     void SetAttachedScale(const csp::common::Vector3& Value);
 
 private:
-    AttachmentSpaceComponent(const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+    AttachmentSpaceComponent(const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 };
 
 } // namespace csp::multiplayer

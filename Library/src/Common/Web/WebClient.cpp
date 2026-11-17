@@ -29,10 +29,8 @@ using namespace std::chrono_literals;
 namespace csp::web
 {
 
-WebClient::WebClient(
-    const Port InPort, const ETransferProtocol /*Tp*/, csp::common::IAuthContext& AuthContext, csp::common::LogSystem* LogSystem, bool AutoRefresh)
-    : RootPort(InPort)
-    , AuthContext { &AuthContext }
+WebClient::WebClient(csp::common::IAuthContext& AuthContext, csp::common::LogSystem* LogSystem, bool AutoRefresh)
+    : AuthContext { &AuthContext }
     , LogSystem(LogSystem)
     , RefreshNeeded(false)
     , RefreshStarted(false)
@@ -44,9 +42,8 @@ WebClient::WebClient(
 {
 }
 
-WebClient::WebClient(const Port InPort, const ETransferProtocol /*Tp*/, csp::common::LogSystem* LogSystem, bool AutoRefresh)
-    : RootPort(InPort)
-    , AuthContext(nullptr)
+WebClient::WebClient(csp::common::LogSystem* LogSystem, bool AutoRefresh)
+    : AuthContext(nullptr)
     , LogSystem(LogSystem)
     , RefreshNeeded(false)
     , RefreshStarted(false)
@@ -96,24 +93,10 @@ WebClient::~WebClient()
         ++WaitCounter;
     }
 
-    // Process all outstanding responses
-    WaitCounter = 0;
-
-    while ((RequestCount > 0) && (WaitCounter < kMaxWaitCounter))
-    {
-        ProcessResponses(RequestCount);
-
-        // Guard against exiting while Requests are still in flight
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        ++WaitCounter;
-    }
-
     if (WaitCounter == kMaxWaitCounter)
     {
         CSP_LOG_WARN_MSG("Web client timed out waiting for outstanding request on exit\n");
     }
-
-    PollRequests.Close();
 
     ThreadPool.Shutdown();
 #endif
@@ -149,7 +132,8 @@ void WebClient::RefreshIfExpired()
                         while (!WasmRequests.IsEmpty())
                         {
                             auto WasmRequest = WasmRequests.Dequeue().value();
-                            WasmRequest->RefreshAccessToken();
+                            csp::common::String AccessToken = AuthContext->GetLoginState().GetAccessToken();
+                            WasmRequest->RefreshAccessToken(AccessToken.c_str());
                             Send(*WasmRequest);
                         }
 
@@ -174,16 +158,16 @@ void WebClient::RefreshIfExpired()
 }
 
 void WebClient::SendRequest(ERequestVerb Verb, const csp::web::Uri& InUri, HttpPayload& Payload, IHttpResponseHandler* ResponseCallback,
-    csp::common::CancellationToken& CancellationToken, bool AsyncResponse)
+    csp::common::CancellationToken& CancellationToken)
 {
-    if (WAFBypassValue.has_value())
+    for (const auto& [Key, Value] : DefaultHeaders)
     {
-        Payload.AddHeader(CSP_TEXT("X-WAF-Bypass"), CSP_TEXT(WAFBypassValue->c_str()));
+        Payload.AddHeader(Key.c_str(), Value.c_str());
     }
 
-    auto* Request = new csp::web::HttpRequest(this, Verb, InUri, Payload, ResponseCallback, CancellationToken, AsyncResponse);
+    auto* Request = new csp::web::HttpRequest(this, Verb, InUri, Payload, ResponseCallback, CancellationToken);
 
-    if (LogSystem != nullptr && LogSystem->GetSystemLevel() == csp::common::LogLevel::VeryVerbose)
+    if (LogSystem != nullptr)
     {
         LogSystem->LogMsg(csp::common::LogLevel::VeryVerbose, fmt::format("{}", *Request).c_str());
     }
@@ -199,7 +183,8 @@ void WebClient::SendRequest(ERequestVerb Verb, const csp::web::Uri& InUri, HttpP
         }
         else
         {
-            Request->RefreshAccessToken();
+            csp::common::String AccessToken = AuthContext->GetLoginState().GetAccessToken();
+            Request->RefreshAccessToken(AccessToken.c_str());
             Send(*Request);
         }
     }
@@ -211,7 +196,17 @@ void WebClient::SendRequest(ERequestVerb Verb, const csp::web::Uri& InUri, HttpP
 
 void WebClient::SetAuthContext(csp::common::IAuthContext& InAuthContext) { AuthContext = &InAuthContext; }
 
-void WebClient::SetWAFBypass(const std::optional<std::string>& Value) { WAFBypassValue = Value; }
+void WebClient::SetDefaultHeader(const std::string& Key, const std::optional<std::string>& Value)
+{
+    if (Value.has_value())
+    {
+        DefaultHeaders[Key] = *Value;
+    }
+    else
+    {
+        DefaultHeaders.erase(Key);
+    }
+}
 
 void WebClient::AddRequest(HttpRequest* Request, [[maybe_unused]] std::chrono::milliseconds SendDelay)
 {
@@ -228,7 +223,8 @@ void WebClient::AddRequest(HttpRequest* Request, [[maybe_unused]] std::chrono::m
             }
             else
             {
-                Request->RefreshAccessToken();
+                csp::common::String AccessToken = AuthContext->GetLoginState().GetAccessToken();
+                Request->RefreshAccessToken(AccessToken.c_str());
                 Send(*Request);
             }
         }
@@ -255,8 +251,9 @@ void WebClient::AddRequest(HttpRequest* Request, [[maybe_unused]] std::chrono::m
                 {
                     RefreshStarted = true;
                 }
-
-                Request->RefreshAccessToken();
+                
+                csp::common::String AccessToken = AuthContext->GetLoginState().GetAccessToken();
+                Request->RefreshAccessToken(AccessToken.c_str());
 
                 ProcessRequest(Request);
 
@@ -267,30 +264,6 @@ void WebClient::AddRequest(HttpRequest* Request, [[maybe_unused]] std::chrono::m
 }
 
 #ifndef CSP_WASM
-void WebClient::ProcessResponses(const uint32_t MaxNumResponses)
-{
-    uint32_t ResponseCount = 0;
-
-    while ((PollRequests.IsEmpty() == false) && (ResponseCount < MaxNumResponses))
-    {
-        auto PollRequest = PollRequests.Dequeue();
-
-        HttpRequest* Request = PollRequest.value();
-        IHttpResponseHandler* Callback = Request->GetCallback();
-
-        if (!Request->Cancelled() && Callback)
-        {
-            auto& Response = Request->GetMutableResponse();
-            Callback->OnHttpResponse(Response);
-        }
-
-        DestroyRequest(Request);
-
-        // In case responses are being constantly queued from another
-        // thread, make sure we don't keep polling forever
-        ++ResponseCount;
-    }
-}
 
 void WebClient::ProcessRequest(HttpRequest* Request)
 {
@@ -341,36 +314,18 @@ void WebClient::ProcessRequest(HttpRequest* Request)
 
         if (Request->GetCallback())
         {
-            if (Request->GetIsCallbackAsync())
+            if (!RetryIssued)
             {
-                if (!RetryIssued)
+                const uint16_t ResponseCode = static_cast<uint16_t>(Response.GetResponseCode());
+                if (ResponseCode >= 400)
                 {
-                    const uint16_t ResponseCode = static_cast<uint16_t>(Response.GetResponseCode());
-                    if (ResponseCode >= 400)
-                    {
-                        PrintClientErrorResponseMessages(Response);
-                    }
-
-                    Request->GetCallback()->OnHttpResponse(Response);
+                    PrintClientErrorResponseMessages(Response);
                 }
 
-                DestroyRequest(Request);
+                Request->GetCallback()->OnHttpResponse(Response);
             }
-            else
-            {
-                if (!RetryIssued)
-                {
-                    const uint16_t ResponseCode = static_cast<uint16_t>(Response.GetResponseCode());
-                    if (ResponseCode >= 400)
-                    {
-                        PrintClientErrorResponseMessages(Response);
-                    }
 
-                    // This request is marked to be polled, so add to the queue
-                    // to be issued on the next call to WebClient::ProcessResponses()
-                    PollRequests.Enqueue({ Request });
-                }
-            }
+            DestroyRequest(Request);
         }
         else
         {

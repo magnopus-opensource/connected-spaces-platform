@@ -31,6 +31,11 @@ class IJSScriptRunner;
 class IRealtimeEngine;
 }
 
+namespace csp::multiplayer::schema
+{
+class ComponentSchemaRegistry;
+}
+
 namespace csp::multiplayer
 {
 
@@ -41,14 +46,15 @@ class EntityScriptBinding;
 class NgxEntityScriptBinding : public csp::common::IScriptBinding
 {
 public:
-    NgxEntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, bool LocalScope = false);
+    NgxEntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, bool LocalScope = false,
+        const schema::ComponentSchemaRegistry* Registry = nullptr);
     ~NgxEntityScriptBinding() override;
 
     void Bind(int64_t ContextId, csp::common::IJSScriptRunner& ScriptRunner) override;
     void BindToContext(qjs::Context& Context, int64_t ContextId = 0);
 
     static NgxEntityScriptBinding* BindEntitySystem(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem,
-        csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope = false);
+        csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope = false, const schema::ComponentSchemaRegistry* Registry = nullptr);
     static void RemoveBinding(NgxEntityScriptBinding* InEntityBinding, csp::common::IJSScriptRunner& ScriptRunner);
 
 private:

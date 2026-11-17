@@ -69,6 +69,12 @@ namespace csp::common::events
 class Event;
 }
 
+namespace csp::multiplayer::schema
+{
+struct ComponentSchema;
+class ComponentSchemaRegistry;
+}
+
 /// @brief Namespace that encompasses everything in the multiplayer system
 namespace csp::multiplayer
 {
@@ -117,9 +123,9 @@ public:
     /// @param NetworkEventBus Reference to the network event bus, used for leadership election messaging.
     /// @param RemoteScriptRunner Object capable of running a script.
     /// @param AdditionalComponents Component schemas to register alongside the built-in schemas in the engine-wide registry.
-    OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
+    CSP_NO_EXPORT OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
         csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& RemoteScriptRunner,
-        const csp::common::Array<ComponentSchema>& AdditionalComponents);
+        const csp::common::Array<schema::ComponentSchema>& AdditionalComponents);
 
     /// @brief OnlineRealtimeEngine constructor.
     /// Creates a realtime engine with additional component schemas from JSON.
@@ -144,13 +150,14 @@ public:
 
     /// @brief Returns the concrete type of the instantiation of the abstract IRealtimeEngine.
     virtual csp::common::RealtimeEngineType GetRealtimeEngineType() const override;
+    CSP_NO_EXPORT const schema::ComponentSchemaRegistry* GetComponentSchemaRegistry() const;
 
     /***** ENTITY MANAGEMENT *************************************************/
 
     /// @brief Create and add a SpaceEntity with type Avatar, and relevant components and default states as specified.
     /// @param Name csp::common::String : The entity name of the newly created avatar entity.
     /// @param UserId csp::common::String : The Id of the user creating the avatar. This can be fetched from csp::systems::UserSystem::GetLoginState
-    /// @param SpaceTransform csp::multiplayer::SpaceTransform : The initial transform to set the SpaceEntity to.
+    /// @param SpaceTransform csp::multiplayer::SpaceTransform : The initial transform to set the Avatar to.
     /// @param State csp::multiplayer::AvatarState : The initial Avatar State to set.
     /// @param AvatarId csp::common::String : The ID to be set on the AvatarSpaceComponent
     /// @param AvatarPlayMode csp::multiplayer::AvatarPlayMode : The Initial AvatarPlayMode to set.
@@ -164,7 +171,7 @@ public:
 
     /// @brief Create and add a SpaceEntity, with relevant default values.
     /// @param Name csp::common::String : The name of the newly created SpaceEntity.
-    /// @param SpaceTransform csp::multiplayer::SpaceTransform : The initial transform to set the SpaceEntity to.
+    /// @param SpaceTransform csp::multiplayer::SpaceTransform : The initial local transform to set the SpaceEntity to.
     /// @param ParentID csp::common::Optional<int64_t> : ID of another entity in the space that this entity should be created as a child to. If empty,
     /// entity is created as a root entity.
     /// @param Callback csp::multiplayer::EntityCreatedCallback : A callback that executes when the creation is complete,
@@ -304,10 +311,6 @@ public:
     /// @return ModifiableStatus : This will contain a failure reason if the entity isn't modifiable.
     ModifiableStatus IsEntityModifiable(const csp::multiplayer::SpaceEntity* SpaceEntity) const override;
 
-    /// @brief Get the registry of component schemas, for enquiring about known components and their shape.
-    /// @return A non-owning pointer to the registry. Despite being pointer vs a reference, this is contractually non-null.
-    const csp::multiplayer::IComponentSchemaRegistry* GetComponentSchemaRegistry() const override;
-
     /***** IREALTIMEENGINE INTERFACE IMPLEMENTAITON END *************************************************/
 
     /// @brief Adds an entity to a list of entities to be updated when ProcessPendingEntityOperations is called.
@@ -358,7 +361,7 @@ public:
     /// @note It is safe to assume that server-side leader election is always enabled. While an internal endpoint does exist to disable leader
     /// election, it is only used for testing and is not exported as part of the public interop API surface.
     /// @return The id of the leader if a leader is set, 0 if it is not.
-    uint64_t GetLeaderId() const;
+    uint32_t GetLeaderId() const;
 
     /// @brief Retrieve the state of the patch rate limiter. If true, patches are limited for each individual entity to a fixed rate.
     /// @return True if enabled, false otherwise.
@@ -408,7 +411,7 @@ public:
     CSP_NO_EXPORT void TickEntities();
 
     CSP_START_IGNORE
-    CSP_NO_EXPORT void RegisterDefaultScope(const std::string& ScopeId, const std::optional<uint64_t>& LeaderId);
+    CSP_NO_EXPORT void RegisterDefaultScope(const std::string& ScopeId, const std::optional<uint32_t>& LeaderId);
 
     // Updates server-side leader election to make this client the leader of the specified scope.
     // This should only be used in testing.
@@ -467,14 +470,14 @@ private:
     void AddPendingEntity(SpaceEntity* EntityToAdd);
     void RemovePendingEntity(SpaceEntity* EntityToRemove);
     void ApplyIncomingPatch(const signalr::value*);
-    void HandleException(const std::exception_ptr& Except, const std::string& ExceptionDescription);
+    bool HandleException(const std::exception_ptr& Except, const std::string& ExceptionDescription);
 
     bool EntityIsInRootHierarchy(SpaceEntity* Entity);
 
     // Called when another client sends us this event.
     // This will happen when a client wants to run a script for a scope that this client is the leader of.
     void OnRemoteRunScriptEvent(const csp::common::Array<csp::common::ReplicatedValue>& Data);
-    void SendRemoteRunScriptEvent(int64_t TargetClientId, int64_t ContextId, const csp::common::String& ScriptText);
+    void SendRemoteRunScriptEvent(uint32_t TargetClientId, int64_t ContextId, const csp::common::String& ScriptText);
 
     void ClaimScriptOwnershipFromClient(uint64_t ClientId);
 
@@ -531,7 +534,7 @@ private:
     // May not be null
     csp::multiplayer::NetworkEventBus* NetworkEventBus;
 
-    std::unique_ptr<csp::multiplayer::IComponentSchemaRegistry> ComponentRegistry;
+    std::unique_ptr<schema::ComponentSchemaRegistry> ComponentRegistry;
 };
 
 } // namespace csp::multiplayer

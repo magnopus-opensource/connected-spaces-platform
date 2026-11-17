@@ -48,6 +48,11 @@ class WebClient;
 
 } // namespace csp::web
 
+namespace csp
+{
+class ServiceDefinition;
+} // namespace csp
+
 namespace csp::systems
 {
 
@@ -92,8 +97,9 @@ public:
         ApplicationSettingsResultCallback Callback);
 
 private:
-    ApplicationSettingsSystem(); // This constructor is only provided to appease the wrapper generator and should not be used
-    CSP_NO_EXPORT ApplicationSettingsSystem(csp::web::WebClient* InWebClient, csp::common::LogSystem& LogSystem);
+    ApplicationSettingsSystem() = delete;
+    CSP_NO_EXPORT ApplicationSettingsSystem(
+        csp::web::WebClient* InWebClient, const csp::ServiceDefinition& UserServiceDefinition, csp::common::LogSystem& LogSystem);
     ~ApplicationSettingsSystem();
 
     /// @brief Asynchronously creates or updates application settings for a specific context.

@@ -16,15 +16,14 @@
 #include "Web/GraphQLApi/GraphQLApi.h"
 
 #include "CSP/CSPFoundation.h"
-#include "Common/Web/HttpAuth.h"
 #include "Common/Web/HttpPayload.h"
 #include "Common/Web/WebClient.h"
 
 namespace csp::systems::graphqlservice
 {
 
-GraphQLApi::GraphQLApi(csp::web::WebClient* InWebClient)
-    : ApiBase(InWebClient, csp::CSPFoundation::GetEndpoints().AggregationService)
+GraphQLApi::GraphQLApi(csp::web::WebClient* InWebClient, const csp::ServiceDefinition& InServiceDefinition)
+    : ApiBase(InWebClient, InServiceDefinition)
 {
 }
 

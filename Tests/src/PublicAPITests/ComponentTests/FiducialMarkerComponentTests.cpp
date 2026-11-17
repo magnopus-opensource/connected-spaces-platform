@@ -92,11 +92,9 @@ CSP_PUBLIC_TEST(CSPEngine, FiducialMarkerTests, FiducialMarkerComponentTest)
     auto& Components = *Object->GetComponents();
     EXPECT_EQ(Components.Size(), 1);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     // Create asset collection
     csp::systems::AssetCollection AssetCollection;
@@ -189,6 +187,7 @@ CSP_PUBLIC_TEST(CSPEngine, FiducialMarkerTests, FiducialMarkerScriptInterfaceTes
     CreatedObject->QueueUpdate();
     RealtimeEngine->ProcessPendingEntityOperations();
 
+    EXPECT_EQ(FiducialMarkerComponent->GetComponentName(), "");
     EXPECT_EQ(FiducialMarkerComponent->GetIsVisible(), true);
     EXPECT_EQ(FiducialMarkerComponent->GetMarkerAssetId(), "");
     EXPECT_EQ(FiducialMarkerComponent->GetAssetCollectionId(), "");
@@ -215,7 +214,7 @@ CSP_PUBLIC_TEST(CSPEngine, FiducialMarkerTests, FiducialMarkerScriptInterfaceTes
     const bool ScriptHasErrors = CreatedObject->GetScript().HasError();
     EXPECT_FALSE(ScriptHasErrors);
 
-    EXPECT_EQ(FiducialMarkerComponent->GetName(), "Updated_FiducialMarkerScriptName");
+    EXPECT_EQ(FiducialMarkerComponent->GetComponentName(), "Updated_FiducialMarkerScriptName");
     EXPECT_EQ(FiducialMarkerComponent->GetPosition(), csp::common::Vector3::One());
     EXPECT_EQ(FiducialMarkerComponent->GetScale(), csp::common::Vector3(2, 2, 2));
     EXPECT_EQ(FiducialMarkerComponent->GetRotation(), csp::common::Vector4::One());

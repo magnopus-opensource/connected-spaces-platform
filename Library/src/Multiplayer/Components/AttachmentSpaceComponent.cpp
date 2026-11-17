@@ -16,10 +16,12 @@
 
 #include "CSP/Multiplayer/Components/AttachmentSpaceComponent.h"
 
-#include "CSP/Multiplayer/ComponentSchema.h"
+#include "Multiplayer/ComponentSchema.h"
 
 namespace csp::multiplayer
 {
+
+using namespace schema;
 
 namespace
 {
@@ -30,22 +32,22 @@ namespace
             {
                 static_cast<ComponentProperty::KeyType>(AttachmentPropertyKeys::AnchorPath),
                 "anchorPath",
-                "",
+                PlainValue<std::string> { "" },
             },
             {
                 static_cast<ComponentProperty::KeyType>(AttachmentPropertyKeys::AttachedPosition),
                 "attachedPosition",
-                csp::common::Vector3 { 0, 0, 0 },
+                PlainValue<csp::common::Vector3> { csp::common::Vector3 { 0, 0, 0 } },
             },
             {
                 static_cast<ComponentProperty::KeyType>(AttachmentPropertyKeys::AttachedRotation),
                 "attachedRotation",
-                csp::common::Vector4 { 0, 0, 0, 1 },
+                PlainValue<csp::common::Vector4> { csp::common::Vector4 { 0, 0, 0, 1 } },
             },
             {
                 static_cast<ComponentProperty::KeyType>(AttachmentPropertyKeys::AttachedScale),
                 "attachedScale",
-                csp::common::Vector3 { 1, 1, 1 },
+                PlainValue<csp::common::Vector3> { csp::common::Vector3 { 1, 1, 1 } },
             },
         },
     };

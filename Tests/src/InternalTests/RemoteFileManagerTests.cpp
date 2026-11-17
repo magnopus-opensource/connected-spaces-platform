@@ -43,7 +43,7 @@ TEST_P(GetFile, GetFileSendsCorrectRequest)
 {
     InitialiseFoundationWithUserAgentInfo(EndpointBaseURI());
 
-    auto MockClient = WebClientMock(80, ETransferProtocol::HTTP, nullptr, true);
+    auto MockClient = WebClientMock(nullptr, true);
     auto MockContext = MockAuthContext();
     MockApiResponseHandler MockHandler;
 
@@ -61,7 +61,7 @@ TEST_P(GetFile, GetFileSendsCorrectRequest)
     EXPECT_CALL(MockClient, SendRequest)
         .WillOnce(
             [&FileUrl, &LoginState](ERequestVerb Verb, const Uri& InUri, HttpPayload& Payload, IHttpResponseHandler* /*ResponseCallback*/,
-                csp::common::CancellationToken& /*CancellationToken*/, bool /*AsyncResponse*/)
+                csp::common::CancellationToken& /*CancellationToken*/)
             {
                 EXPECT_EQ(Verb, ERequestVerb::GET);
 
@@ -104,7 +104,7 @@ TEST_P(GetResponseHeaders, GetResponseHeadersSendsCorrectRequest)
 {
     InitialiseFoundationWithUserAgentInfo(EndpointBaseURI());
 
-    auto MockClient = WebClientMock(80, ETransferProtocol::HTTP, nullptr, true);
+    auto MockClient = WebClientMock(nullptr, true);
     auto MockContext = MockAuthContext();
     MockApiResponseHandler MockHandler;
 
@@ -122,7 +122,7 @@ TEST_P(GetResponseHeaders, GetResponseHeadersSendsCorrectRequest)
     EXPECT_CALL(MockClient, SendRequest)
         .WillOnce(
             [&FileUrl, &LoginState](ERequestVerb Verb, const Uri& InUri, HttpPayload& Payload, IHttpResponseHandler* /*ResponseCallback*/,
-                csp::common::CancellationToken& /*CancellationToken*/, bool /*AsyncResponse*/)
+                csp::common::CancellationToken& /*CancellationToken*/)
             {
                 EXPECT_EQ(Verb, ERequestVerb::HEAD);
 
@@ -130,9 +130,8 @@ TEST_P(GetResponseHeaders, GetResponseHeadersSendsCorrectRequest)
 
                 if (LoginState.GetLoginStateValue() == csp::common::ELoginState::LoggedIn)
                 {
-                    // The X-AssetPlatform header is added to all HTTP requests. In addition the Authorization header should have been set
                     const auto& Headers = Payload.GetHeaders();
-                    EXPECT_EQ(Headers.size(), 2) << "Expected exactly two headers to be present in the request";
+                    EXPECT_EQ(Headers.size(), 1) << "Expected exactly one header to be present in the request";
 
                     // Verify that the Authorization header is present
                     auto AuthIt = Headers.find("x-auth-token");
@@ -150,9 +149,8 @@ TEST_P(GetResponseHeaders, GetResponseHeadersSendsCorrectRequest)
                 }
                 else
                 {
-                    // The X-AssetPlatform header is added to all HTTP requests. There should be no additional Authorization header set
                     const auto& Headers = Payload.GetHeaders();
-                    EXPECT_EQ(Headers.size(), 1) << "Expected exactly one header to be present in the request";
+                    EXPECT_TRUE(Headers.empty()) << "Expected no headers to be present in the request";
                 }
             });
 
@@ -172,5 +170,5 @@ INSTANTIATE_TEST_SUITE_P(RemoteFileManagerTests, GetFile,
 INSTANTIATE_TEST_SUITE_P(RemoteFileManagerTests, GetResponseHeaders,
     testing::Values(
         std::make_tuple(csp::common::ELoginState::LoggedOut, ""), std::make_tuple(csp::common::ELoginState::LoggedIn, "MockAccessToken")));
-        
+
 }

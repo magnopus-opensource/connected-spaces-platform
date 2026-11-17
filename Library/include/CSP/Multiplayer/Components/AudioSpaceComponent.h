@@ -66,7 +66,7 @@ public:
     // copy-constructs reference arguments, and ComponentBase is non-copyable.
     typedef std::function<void(AudioSpaceComponent*)> PlaySoundCallbackHandler;
 
-    CSP_NO_EXPORT static const ComponentSchema& GetSchema();
+    CSP_NO_EXPORT static const schema::ComponentSchema& GetSchema();
 
     /// @brief Constructs the audio space component, and associates it with the specified Parent space entity.
     /// @param Parent The Space entity that owns this component.
@@ -78,9 +78,9 @@ public:
     /// @param Parent The space entity that owns this component.
     /// @return A new AudioSpaceComponent if the schema is compatible, nullptr otherwise.
     ///
-    /// @see csp::multiplayer::IsCompatible
+    /// @see csp::multiplayer::schema::IsCompatible
     CSP_NO_EXPORT static std::unique_ptr<AudioSpaceComponent> TryMake(
-        const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+        const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 
     /// \addtogroup IPositionComponent
     /// @{
@@ -176,7 +176,7 @@ public:
 private:
     PlaySoundCallbackHandler PlaySoundCallback;
 
-    AudioSpaceComponent(const ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
+    AudioSpaceComponent(const schema::ComponentSchema& InSchema, csp::common::LogSystem* LogSystem, SpaceEntity* Parent);
 };
 
 } // namespace csp::multiplayer

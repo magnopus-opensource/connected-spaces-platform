@@ -24,6 +24,7 @@
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/OnlineRealtimeEngine.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
+#include "Multiplayer/ComponentSchemaHelpers.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
 #include "Multiplayer/EntityQueryUtils.h"
 #include "Multiplayer/Script/ComponentBinding/AnimatedModelSpaceComponentScriptInterface.h"
@@ -34,8 +35,6 @@
 #include "Multiplayer/Script/ComponentBinding/CustomSpaceComponentScriptInterface.h"
 #include "Multiplayer/Script/ComponentBinding/HotspotSpaceComponentScriptInterface.h"
 #include "Multiplayer/Script/ComponentBinding/SplineSpaceComponentScriptInterface.h"
-#include "Multiplayer/Script/ComponentBinding/VideoPlayerSpaceComponentScriptInterface.h"
-#include "Multiplayer/Script/ComponentScriptHelpers.h"
 #include "Multiplayer/Script/ComponentScriptInterface.h"
 #include "Multiplayer/Script/EntityScriptInterface.h"
 #include "Multiplayer/Script/RuntimeMaterialScriptInterface.h"
@@ -49,8 +48,89 @@
 #include <unordered_map>
 #include <utility>
 
+namespace qjs
+{
+
+template <typename T> struct js_traits<std::unordered_map<std::string, T>>
+{
+    static JSValue wrap(JSContext* Context, const std::unordered_map<std::string, T>& Map) noexcept
+    {
+        try
+        {
+            auto Object = qjs::Value { Context, JS_NewObject(Context) };
+
+            for (const auto& [Key, Entry] : Map)
+            {
+                Object[Key.c_str()] = Entry;
+            }
+
+            return Object.release();
+        }
+        catch (const qjs::exception&)
+        {
+            return JS_EXCEPTION;
+        }
+        catch (const std::exception& Error)
+        {
+            JS_ThrowInternalError(Context, "%s", Error.what());
+            return JS_EXCEPTION;
+        }
+        catch (...)
+        {
+            JS_ThrowInternalError(Context, "Unknown error");
+            return JS_EXCEPTION;
+        }
+    }
+
+    static std::unordered_map<std::string, T> unwrap(JSContext* Context, JSValueConst Object)
+    {
+        if (!JS_IsObject(Object))
+        {
+            JS_ThrowTypeError(Context, "js_traits<std::unordered_map<std::string, T>>::unwrap expects an object");
+            throw qjs::exception { Context };
+        }
+
+        auto* Properties = static_cast<JSPropertyEnum*>(nullptr);
+        auto Count = uint32_t { 0 };
+
+        if (JS_GetOwnPropertyNames(Context, &Properties, &Count, Object, JS_GPN_ENUM_ONLY | JS_GPN_STRING_MASK) < 0)
+        {
+            throw qjs::exception { Context };
+        }
+
+        struct OwnedPropertyEnum
+        {
+            ~OwnedPropertyEnum() { js_free_prop_enum(Context, Properties, Count); }
+
+            JSContext* Context;
+            JSPropertyEnum* Properties;
+            uint32_t Count;
+        };
+
+        const auto Owned = OwnedPropertyEnum { Context, Properties, Count };
+
+        auto Result = std::unordered_map<std::string, T>();
+
+        for (decltype(Count) Index = 0; Index < Count; ++Index)
+        {
+            const auto Atom = Properties[Index].atom;
+
+            auto Key = qjs::Value { Context, JS_AtomToString(Context, Atom) }.as<std::string>();
+            auto Entry = qjs::Value { Context, JS_GetProperty(Context, Object, Atom) }.as<T>();
+
+            Result.emplace(std::move(Key), std::move(Entry));
+        }
+
+        return Result;
+    }
+};
+
+} // namespace qjs
+
 namespace csp::multiplayer
 {
+
+using namespace schema;
 
 using SpaceEntityList = csp::common::List<SpaceEntity*>;
 
@@ -102,7 +182,7 @@ namespace
 
         auto CreateAccessors = [](const auto& V) -> std::optional<std::pair<JSCFunctionMagic*, JSCFunctionMagic*>>
         {
-            using T = std::decay_t<decltype(V)>;
+            using T = std::decay_t<decltype(V.Default)>;
 
             if constexpr (IsScriptableV<T>)
             {
@@ -168,7 +248,7 @@ namespace
                 continue;
             }
 
-            auto MaybeAccessors = std::visit(CreateAccessors, Property.DefaultValue.GetValue());
+            auto MaybeAccessors = std::visit(CreateAccessors, Property.Value);
             if (!MaybeAccessors)
             {
                 continue;
@@ -482,12 +562,8 @@ public:
     {
         switch (ToComponentType(Schema.TypeId).value_or(ComponentType::Invalid))
         {
-        case ComponentType::VideoPlayer:
-            return GetComponents<VideoPlayerSpaceComponentScriptInterface>(Context, Entity, Schema);
         case ComponentType::Custom:
             return GetComponents<CustomSpaceComponentScriptInterface>(Context, Entity, Schema);
-        case ComponentType::Audio:
-            return GetComponents<AudioSpaceComponentScriptInterface>(Context, Entity, Schema);
         case ComponentType::Hotspot:
             return GetComponents<HotspotSpaceComponentScriptInterface>(Context, Entity, Schema);
         case ComponentType::CinematicCamera:
@@ -498,6 +574,8 @@ public:
             return GetComponents<AnimatedModelSpaceComponentScriptInterface>(Context, Entity, Schema);
         case ComponentType::Collision:
             return GetComponents<CollisionSpaceComponentScriptInterface>(Context, Entity, Schema);
+        case ComponentType::Audio:
+            return GetComponents<AudioSpaceComponentScriptInterface>(Context, Entity, Schema);
         default:
             break;
         };
@@ -511,8 +589,6 @@ public:
     {
         switch (ToComponentType(Schema.TypeId).value_or(ComponentType::Invalid))
         {
-        case ComponentType::VideoPlayer:
-            return AddComponent<VideoPlayerSpaceComponentScriptInterface>(Context, Entity, Schema);
         case ComponentType::Custom:
             return AddComponent<CustomSpaceComponentScriptInterface>(Context, Entity, Schema);
         case ComponentType::Audio:
@@ -584,9 +660,11 @@ private:
     std::unordered_map<ComponentSchema::TypeIdType, qjs::Value> Cache;
 };
 
-EntityScriptBinding::EntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, bool InLocalScope)
+EntityScriptBinding::EntityScriptBinding(csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, bool InLocalScope,
+    const ComponentSchemaRegistry* Registry)
     : SchemaCache(std::make_unique<SchemaCacheImpl>())
     , EntitySystem(InEntitySystem)
+    , SchemaRegistry(Registry)
     , LogSystem(LogSystem)
     , LocalScope(InLocalScope)
 {
@@ -595,9 +673,10 @@ EntityScriptBinding::EntityScriptBinding(csp::common::IRealtimeEngine* InEntityS
 EntityScriptBinding::~EntityScriptBinding() = default;
 
 EntityScriptBinding* EntityScriptBinding::BindEntitySystem(
-    csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope)
+    csp::common::IRealtimeEngine* InEntitySystem, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner, bool LocalScope,
+    const ComponentSchemaRegistry* Registry)
 {
-    EntityScriptBinding* ScriptBinding = new EntityScriptBinding(InEntitySystem, LogSystem, LocalScope);
+    EntityScriptBinding* ScriptBinding = new EntityScriptBinding(InEntitySystem, LogSystem, LocalScope, Registry);
     ScriptRunner.RegisterScriptBinding(ScriptBinding);
     return ScriptBinding;
 }
@@ -610,13 +689,8 @@ void EntityScriptBinding::RemoveBinding(EntityScriptBinding* InEntityBinding, cs
     }
 }
 
-#define PROPERTY_GET_SET(COMP, METHOD, PROP) property<&COMP##ScriptInterface::Get##METHOD, &COMP##ScriptInterface::Set##METHOD>(PROP)
-#define PROPERTY_GET(COMP, METHOD, PROP) property<&COMP##ScriptInterface::Get##METHOD>(PROP)
-
 void BindComponents(qjs::Context::Module* Module)
 {
-
-
     Module->class_<RuntimeMaterialTextureScriptInterface>("RuntimeMaterialTexture")
         .property<&RuntimeMaterialTextureScriptInterface::GetIsSet>("isSet")
         .property<&RuntimeMaterialTextureScriptInterface::GetSourceType>("sourceType")
@@ -673,16 +747,6 @@ void BindComponents(qjs::Context::Module* Module)
         .base<ComponentScriptInterface>()
         .fun<&AnimatedModelSpaceComponentScriptInterface::GetMaterialPaths>("__getMaterialPaths")
         .fun<&AnimatedModelSpaceComponentScriptInterface::GetMaterial>("__getMaterial");
-
-
-    Module->class_<VideoPlayerSpaceComponentScriptInterface>("VideoPlayerSpaceComponent")
-        .constructor<>()
-        .base<ComponentScriptInterface>()
-        .PROPERTY_GET_SET(VideoPlayerSpaceComponent, Volume, "volume"); // we can't express value ranges (min, max) in schemas yet, so manually bind
-
-
-
-
     Module->class_<CinematicCameraSpaceComponentScriptInterface>("CinematicCameraSpaceComponent")
         .constructor<>()
         .base<ComponentScriptInterface>()
@@ -729,12 +793,7 @@ void BindComponents(qjs::Context::Module* Module)
     Module->class_<AudioSpaceComponentScriptInterface>("AudioSpaceComponent")
         .constructor<>()
         .base<ComponentScriptInterface>()
-        .fun<&AudioSpaceComponentScriptInterface::PlaySound>("playSound")
-        .PROPERTY_GET_SET(AudioSpaceComponent, Volume, "volume"); // we can't express value ranges (min, max) in schemas yet, so manually bind
-
-
-
-
+        .fun<&AudioSpaceComponentScriptInterface::PlaySound>("playSound");
     Module->class_<HotspotSpaceComponentScriptInterface>("HotspotSpaceComponent")
         .constructor<>()
         .base<ComponentScriptInterface>()
@@ -748,9 +807,11 @@ void EntityScriptBinding::Bind(int64_t ContextId, csp::common::IJSScriptRunner& 
 
     Module->function("Log", [&LogSystem = this->LogSystem](qjs::rest<std::string> Args) { EntityScriptLog(std::move(Args), LogSystem); });
 
-    const auto RegisterDynamicComponentGetters = [this, Context](auto Proto)
+    const auto Schemas = SchemaRegistry != nullptr ? SchemaRegistry->GetAll() : GetBuiltInComponentSchemas();
+
+    const auto RegisterDynamicComponentGetters = [this, Context, &Schemas](auto Proto)
     {
-        for (const auto& Schema : EntitySystem->GetComponentSchemaRegistry()->GetAll())
+        for (const auto& Schema : Schemas)
         {
             if (IsScriptable(Schema))
             {
@@ -776,9 +837,9 @@ void EntityScriptBinding::Bind(int64_t ContextId, csp::common::IJSScriptRunner& 
 
     // Registers an add<Name>Component function per scriptable schema, mirroring the dynamic getters.
     // The returned instance is wrapped with the same schema-derived prototype as get<Name>Components.
-    const auto RegisterDynamicComponentAdders = [this, Context](auto Proto)
+    const auto RegisterDynamicComponentAdders = [this, Context, &Schemas](auto Proto)
     {
-        for (const auto& Schema : EntitySystem->GetComponentSchemaRegistry()->GetAll())
+        for (const auto& Schema : Schemas)
         {
             if (!IsScriptable(Schema))
             {

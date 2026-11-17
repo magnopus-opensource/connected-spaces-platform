@@ -25,7 +25,10 @@
 #include "CSP/Multiplayer/Components/StaticModelSpaceComponent.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/NetworkEventBus.h"
+#include "CSP/Multiplayer/OfflineRealtimeEngine.h"
+#include "CSP/Multiplayer/OnlineRealtimeEngine.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
+#include "Multiplayer/ComponentSchemaRegistry.h"
 #include "Multiplayer/Script/EntityScriptInterface.h"
 #include "CSP/Systems/Assets/AssetSystem.h"
 #include "CSP/Systems/SystemsManager.h"
@@ -51,6 +54,24 @@
 
 namespace
 {
+const csp::multiplayer::schema::ComponentSchemaRegistry* GetComponentSchemaRegistry(csp::common::IRealtimeEngine* Engine)
+{
+    if (Engine == nullptr)
+    {
+        return nullptr;
+    }
+
+    switch (Engine->GetRealtimeEngineType())
+    {
+    case csp::common::RealtimeEngineType::Online:
+        return static_cast<csp::multiplayer::OnlineRealtimeEngine*>(Engine)->GetComponentSchemaRegistry();
+    case csp::common::RealtimeEngineType::Offline:
+        return static_cast<csp::multiplayer::OfflineRealtimeEngine*>(Engine)->GetComponentSchemaRegistry();
+    }
+
+    return nullptr;
+}
+
 // QuickJS's byte-based guard tracks the WASM linear-memory stack. V8 imposes
 // a separate, tighter WASM call-frame limit, especially with DevTools open, so
 // also cap active QuickJS calls explicitly. This converts runaway recursion
@@ -2200,7 +2221,8 @@ globalThis.__cspDispatchMouseEvent = (event) => {
     // BindToContext capture the binding in JS closures, and its schema prototype cache holds
     // qjs::Values for the current context. Recreate it per context build; RebuildContext and
     // TeardownContext destroy it before resetting the context.
-    EntityBinding = std::make_unique<csp::multiplayer::NgxEntityScriptBinding>(ActiveRealtimeEngine, LogSystem, true);
+    EntityBinding = std::make_unique<csp::multiplayer::NgxEntityScriptBinding>(
+        ActiveRealtimeEngine, LogSystem, true, GetComponentSchemaRegistry(ActiveRealtimeEngine));
     EntityBinding->BindToContext(*Context);
 
     if (!AssetBinding)

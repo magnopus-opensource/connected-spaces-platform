@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 #include "CSP/Multiplayer/OnlineRealtimeEngine.h"
-#include "CSP/Multiplayer/ComponentSchema.h"
+
+#include "CSP/CSPFoundation.h" //Not great for modularity, wants removed
 
 #include "CSP/Common/List.h"
 #include "CSP/Common/LoginState.h"
@@ -103,6 +104,8 @@ template class csp::common::List<csp::multiplayer::SpaceEntity*>;
 
 namespace csp::multiplayer
 {
+
+using namespace schema;
 
 constexpr const char* RemoteRunScriptMessage = "RemoteRunScriptMessage";
 constexpr uint64_t ENTITY_PAGE_LIMIT = 100;
@@ -217,10 +220,10 @@ OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerC
     , EntityPatchRate(90)
     , ScriptRunner(&ScriptRunner)
     , NetworkEventBus(&NetworkEventBus)
-    , ComponentRegistry { std::make_unique<ComponentSchemaRegistryImpl>(*this->LogSystem, AdditionalComponents) }
+    , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
     ScriptBinding = std::unique_ptr<csp::common::IScriptBinding>(
-        RealtimeEntityScriptBinding::BindEntitySystem(this, *this->LogSystem, *this->ScriptRunner, false));
+        RealtimeEntityScriptBinding::BindEntitySystem(this, *this->LogSystem, *this->ScriptRunner, false, ComponentRegistry.get()));
 
     csp::events::EventSystem::Get().RegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler);
 }
@@ -251,6 +254,8 @@ MultiplayerConnection* OnlineRealtimeEngine::GetMultiplayerConnectionInstance() 
 
 csp::common::RealtimeEngineType OnlineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Online; }
 
+const schema::ComponentSchemaRegistry* OnlineRealtimeEngine::GetComponentSchemaRegistry() const { return ComponentRegistry.get(); }
+
 async::task<uint64_t> OnlineRealtimeEngine::RemoteGenerateNewAvatarId()
 {
     // ReSharper disable once CppRedundantCastExpression, this is needed for Android builds to play nice
@@ -277,8 +282,8 @@ std::function<async::task<uint64_t>(uint64_t)> OnlineRealtimeEngine::SendNewAvat
 {
     return [Name, UserId, Transform, IsVisible, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel, this](uint64_t NetworkId) // Serialize Avatar
     {
-        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *this->ScriptRunner, *LogSystem, NetworkId, Name, Transform, IsVisible,
-            MultiplayerConnectionInst->GetClientId(), false, false, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel);
+        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *this->ScriptRunner, *LogSystem, NetworkId, Name,
+            Transform, IsVisible, MultiplayerConnectionInst->GetClientId(), false, false, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel);
 
         const mcs::ObjectMessage Message = NewAvatar->GetStatePatcher()->CreateObjectMessage();
 
@@ -318,8 +323,8 @@ std::function<void(uint64_t)> OnlineRealtimeEngine::CreateNewLocalAvatar(const c
          * Note also however, that we don't double fetch the network ID, which is the main cost of constructing these things anyhow.
          * (Stricter interface segregation for our serializers would also have solved this problem, but only in the local sense)
          */
-        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ScriptRunner, *LogSystem, NetworkId, Name, Transform, IsVisible,
-            MultiplayerConnectionInst->GetClientId(), false, false, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel);
+        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptRunner, *LogSystem, NetworkId, Name, Transform,
+            IsVisible, MultiplayerConnectionInst->GetClientId(), false, false, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel);
 
         std::scoped_lock EntitiesLocker(*EntitiesLock);
         // Release to vague ownership. True ownership is blurry here. It could be shared between both Entities and Objects, or just owned by
@@ -371,7 +376,7 @@ void OnlineRealtimeEngine::CreateEntity(const csp::common::String& Name, const c
         }
 
         auto ID = ParseGenerateObjectIDsResult(Result, *LogSystem);
-        auto* NewObject = new SpaceEntity(this, *ScriptRunner, LogSystem, SpaceEntityType::Object, ID, Name, SpaceTransform,
+        auto* NewObject = new SpaceEntity(this, *ComponentRegistry, *ScriptRunner, LogSystem, SpaceEntityType::Object, ID, Name, SpaceTransform,
             MultiplayerConnectionInst->GetClientId(), ParentID, true, true);
 
         const mcs::ObjectMessage Message = NewObject->GetStatePatcher()->CreateObjectMessage();
@@ -451,7 +456,7 @@ void OnlineRealtimeEngine::CreateLocalEntity(const csp::common::String& Name, co
         LocalId = GenerateLocalEntityId();
     } while (LocalId == 0 || IdIsInUse(LocalId));
 
-    auto* NewObject = new SpaceEntity(this, *ScriptRunner, LogSystem, SpaceEntityType::Object, LocalId, Name, SpaceTransform,
+    auto* NewObject = new SpaceEntity(this, *ComponentRegistry, *ScriptRunner, LogSystem, SpaceEntityType::Object, LocalId, Name, SpaceTransform,
         MultiplayerConnectionInst->GetClientId(), ParentID, true, true, true);
 
     ResolveEntityHierarchy(NewObject);
@@ -498,7 +503,7 @@ void OnlineRealtimeEngine::DestroyEntity(SpaceEntity* Entity, CallbackHandler Ca
 
     std::vector<signalr::value> ObjectPatches;
 
-    const std::vector<signalr::value> DeletionPatch { Entity->GetId(), MultiplayerConnectionInst->GetClientId(), true,
+    const std::vector<signalr::value> DeletionPatch { Entity->GetId(), static_cast<uint64_t>(MultiplayerConnectionInst->GetClientId()), true,
         std::vector<signalr::value> {
             false,
             signalr::value_type::null,
@@ -510,7 +515,8 @@ void OnlineRealtimeEngine::DestroyEntity(SpaceEntity* Entity, CallbackHandler Ca
     // Move children to the root in the same patch
     for (size_t i = 0; i < Children.Size(); ++i)
     {
-        const std::vector<signalr::value> ChildParentIdPatch { Children[i]->GetId(), MultiplayerConnectionInst->GetClientId(), false,
+        const std::vector<signalr::value> ChildParentIdPatch { Children[i]->GetId(), static_cast<uint64_t>(MultiplayerConnectionInst->GetClientId()),
+            false,
             std::vector<signalr::value> {
                 true, // Update Parent
                 signalr::value_type::null, // Move to root
@@ -657,7 +663,7 @@ SpaceEntity* OnlineRealtimeEngine::CreateRemotelyRetrievedEntity(const signalr::
     SignalRDeserializer Deserializer { EntityMessage };
     Deserializer.ReadValue(Message);
 
-    auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(Message, *this, *ScriptRunner, *LogSystem);
+    auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(Message, *this, *ComponentRegistry, *ScriptRunner, *LogSystem);
 
     std::scoped_lock EntitiesLocker(*EntitiesLock);
     return PendingAdds->emplace_back(NewEntity.release());
@@ -728,7 +734,7 @@ void OnlineRealtimeEngine::OnElectedScopeLeader(const signalr::value& Params)
 
     const std::string ScopeId = ParamsV[0].as_string();
     const std::string UserId = ParamsV[1].as_string();
-    const uint64_t ClientId = ParamsV[2].as_uinteger();
+    const uint32_t ClientId = static_cast<uint32_t>(ParamsV[2].as_uinteger());
 
     LeaderElectionManager->OnElectedScopeLeader(ScopeId, ClientId);
 
@@ -779,7 +785,11 @@ std::function<void(const signalr::value&, std::exception_ptr)> OnlineRealtimeEng
 {
     const std::function Callback = [this, Skip, FetchCompleteCallback](const signalr::value& Result, std::exception_ptr Except)
     {
-        HandleException(Except, "Failed to retrieve paged entities.");
+        if (HandleException(Except, "Failed to retrieve paged entities.") == false)
+        {
+            FetchCompleteCallback(0);
+            return;
+        }
 
         const auto& Results = Result.as_array();
         const auto& Items = Results[0].as_array();
@@ -882,8 +892,6 @@ ModifiableStatus OnlineRealtimeEngine::IsEntityModifiable(const csp::multiplayer
 
     return ModifiableStatus::Modifiable;
 }
-
-const csp::multiplayer::IComponentSchemaRegistry* OnlineRealtimeEngine::GetComponentSchemaRegistry() const { return ComponentRegistry.get(); }
 
 void OnlineRealtimeEngine::RetrieveAllEntities(csp::common::EntityFetchCompleteCallback FetchCompleteCallback)
 {
@@ -1016,7 +1024,7 @@ void OnlineRealtimeEngine::TickEntities()
     }
 }
 
-void OnlineRealtimeEngine::RegisterDefaultScope(const std::string& ScopeId, const std::optional<uint64_t>& LeaderId)
+void OnlineRealtimeEngine::RegisterDefaultScope(const std::string& ScopeId, const std::optional<uint32_t>& LeaderId)
 {
     if (IsLeaderElectionEnabled())
     {
@@ -1100,7 +1108,7 @@ void OnlineRealtimeEngine::OnRemoteRunScriptEvent(const csp::common::Array<csp::
     }
 }
 
-void OnlineRealtimeEngine::SendRemoteRunScriptEvent(int64_t TargetClientId, int64_t ContextId, const csp::common::String& ScriptText)
+void OnlineRealtimeEngine::SendRemoteRunScriptEvent(uint32_t TargetClientId, int64_t ContextId, const csp::common::String& ScriptText)
 {
     const MultiplayerConnection::ErrorCodeCallbackHandler SignalRCallback = [&LogSystem = this->LogSystem](ErrorCode Error)
     {
@@ -1158,7 +1166,15 @@ void OnlineRealtimeEngine::DisableLeaderElection()
 
     if (LeaderElectionManager != nullptr)
     {
-        NetworkEventBus->StopListenCustomNetworkEvent("CSPInternal::ScriptEvent", RemoteRunScriptMessage);
+        /*
+         * This isn't true safety. In threaded destruction contexts, there is still a window where
+         * this remains unsynchronized. Doing this guard closes the window significantly however until we
+         * can actually sort out our initialization and de-initialization to make them bulletproof
+         */
+        if (csp::CSPFoundation::GetIsInitialised())
+        {
+            NetworkEventBus->StopListenCustomNetworkEvent("CSPInternal::ScriptEvent", RemoteRunScriptMessage);
+        }
 
         LeaderElectionManager.reset(nullptr);
     }
@@ -1166,9 +1182,9 @@ void OnlineRealtimeEngine::DisableLeaderElection()
 
 bool OnlineRealtimeEngine::IsLeaderElectionEnabled() const { return LeaderElectionManager.get() != nullptr; }
 
-uint64_t OnlineRealtimeEngine::GetLeaderId() const
+uint32_t OnlineRealtimeEngine::GetLeaderId() const
 {
-    std::optional<uint64_t> LeaderId = LeaderElectionManager->GetLeaderClientId(DefaultScopeId.c_str());
+    std::optional<uint32_t> LeaderId = LeaderElectionManager->GetLeaderClientId(DefaultScopeId.c_str());
     return LeaderId.has_value() ? *LeaderId : 0;
 }
 
@@ -1213,12 +1229,11 @@ void OnlineRealtimeEngine::RunScriptRemotely(int64_t ContextId, const csp::commo
     // Run script on a remote leader...
     LogSystem->LogMsg(csp::common::LogLevel::VeryVerbose, fmt::format("OnlineRealtimeEngine::RunScriptRemotely Script='{}'", ScriptText).c_str());
 
-    std::optional<uint64_t> LeaderId = LeaderElectionManager->GetLeaderClientId(DefaultScopeId.c_str());
+    std::optional<uint32_t> LeaderId = LeaderElectionManager->GetLeaderClientId(DefaultScopeId.c_str());
 
     if (LeaderId.has_value())
     {
-        // Note: This is cast to an int64. This is because we only support sending signed integers over the network.
-        SendRemoteRunScriptEvent(static_cast<int64_t>(*LeaderId), ContextId, ScriptText);
+        SendRemoteRunScriptEvent(*LeaderId, ContextId, ScriptText);
     }
     else
     {
@@ -1536,7 +1551,7 @@ void OnlineRealtimeEngine::ApplyIncomingPatch(const signalr::value* EntityMessag
     }
 }
 
-void OnlineRealtimeEngine::HandleException(const std::exception_ptr& Except, const std::string& ExceptionDescription)
+bool OnlineRealtimeEngine::HandleException(const std::exception_ptr& Except, const std::string& ExceptionDescription)
 {
     try
     {
@@ -1544,10 +1559,13 @@ void OnlineRealtimeEngine::HandleException(const std::exception_ptr& Except, con
         {
             std::rethrow_exception(Except);
         }
+
+        return true;
     }
     catch (const std::exception& e)
     {
         LogSystem->LogMsg(csp::common::LogLevel::Error, fmt::format("{0} Exception: {1}", ExceptionDescription.c_str(), e.what()).c_str());
+        return false;
     }
 }
 } // namespace csp::multiplayer

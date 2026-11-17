@@ -32,6 +32,11 @@ inputs:
     required: false
     default: "install"
 
+  package_third_party_libs:
+    description: "Whether to copy all of csp's third party dependencies into the package."
+    required: false
+    default: "false"
+
 runs:
   using: "composite"
 
@@ -60,40 +65,63 @@ runs:
     - name: Conan install
       env:
         CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+        INPUTS_HOST_PROFILE: ${{ inputs.host_profile }}
+        INPUTS_OUTPUT_FOLDER: ${{ inputs.output_folder }}
+        INPUTS_BUILD_TYPE: ${{ inputs.build_type }}
+        INPUTS_THIRD_PARTY_LIBS: ${{ inputs.package_third_party_libs }}
+        INPUTS_INSTALL_PREFIX: ${{ inputs.install_prefix }}
       shell: bash
       run: |
         set -euxo pipefail
 
-        PROFILE_PATH="profiles/host/${{ inputs.host_profile }}"
+        PROFILE_PATH="profiles/host/${INPUTS_HOST_PROFILE}"
 
         if [ ! -f "$PROFILE_PATH" ]; then
           echo "Host profile not found: $PROFILE_PATH"
           exit 1
         fi
 
-        conan install . \
-          -of "${{ inputs.output_folder }}" \
-          -s build_type="${{ inputs.build_type }}" \
-          --build=missing \
+        CONAN_ARGS=(
+          .
+          -of "${INPUTS_OUTPUT_FOLDER}"
+          -s build_type="${INPUTS_BUILD_TYPE}"
+          --build=missing
           --profile:host="$PROFILE_PATH"
+        )
 
+        if [ "${INPUTS_THIRD_PARTY_LIBS}" = "true" ]; then
+          CONAN_ARGS+=(
+            --deployer=./conan/csp_deployer.py
+            --deployer-folder="${INPUTS_INSTALL_PREFIX}/lib/third_party"
+          )
+        fi
+
+        conan install "${CONAN_ARGS[@]}"
     - name: Configure CMake
       shell: bash
       run: |
         set -euxo pipefail
-        cmake --preset "${{ inputs.configure_preset }}"
+        cmake --preset "${INPUTS_CONFIGURE_PRESET}"
+      env:
+        INPUTS_CONFIGURE_PRESET: ${{ inputs.configure_preset }}
 
     - name: Build
       shell: bash
       run: |
         set -euxo pipefail
-        cmake --build --preset "${{ inputs.build_preset }}"
+        cmake --build --preset "${INPUTS_BUILD_PRESET}"
+      env:
+        INPUTS_BUILD_PRESET: ${{ inputs.build_preset }}
 
     - name: Install
       shell: bash
       run: |
         set -euxo pipefail
         cmake --install \
-          "${{ github.workspace }}/${{ inputs.build_folder }}" \
-          --config "${{ inputs.build_type }}" \
-          --prefix "${{ github.workspace }}/${{ inputs.install_prefix }}"
+          "${{ github.workspace }}/${INPUTS_BUILD_FOLDER}" \
+          --config "${INPUTS_BUILD_TYPE}" \
+          --prefix "${{ github.workspace }}/${INPUTS_INSTALL_PREFIX}"
+      env:
+        INPUTS_BUILD_FOLDER: ${{ inputs.build_folder }}
+        INPUTS_BUILD_TYPE: ${{ inputs.build_type }}
+        INPUTS_INSTALL_PREFIX: ${{ inputs.install_prefix }}

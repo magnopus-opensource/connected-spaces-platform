@@ -23,7 +23,6 @@
 #include "CSP/Common/NetworkEventData.h"
 #include "CSP/Common/Optional.h"
 #include "CSP/Common/String.h"
-#include "CSP/Systems/Quota/Quota.h"
 #include "CSP/Systems/SystemBase.h"
 #include "CSP/Systems/Users/Authentication.h"
 #include "CSP/Systems/Users/Profile.h"
@@ -36,6 +35,11 @@ namespace csp::web
 class WebClient;
 
 } // namespace csp::web
+
+namespace csp
+{
+class ServiceDefinition;
+} // namespace csp
 
 namespace csp::systems
 {
@@ -149,44 +153,7 @@ public:
     /// @brief API to retrieve the Connected Spaces Platform supported 3rd party authentication providers
     /// @return Array of Connected Spaces Platform supported 3rd party authentication providers
     [[nodiscard]] csp::common::Array<EThirdPartyAuthenticationProviders> GetSupportedThirdPartyAuthenticationProviders() const;
-
-    /// @brief Part one of the 3rd party authentication flow
-    /// Note: The steps are as follows:
-    /// 1. This step. Call this method to retrieve the Authorization URL which is required for step 2.
-    /// 2. The caller should navigate to the Authorize URL retrieved in step 1, where they will authenticate with the 3rd party provider and retrieve
-    /// an auth token and state Id.
-    /// 3. Call @ref UserSystem::LoginToThirdPartyAuthenticationProvider() with the auth token and state Id retrieved in step 2.
-    ///
-    /// Calling this method will not impact your current login state.
-    /// @param AuthProvider : The Authentication Provider you want to be authenticated with (e.g. Google, Apple, Discord).
-    /// @param RedirectURL : the RedirectURL you want to be used for this authentication flow.
-    /// @param ClientType : An optional parameter that allows the client to specify their platform for the third party authentication flow. This is
-    /// used for some providers to determine the format of the Authorize URL.
-    /// @param Callback : callback that contains the Authorize URL that the Client should be navigating to for step 2.
-    CSP_ASYNC_RESULT void GetThirdPartyProviderAuthorizeURL(EThirdPartyAuthenticationProviders AuthProvider, const csp::common::String& RedirectURL,
-        const csp::common::Optional<EThirdPartyPlatform>& ClientType, StringResultCallback Callback);
-
-    /// @brief Part two of the 3rd party authentication flow
-    /// Note: The steps are as follows:
-    /// 1. Call @ref UserSystem::GetThirdPartyProviderAuthorizeURL() to retrieve the Authorize URL required for step 2.
-    /// 2. The caller should navigate to the Authorize URL retrieved in step 1, where they will authenticate with the 3rd party provider and retrieve
-    /// an auth token and state Id.
-    /// 3. This step. Call this method with the auth token and state Id retrieved in step 2.
-    ///
-    /// @param ThirdPartyToken : The authentication token returned by the Provider in step 2.
-    /// @param ThirdPartyStateId : The state Id returned by the Provider in step 2.
-    /// @param CreateMultiplayerConnection : Whether to create a multiplayer connection. If false, this session will not establish a SignalR
-    /// connection to backend services, and thus be unable to receive messages or events. This session will also be unable to enter online spaces via
-    /// a csp::multiplayer::OnlineRealtimeEngine. If true, this session will receive events, and may enter both online and offline spaces.
-    /// @param UserHasVerifiedAge : An optional bool to specify whether or not the user has verified that they are over 18.
-    /// @param TokenOptions : Optional override for default token options.
-    /// The default token expiry length is configured by MCS and defaults to 30 minutes. The value must be less than the default expiry length, or it
-    /// will be ignored.
-    /// @param Callback : callback that contains the result of the 3rd party authentication operation.
-    CSP_ASYNC_RESULT void LoginToThirdPartyAuthenticationProvider(const csp::common::String& ThirdPartyToken,
-        const csp::common::String& ThirdPartyStateId, bool CreateMultiplayerConnection, const csp::common::Optional<bool>& UserHasVerifiedAge,
-        const csp::common::Optional<TokenOptions>& TokenOptions, LoginStateResultCallback Callback);
-
+    
     /// @brief Alternative 3rd party authentication flow using a token
     /// Note: The steps are as follows:
     /// 1. Client application requests an authorization token from the third party provider directly.
@@ -308,9 +275,10 @@ public:
     CSP_ASYNC_RESULT void GetCustomerPortalUrl(const csp::common::String& UserId, StringResultCallback Callback);
 
     /// @brief Get the checkout session Url for a user from Stripe
-    /// @param Tier csp::systems::TierNames : the tier of the checkout session needed
+    /// @param TierName csp::common::String : the tier for the checkout session
+    /// These are the tiers defined by the /tiers endpoint in the backend services
     /// @param Callback StringResultCallback : callback that contains the checkout session URL of the tier
-    CSP_ASYNC_RESULT void GetCheckoutSessionUrl(TierNames Tier, StringResultCallback Callback);
+    CSP_ASYNC_RESULT void GetCheckoutSessionUrl(const csp::common::String& TierName, StringResultCallback Callback);
 
     // Callback to receive access permission changes Data when a message is sent.
     typedef std::function<void(const csp::common::AccessControlChangedNetworkEventData&)> UserPermissionsChangedCallbackHandler;
@@ -333,8 +301,9 @@ public:
     CSP_NO_EXPORT csp::common::IAuthContext& GetAuthContext();
 
 private:
-    UserSystem(); // This constructor is only provided to appease the wrapper generator and should not be used
-    UserSystem(csp::web::WebClient* InWebClient, csp::multiplayer::NetworkEventBus* InEventBus, csp::common::LogSystem& LogSystem);
+    UserSystem() = delete;
+    UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefinition& UserServiceDefinition,
+        const csp::common::String& InMultiplayerConnectionURI, csp::multiplayer::NetworkEventBus* InEventBus, csp::common::LogSystem& LogSystem);
     ~UserSystem();
 
     // Emergency Fix: We have a circular dependency issue due to SignalR requiring the AuthContext for construction. To get around this
@@ -351,6 +320,8 @@ private:
     csp::services::ApiBase* ProfileAPI;
     csp::services::ApiBase* PingAPI;
     csp::services::ApiBase* StripeAPI;
+
+    csp::common::String MultiplayerConnectionURI;
 
     std::shared_ptr<csp::common::LoginState> CurrentLoginState;
 

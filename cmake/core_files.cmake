@@ -49,9 +49,6 @@ set(CSP_CORE_PUBLIC_INCLUDES
     ${CSP_CORE_INCLUDE_DIR}/Multiplayer/Scope.h
     ${CSP_CORE_INCLUDE_DIR}/Multiplayer/ScopeLeader.h
 
-    ${CSP_CORE_INCLUDE_DIR}/Quota/Quota.h
-    ${CSP_CORE_INCLUDE_DIR}/Quota/QuotaSystem.h
-
     ${CSP_CORE_INCLUDE_DIR}/Script/NgxScriptSystem.h
     ${CSP_CORE_INCLUDE_DIR}/Script/ScriptSystem.h
 
@@ -78,8 +75,6 @@ set(CSP_CORE_PUBLIC_INCLUDES
     ${CSP_CORE_INCLUDE_DIR}/Users/Profile.h
     ${CSP_CORE_INCLUDE_DIR}/Users/ThirdPartyAuthentication.h
     ${CSP_CORE_INCLUDE_DIR}/Users/UserSystem.h
-
-    ${CSP_CORE_INCLUDE_DIR}/Voip/VoipSystem.h
 )
 
 set(CSP_CORE_SOURCES
@@ -131,9 +126,6 @@ set(CSP_CORE_SOURCES
     ${CSP_CORE_SOURCE_DIR}/Multiplayer/Scope.cpp
     ${CSP_CORE_SOURCE_DIR}/Multiplayer/ScopeLeader.cpp
 
-    ${CSP_CORE_SOURCE_DIR}/Quota/Quota.cpp
-    ${CSP_CORE_SOURCE_DIR}/Quota/QuotaSystem.cpp
-
     ${CSP_CORE_SOURCE_DIR}/Script/ScriptContext.cpp
     ${CSP_CORE_SOURCE_DIR}/Script/ScriptRuntime.cpp
     ${CSP_CORE_SOURCE_DIR}/Script/ScriptSystem.cpp
@@ -162,8 +154,6 @@ set(CSP_CORE_SOURCES
     ${CSP_CORE_SOURCE_DIR}/Users/Profile.cpp
     ${CSP_CORE_SOURCE_DIR}/Users/ThirdPartyAuthentication.cpp
     ${CSP_CORE_SOURCE_DIR}/Users/UserSystem.cpp
-
-    ${CSP_CORE_SOURCE_DIR}/Voip/VoipSystem.cpp
 )
 
 set(CSP_CORE_PRIVATE_INCLUDES 

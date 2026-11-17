@@ -19,14 +19,13 @@
 
 namespace csp::multiplayer
 {
+
 class AudioSpaceComponent;
 
 class AudioSpaceComponentScriptInterface : public ComponentScriptInterface
 {
 public:
-    AudioSpaceComponentScriptInterface(AudioSpaceComponent* InComponent = nullptr);
-
-    DECLARE_SCRIPT_PROPERTY(float, Volume);
+    explicit AudioSpaceComponentScriptInterface(AudioSpaceComponent* InComponent = nullptr);
 
     void PlaySound();
 };

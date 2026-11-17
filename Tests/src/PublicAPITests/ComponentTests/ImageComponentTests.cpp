@@ -92,11 +92,9 @@ CSP_PUBLIC_TEST(CSPEngine, ImageTests, ImageComponentTest)
     auto& Components = *Object->GetComponents();
     EXPECT_EQ(Components.Size(), 1);
 
-    char UniqueAssetCollectionName[256];
-    SPRINTF(UniqueAssetCollectionName, "%s-%s", TestAssetCollectionName, GetUniqueString().c_str());
+    const auto UniqueAssetCollectionName = MakeUniqueName(TestAssetCollectionName);
 
-    char UniqueAssetName[256];
-    SPRINTF(UniqueAssetName, "%s-%s", TestAssetName, GetUniqueString().c_str());
+    const auto UniqueAssetName = MakeUniqueName(TestAssetName);
 
     // Create asset collection
     csp::systems::AssetCollection AssetCollection;
@@ -195,7 +193,7 @@ CSP_PUBLIC_TEST(CSPEngine, ImageTests, ImageScriptInterfaceTest)
     CreatedObject->QueueUpdate();
     RealtimeEngine->ProcessPendingEntityOperations();
 
-    EXPECT_EQ(ImageComponent->GetName(), "");
+    EXPECT_EQ(ImageComponent->GetComponentName(), "");
     EXPECT_EQ(ImageComponent->GetImageAssetId(), "");
     EXPECT_EQ(ImageComponent->GetAssetCollectionId(), "");
     EXPECT_EQ(ImageComponent->GetPosition(), csp::common::Vector3::Zero());
@@ -233,7 +231,7 @@ CSP_PUBLIC_TEST(CSPEngine, ImageTests, ImageScriptInterfaceTest)
     const bool ScriptHasErrors = CreatedObject->GetScript().HasError();
     EXPECT_FALSE(ScriptHasErrors);
 
-    EXPECT_EQ(ImageComponent->GetName(), "TestName");
+    EXPECT_EQ(ImageComponent->GetComponentName(), "TestName");
     EXPECT_EQ(ImageComponent->GetImageAssetId(), "TestImageAssetId");
     EXPECT_EQ(ImageComponent->GetAssetCollectionId(), "TestAssetCollectionId");
     EXPECT_EQ(ImageComponent->GetPosition(), csp::common::Vector3::One());

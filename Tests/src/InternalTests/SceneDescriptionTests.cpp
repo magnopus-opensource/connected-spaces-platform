@@ -269,7 +269,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeE
 
     auto FilePath = std::filesystem::absolute("assets/checkpoint-empty.json");
 
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
@@ -284,10 +284,9 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeE
     MockScriptRunner ScriptRunner;
     csp::common::LogSystem LogSystem;
 
-    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(LogSystem, ScriptRunner);
-
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
-    auto Entities = SceneDescription.CreateEntities(RealtimeEngine, LogSystem, ScriptRunner);
+    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem, ScriptRunner);
+    const auto& Entities = *RealtimeEngine.GetAllEntities();
 
     CSPSceneData SceneData { csp::common::List<csp::common::String> { Json.c_str() } };
 
@@ -325,7 +324,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeB
 
     auto FilePath = std::filesystem::absolute("assets/checkpoint-basic.json");
 
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
@@ -340,10 +339,9 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeB
     MockScriptRunner ScriptRunner;
     csp::common::LogSystem LogSystem;
 
-    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(LogSystem, ScriptRunner);
-
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
-    auto Entities = SceneDescription.CreateEntities(RealtimeEngine, LogSystem, ScriptRunner);
+    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem, ScriptRunner);
+    const auto& Entities = *RealtimeEngine.GetAllEntities();
 
     CSPSceneData SceneData { csp::common::List<csp::common::String> { Json.c_str() } };
 
@@ -452,7 +450,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeB
 
     auto FilePath = std::filesystem::absolute("assets/checkpoint-basic.json");
 
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
@@ -470,14 +468,6 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeB
         JsonChars.Append(csp::common::String(line.c_str()));
     }
 
-    MockScriptRunner ScriptRunner;
-    csp::common::LogSystem LogSystem;
-
-    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(LogSystem, ScriptRunner);
-
-    CSPSceneDescription SceneDescription { JsonChars };
-    auto Entities = SceneDescription.CreateEntities(RealtimeEngine, LogSystem, ScriptRunner);
-
     CSPSceneData SceneData { JsonChars };
 
     // Just do a minimal check, we don't need to fully validate everything here, we're just checking the string concatanation works.
@@ -494,7 +484,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeM
 
     auto FilePath = std::filesystem::absolute("assets/checkpoint-material.json");
 
-    std::ifstream Stream { FilePath.u8string().c_str() };
+    std::ifstream Stream { FilePath };
 
     if (!Stream)
     {
