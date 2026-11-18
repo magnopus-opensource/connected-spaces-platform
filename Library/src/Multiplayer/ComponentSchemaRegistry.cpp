@@ -21,7 +21,6 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/Components/AIChatbotComponent.h"
 #include "CSP/Multiplayer/Components/AnimatedModelSpaceComponent.h"
-#include "CSP/Multiplayer/Components/AttachmentSpaceComponent.h"
 #include "CSP/Multiplayer/Components/CodeSpaceComponent.h"
 #include "CSP/Multiplayer/Components/AudioSpaceComponent.h"
 #include "CSP/Multiplayer/Components/AvatarSpaceComponent.h"
@@ -83,7 +82,6 @@ csp::common::Array<ComponentSchema> GetBuiltInComponentSchemas()
         CinematicCameraSpaceComponent::GetSchema(),
         ScreenSharingSpaceComponent::GetSchema(),
         AIChatbotSpaceComponent::GetSchema(),
-        AttachmentSpaceComponent::GetSchema(),
         CodeSpaceComponent::GetComponentSchema(),
     };
 }
@@ -183,7 +181,6 @@ std::optional<ComponentType> ToComponentType(uint64_t TypeId)
     case ComponentType::CinematicCamera:
     case ComponentType::ScreenSharing:
     case ComponentType::AIChatbot:
-    case ComponentType::Attachment:
     case ComponentType::Code:
     case ComponentType::Delete:
         return static_cast<ComponentType>(TypeId);

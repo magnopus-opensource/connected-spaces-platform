@@ -70,7 +70,7 @@ target_link_options(csp-emscripten PRIVATE
     -sINITIAL_MEMORY=33554432
     -sMAXIMUM_MEMORY=1073741824
     "SHELL:-sEXPORTED_RUNTIME_METHODS=['ccall','setValue','getValue','addFunction','removeFunction','UTF8ToString','stringToUTF8','lengthBytesUTF8']"
-    "SHELL:-sINCOMING_MODULE_JS_API=['buffer','fetchSettings','instantiateWasm','locateFile','mainScriptUrlOrBlob','wasmMemory']"
+    "SHELL:-sINCOMING_MODULE_JS_API=['buffer','fetchSettings','instantiateWasm','locateFile','mainScriptUrlOrBlob','noExitRuntime','onAbort','onExit','wasmMemory']"
     --no-entry
     $<$<CONFIG:Debug>:-gdwarf-5>
     $<$<CONFIG:Debug>:-gseparate-dwarf>

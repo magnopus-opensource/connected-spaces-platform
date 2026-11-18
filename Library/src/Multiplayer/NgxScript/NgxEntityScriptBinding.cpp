@@ -234,7 +234,7 @@ void NgxEntityScriptBinding::BindToContext(qjs::Context& Context, int64_t Contex
 
     constexpr const char* NgxCompatibilityPatch = R"JS(
 
-function __ngxInvokePlayerControllerAction(actionId, params) {
+function __ngxCallPlayerController(actionId, params) {
   return typeof globalThis.__ngxInvokePlayerControllerAction === "function" &&
     globalThis.__ngxInvokePlayerControllerAction(actionId, JSON.stringify(params));
 }
@@ -244,14 +244,14 @@ if (typeof globalThis.__cspPlayerController === "undefined" || globalThis.__cspP
 }
 
 globalThis.__cspPlayerController.moveCharacter = (x, y, z, jump = false, isFlying = false) => {
-  return __ngxInvokePlayerControllerAction(
+  return __ngxCallPlayerController(
     "moveCharacter",
     { x: Number(x), y: Number(y), z: Number(z), jump: !!jump, isFlying: !!isFlying }
   );
 };
 
 globalThis.__cspPlayerController.teleportCharacter = (x, y, z) => {
-  const invoked = __ngxInvokePlayerControllerAction(
+  const invoked = __ngxCallPlayerController(
     "teleportCharacter",
     { x: Number(x), y: Number(y), z: Number(z) }
   );
@@ -262,14 +262,14 @@ globalThis.__cspPlayerController.teleportCharacter = (x, y, z) => {
 };
 
 globalThis.__cspPlayerController.setCharacterRotation = (x, y, z, w) => {
-  return __ngxInvokePlayerControllerAction(
+  return __ngxCallPlayerController(
     "setCharacterRotation",
     { x: Number(x), y: Number(y), z: Number(z), w: Number(w) }
   );
 };
 
 globalThis.__cspPlayerController.setFirstPersonEnabled = (enabled) => {
-  return __ngxInvokePlayerControllerAction("setFirstPersonEnabled", { enabled: !!enabled });
+  return __ngxCallPlayerController("setFirstPersonEnabled", { enabled: !!enabled });
 };
 
 globalThis.__cspPlayerController.getCameraPosition = () =>

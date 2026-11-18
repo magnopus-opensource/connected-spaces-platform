@@ -73,6 +73,8 @@ const auto Schema = ComponentSchema {
                 {
                     SchemaOption<int64_t> { "Collision", static_cast<int64_t>(CollisionMode::Collision) },
                     SchemaOption<int64_t> { "Trigger", static_cast<int64_t>(CollisionMode::Trigger) },
+                    SchemaOption<int64_t> { "CollisionDynamic", static_cast<int64_t>(CollisionMode::CollisionDynamic) },
+                    SchemaOption<int64_t> { "CollisionKinematic", static_cast<int64_t>(CollisionMode::CollisionKinematic) },
                 },
             },
         },

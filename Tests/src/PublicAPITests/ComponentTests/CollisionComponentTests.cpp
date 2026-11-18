@@ -112,6 +112,11 @@ CSP_PUBLIC_TEST(CSPEngine, CollisionTests, CollisionComponentTest)
     CollisionComponent->SetCollisionMode(csp::multiplayer::CollisionMode::Collision);
     EXPECT_EQ(CollisionComponent->GetCollisionMode(), csp::multiplayer::CollisionMode::Collision);
 
+    CollisionComponent->SetCollisionMode(csp::multiplayer::CollisionMode::CollisionDynamic);
+    EXPECT_EQ(CollisionComponent->GetCollisionMode(), csp::multiplayer::CollisionMode::CollisionDynamic);
+    CollisionComponent->SetCollisionMode(csp::multiplayer::CollisionMode::CollisionKinematic);
+    EXPECT_EQ(CollisionComponent->GetCollisionMode(), csp::multiplayer::CollisionMode::CollisionKinematic);
+
     const float DefaultSphereRadius = CollisionSpaceComponent::GetDefaultSphereRadius();
     const float DefaultCapsuleHalfWidth = CollisionSpaceComponent::GetDefaultCapsuleHalfWidth();
     const float DefaultCapsuleHalfHeight = CollisionSpaceComponent::GetDefaultCapsuleHalfHeight();

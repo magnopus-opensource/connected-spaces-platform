@@ -117,7 +117,7 @@ public:
         const csp::common::Vector3& RightFlat, const csp::common::Vector3& Up);
 
     // Cache whether the local client is currently in an immersive WebXR session, for script queries
-    // (e.g. AttachmentSpaceComponent anchor resolution or VR-specific UI layout choices).
+    // (e.g. VR-specific UI layout choices).
     void SetLocalPlayerXrActive(bool bActive);
 
     // Update the logical viewport size used for screen-space UI layout.

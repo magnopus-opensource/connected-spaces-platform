@@ -60,7 +60,10 @@ enum class CollisionShape
 enum class CollisionMode
 {
     Collision = 0,
-    Trigger
+    CollisionStatic = 0,
+    Trigger = 1,
+    CollisionDynamic = 2,
+    CollisionKinematic = 3
 };
 
 /// @ingroup CollisionSpaceComponent

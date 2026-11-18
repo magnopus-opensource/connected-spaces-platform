@@ -19,7 +19,6 @@ set(CSP_MULTIPLAYER_PUBLIC_INCLUDES
 
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Components/AIChatbotComponent.h
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Components/AnimatedModelSpaceComponent.h
-    ${CSP_MULTIPLAYER_INCLUDE_DIR}/Components/AttachmentSpaceComponent.h
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Components/AudioSpaceComponent.h
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Components/CodeAttribute.h
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Components/CodeSpaceComponent.h
@@ -89,7 +88,6 @@ set(CSP_MULTIPLAYER_SOURCES
 
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Components/AIChatbotComponent.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Components/AnimatedModelSpaceComponent.cpp
-    ${CSP_MULTIPLAYER_SOURCE_DIR}/Components/AttachmentSpaceComponent.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Components/AudioSpaceComponent.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Components/CodeAttribute.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Components/CodeSpaceComponent.cpp

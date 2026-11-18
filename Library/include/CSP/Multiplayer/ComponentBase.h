@@ -83,7 +83,6 @@ enum class ComponentType : uint16_t
     CinematicCamera = 27,
     ScreenSharing = 28,
     AIChatbot = 29,
-    Attachment = 30,
     Code = 35,
     // spare values
     Delete = 56
