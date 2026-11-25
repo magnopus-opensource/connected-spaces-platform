@@ -136,8 +136,6 @@ set(CSP_COMMON_PRIVATE_INCLUDES
     # We will need to sort these files when we do the formal modularization work.
     ${CSP_SOURCE_DIR}/CallHelpers.h
 
-    ${CSP_SOURCE_DIR}/Debug/Logging.h
-
     ${CSP_SOURCE_DIR}/Events/Event.h
     ${CSP_SOURCE_DIR}/Events/EventDispatcher.h
     ${CSP_SOURCE_DIR}/Events/EventId.h
