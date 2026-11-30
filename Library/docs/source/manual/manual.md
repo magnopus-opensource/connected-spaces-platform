@@ -64,17 +64,3 @@ If you're forking CSP for your own purposes, or seeking to contribute back, you 
 
    building/build-system
 ```
-
-## Debugging
-
-Inevitably, at some point you will encounter unexpected behavior in your application, and you'll break out the debugger to diagnose.
-
-CSP itself is also debuggable, and in this section you can learn how to dive inside the library at runtime.
-
-```eval_rst
-.. toctree::
-   :maxdepth: 1
-   :titlesonly:
-
-   debugging/performance_profiling
-```
