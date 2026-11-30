@@ -184,6 +184,7 @@ AuthContext::AuthContext(
     : AuthenticationAPI { AuthenticationAPI }
     , LoginState { LoginState }
     , LogSystem { LogSystem }
+    , RefreshTokenChangedCallback(nullptr)
 {
 }
 
@@ -209,7 +210,7 @@ void AuthContext::RefreshToken(std::function<void(bool)> Callback)
 
     // LoginState captured by value in callback below. This ensures the shared_ptr stays alive until the callback is executed via the
     // ResponseHandler.
-    LoginStateResultCallback LoginStateResCallback = [Callback, LoginStateRef = LoginState](const LoginStateResult& LoginStateRes)
+    LoginStateResultCallback LoginStateResCallback = [this, Callback, LoginStateRef = LoginState](const LoginStateResult& LoginStateRes)
     {
         if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::InProgress)
         {
@@ -217,6 +218,8 @@ void AuthContext::RefreshToken(std::function<void(bool)> Callback)
         }
         else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Success)
         {
+            NotifyRefreshTokenHasChanged();
+
             const NullResult Result(csp::systems::EResultCode::Success, 200);
             INVOKE_IF_NOT_NULL(Callback, true);
         }
@@ -234,6 +237,22 @@ void AuthContext::RefreshToken(std::function<void(bool)> Callback)
     static_cast<chs_user::AuthenticationApi*>(AuthenticationAPI)->usersRefreshPost({ Request }, ResponseHandler);
 }
 
+void AuthContext::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) { RefreshTokenChangedCallback = Callback; }
+
+void AuthContext::NotifyRefreshTokenHasChanged()
+{
+    if (RefreshTokenChangedCallback)
+    {
+        auto Snapshot = GetLoginState().GetSnapshotThreadSafe();
+
+        LoginTokenInfoResult InternalResult;
+        InternalResult.FillLoginTokenInfo(
+            Snapshot->AccessToken, Snapshot->AccessTokenExpiresAt, Snapshot->RefreshToken, Snapshot->RefreshTokenExpiresAt);
+
+        RefreshTokenChangedCallback(InternalResult);
+    }
+}
+
 UserSystem::UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefinition& UserServiceDefinition,
     const csp::common::String& InMultiplayerConnectionURI, std::string_view DeviceId, std::string_view Tenant,
     csp::multiplayer::NetworkEventBus* InEventBus, csp::common::LogSystem& LogSystem)
@@ -246,7 +265,6 @@ UserSystem::UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefin
     , DeviceId { DeviceId }
     , Tenant { Tenant }
     , CurrentLoginState(std::make_shared<csp::common::LoginState>())
-    , RefreshTokenChangedCallback(nullptr)
     , Auth { AuthenticationAPI, CurrentLoginState, LogSystem }
 {
 }
@@ -268,7 +286,10 @@ void UserSystem::SetNetworkEventBus(csp::multiplayer::NetworkEventBus& EventBus)
 
 const csp::common::LoginState& UserSystem::GetLoginState() const { return *CurrentLoginState; }
 
-void UserSystem::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) { RefreshTokenChangedCallback = Callback; }
+void UserSystem::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) 
+{
+    Auth.SetNewLoginTokenReceivedCallback(Callback);
+}
 
 void UserSystem::Login(const csp::common::String& Email, const csp::common::String& Password, bool CreateMultiplayerConnection,
     const csp::common::Optional<bool>& UserHasVerifiedAge, const csp::common::Optional<TokenOptions>& TokenOptions, LoginStateResultCallback Callback)
@@ -332,7 +353,7 @@ void UserSystem::Login(const csp::common::String& Email, const csp::common::Stri
                 Callback(LoginStateRes);
             };
 
-            NotifyRefreshTokenHasChanged();
+            Auth.NotifyRefreshTokenHasChanged();
 
             StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
                 LogSystem, CreateMultiplayerConnection);
@@ -401,7 +422,7 @@ void UserSystem::LoginWithRefreshToken(const csp::common::String& UserId, const 
                 Callback(LoginStateRes);
             };
 
-            NotifyRefreshTokenHasChanged();
+            Auth.NotifyRefreshTokenHasChanged();
 
             StartMultiplayerConnection(
                 *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
@@ -467,7 +488,7 @@ void UserSystem::LoginAsGuest(bool CreateMultiplayerConnection, const csp::commo
                 Callback(LoginStateRes);
             };
 
-            NotifyRefreshTokenHasChanged();
+            Auth.NotifyRefreshTokenHasChanged();
 
             StartMultiplayerConnection(
                 *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
@@ -526,7 +547,7 @@ void UserSystem::LoginAsGuestWithDeferredProfileCreation(const csp::common::Opti
                 Callback(LoginStateRes);
             };
 
-            NotifyRefreshTokenHasChanged();
+            Auth.NotifyRefreshTokenHasChanged();
 
             // Do not start a multiplayer connection, need to call through this to trigger all the callbacks though.
             StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, false);
@@ -585,7 +606,7 @@ void UserSystem::LoginSocial(
                 Callback(LoginStateRes);
             };
 
-            NotifyRefreshTokenHasChanged();
+            Auth.NotifyRefreshTokenHasChanged();
 
             StartMultiplayerConnection(
                 *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, CreateMultiplayerConnection);
@@ -731,7 +752,7 @@ void UserSystem::FederatedLogin(
     LoginEvent->AddString("UserId", AuthDetails.GetUserId());
     events::EventSystem::Get().EnqueueEvent(LoginEvent);
 
-    NotifyRefreshTokenHasChanged();
+    Auth.NotifyRefreshTokenHasChanged();
 
     LoginStateResult Result { CurrentLoginState.get() };
     Result.SetResult(EResultCode::Success, static_cast<uint16_t>(csp::web::EResponseCodes::ResponseOK));
@@ -1004,20 +1025,6 @@ void UserSystem::GetCheckoutSessionUrl(const csp::common::String& TierName, Stri
 
     static_cast<chs_user::StripeApi*>(StripeAPI)->vendorsStripeCheckout_sessionsPost({ CheckoutSessionInfo }, ResponseHandler);
 };
-
-void UserSystem::NotifyRefreshTokenHasChanged()
-{
-    if (RefreshTokenChangedCallback)
-    {
-        auto Snapshot = GetLoginState().GetSnapshotThreadSafe();
-
-        LoginTokenInfoResult InternalResult;
-        InternalResult.FillLoginTokenInfo(
-            Snapshot->AccessToken, Snapshot->AccessTokenExpiresAt, Snapshot->RefreshToken, Snapshot->RefreshTokenExpiresAt);
-
-        RefreshTokenChangedCallback(InternalResult);
-    }
-}
 
 void UserSystem::SetUserPermissionsChangedCallback(UserPermissionsChangedCallbackHandler Callback)
 {

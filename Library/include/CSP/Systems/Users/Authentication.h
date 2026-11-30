@@ -42,6 +42,7 @@ namespace csp::systems
 {
 
 class UserSystem;
+class AuthContext;
 class LoginStateResult;
 
 /// @brief Data for access and refresh tokens, and their expiry times.
@@ -87,6 +88,7 @@ class CSP_API LoginTokenInfoResult : public ResultBase
 {
     /** @cond DO_NOT_DOCUMENT */
     friend class UserSystem;
+    friend class AuthContext;
     /** @endcond */
 
 public:

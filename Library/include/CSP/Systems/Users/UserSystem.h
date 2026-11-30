@@ -72,10 +72,15 @@ public:
     /// This is currently used internally by the web client.
     void RefreshToken(std::function<void(bool)> Callback) override;
 
+    void SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback);
+
+    void NotifyRefreshTokenHasChanged();
+
 private:
     csp::services::ApiBase* AuthenticationAPI;
     std::shared_ptr<csp::common::LoginState> LoginState;
     csp::common::LogSystem& LogSystem;
+    LoginTokenInfoResultCallback RefreshTokenChangedCallback;
 };
 CSP_END_IGNORE
 
@@ -319,18 +324,17 @@ private:
     ~UserSystem();
 
     // Emergency Fix: We have a circular dependency issue due to SignalR requiring the AuthContext for construction. To get around this
-    // we pass nullptr to the UserSystem ctor for the NetworkEventBus, and then call these methods to set the MultiplayerConnection 
+    // we pass nullptr to the UserSystem ctor for the NetworkEventBus, and then call these methods to set the MultiplayerConnection
     // and NetworkEventBus after they have been constructed.
     void SetMultiplayerConnection(csp::multiplayer::MultiplayerConnection& Connection);
     void SetNetworkEventBus(csp::multiplayer::NetworkEventBus& EventBus);
 
     [[nodiscard]] bool EmailCheck(const std::string& Email) const;
 
-    void NotifyRefreshTokenHasChanged();
     void ResetThirdPartyAuthState();
 
-    void LoginSocial(
-        const std::shared_ptr<csp::services::generated::userservice::LoginSocialRequest>& Request, bool CreateMultiplayerConnection, csp::systems::LoginStateResultCallback Callback);
+    void LoginSocial(const std::shared_ptr<csp::services::generated::userservice::LoginSocialRequest>& Request, bool CreateMultiplayerConnection,
+        csp::systems::LoginStateResultCallback Callback);
 
     csp::services::ApiBase* AuthenticationAPI;
     csp::services::ApiBase* ProfileAPI;
@@ -342,8 +346,6 @@ private:
     std::string Tenant;
 
     std::shared_ptr<csp::common::LoginState> CurrentLoginState;
-
-    LoginTokenInfoResultCallback RefreshTokenChangedCallback;
 
     csp::common::String ThirdPartyAuthStateId;
     csp::common::String ThirdPartyClientType;
