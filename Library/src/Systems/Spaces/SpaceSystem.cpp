@@ -115,12 +115,12 @@ SpaceSystem::~SpaceSystem()
 
 /* CreateSpace Continuations */
 async::task<SpaceResult> SpaceSystem::CreateSpaceGroupInfo(
-    const String& Name, const String& Description, SpaceAttributes Attributes, const Optional<Array<String>>& Tags, const csp::common::String& UserId)
+    const String& Name, const String& Description, SpaceAttributes Attributes, const Optional<Array<String>>& Tags)
 {
     auto OnCompleteEvent = std::make_shared<async::event_task<SpaceResult>>();
     async::task<SpaceResult> OnCompleteTask = OnCompleteEvent->get_task();
 
-    auto GroupInfo = systems::SpaceSystemHelpers::DefaultGroupInfo(UserId);
+    auto GroupInfo = systems::SpaceSystemHelpers::DefaultGroupInfo(AuthContext.GetLoginState().GetUserId());
     GroupInfo->SetName(Name);
     GroupInfo->SetDescription(Description);
     GroupInfo->SetDiscoverable(HasFlag(Attributes, csp::systems::SpaceAttributes::IsDiscoverable));
@@ -651,7 +651,7 @@ void SpaceSystem::CreateSpace(const String& Name, const String& Description, Spa
 {
     auto CurrentSpaceResult = std::make_shared<SpaceResult>();
 
-    CreateSpaceGroupInfo(Name, Description, Attributes, Tags, AuthContext.GetLoginState().GetUserId())
+    CreateSpaceGroupInfo(Name, Description, Attributes, Tags)
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
             "SpaceSystem::CreateSpace, successfully created space.", "Failed to create space.", {}, {}, {}))
         .then(systems::continuations::GetResultFromContinuation<SpaceResult>(CurrentSpaceResult))
@@ -714,7 +714,7 @@ void SpaceSystem::CreateSpaceWithBuffer(const String& Name, const String& Descri
 {
     auto CurrentSpaceResult = std::make_shared<SpaceResult>();
 
-    CreateSpaceGroupInfo(Name, Description, Attributes, Tags, AuthContext.GetLoginState().GetUserId())
+    CreateSpaceGroupInfo(Name, Description, Attributes, Tags)
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
             "SpaceSystem::CreateSpaceWithBuffer, successfully created space.", "Failed to create space.", {}, {}, {}))
         .then(systems::continuations::GetResultFromContinuation<SpaceResult>(CurrentSpaceResult))

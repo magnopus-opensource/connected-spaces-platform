@@ -432,7 +432,7 @@ private:
 
     // CreateSpace Continuations
     async::task<SpaceResult> CreateSpaceGroupInfo(const csp::common::String& Name, const csp::common::String& Description, SpaceAttributes Attributes,
-        const csp::common::Optional<csp::common::Array<csp::common::String>>& Tags, const csp::common::String& UserId);
+        const csp::common::Optional<csp::common::Array<csp::common::String>>& Tags);
     std::function<async::task<AssetCollectionResult>()> CreateSpaceMetadataAssetCollection(
         const std::shared_ptr<SpaceResult>& Space, const csp::common::Map<csp::common::String, csp::common::String>& Metadata);
     async::task<AssetCollectionResult> CreateSpaceThumbnailAssetCollection(const std::shared_ptr<SpaceResult>& Space);
