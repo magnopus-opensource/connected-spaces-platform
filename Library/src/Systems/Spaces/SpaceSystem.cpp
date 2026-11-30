@@ -20,7 +20,6 @@
 #include "CSP/Common/LoginState.h"
 #include "CSP/Common/SharedConstants.h"
 #include "CSP/Common/SharedEnums.h"
-#include "CSP/Common/StringFormat.h"
 #include "CSP/Multiplayer/ContinuationUtils.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/NetworkEventBus.h"
@@ -43,7 +42,6 @@
 #include "Systems/Spatial/PointOfInterestInternalSystem.h"
 
 #include <exception>
-#include <fmt/format.h>
 #include <memory>
 #include <optional>
 #include <rapidjson/rapidjson.h>
@@ -604,7 +602,7 @@ void SpaceSystem::ExitSpace(NullResultCallback Callback)
             .then(common::continuations::InvokeIfExceptionInChain(LogSystem,
                 [&LogSystem = LogSystem, Callback, this]([[maybe_unused]] const csp::common::continuations::ExpectedExceptionBase& exception)
                 {
-                    LogSystem.LogMsg(csp::common::LogLevel::Fatal, fmt::format("Error on exiting spaces: {}", exception.what()).c_str());
+                    LogFormat(LogSystem, csp::common::LogLevel::Fatal, "Error on exiting spaces: {}", exception.what());
 
                     // Null the realtime engine pointer in the multiplayer connection such that it stops dispatching signalR updates.
                     // (Error paths are messy, what does failing to leave a space mean memory wise? This is why owned types with RAII work so
@@ -669,8 +667,7 @@ void SpaceSystem::CreateSpace(const String& Name, const String& Description, Spa
         .then(
             [&LogSystem = LogSystem, CurrentSpaceResult, Callback]()
             {
-                LogSystem.LogMsg(csp::common::LogLevel::Log,
-                    csp::common::StringFormat("Successfully created space: %s", static_cast<const char*>(CurrentSpaceResult->GetSpace().Name)));
+                LogFormat(LogSystem, csp::common::LogLevel::Log, "Successfully created space: {}", CurrentSpaceResult->GetSpace().Name.c_str());
 
                 INVOKE_IF_NOT_NULL(Callback, *CurrentSpaceResult);
             })
@@ -732,8 +729,7 @@ void SpaceSystem::CreateSpaceWithBuffer(const String& Name, const String& Descri
         .then(
             [&LogSystem = LogSystem, CurrentSpaceResult, Callback]()
             {
-                LogSystem.LogMsg(csp::common::LogLevel::Log,
-                    csp::common::StringFormat("Successfully created space: %s", static_cast<const char*>(CurrentSpaceResult->GetSpace().Name)));
+                LogFormat(LogSystem, csp::common::LogLevel::Log, "Successfully created space: {}", CurrentSpaceResult->GetSpace().Name.c_str());
 
                 INVOKE_IF_NOT_NULL(Callback, *CurrentSpaceResult);
             })
