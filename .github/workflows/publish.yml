@@ -122,12 +122,23 @@ jobs:
             exit 1
           fi
 
+  # The desktop matrix is split in two so live tests can start as soon as the test target
+  # (linux RelWithDebInfo static) is built, rather than waiting for the full matrix.
+  desktop-test-target:
+    needs: validate-inputs
+    if: inputs.build_desktop
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      targets: test-only
+      upload_test_build: ${{ !inputs.skip_tests }}
+      upload_install: ${{ inputs.upload_build_artifacts || inputs.create_release }}
+
   desktop:
     needs: validate-inputs
     if: inputs.build_desktop
     uses: ./.github/workflows/desktop-build.yml
     with:
-      upload_test_build: ${{ !inputs.skip_tests }}
+      targets: exclude-test-target
       upload_install: ${{ inputs.upload_build_artifacts || inputs.create_release }}
 
   wasm:
@@ -162,7 +173,7 @@ jobs:
     if: inputs.build_desktop && !inputs.skip_tests
     uses: ./.github/workflows/live-mcs-tests-run.yml
     secrets: inherit
-    needs: desktop
+    needs: desktop-test-target
     with:
        gtest_filter: ${{ inputs.gtest_filter }}
   
@@ -174,6 +185,7 @@ jobs:
 
     needs:
     - validate-inputs
+    - desktop-test-target
     - desktop
     - wasm
     - live-desktop-tests
@@ -186,7 +198,7 @@ jobs:
       always() &&
       inputs.create_release &&
       needs.validate-inputs.result == 'success' &&
-      (!inputs.build_desktop || needs.desktop.result == 'success') &&
+      (!inputs.build_desktop || (needs.desktop-test-target.result == 'success' && needs.desktop.result == 'success')) &&
       (!inputs.build_wasm || needs.wasm.result == 'success') &&
       (!inputs.build_android || needs.android.result == 'success') &&
       (!inputs.build_ios_visionos || needs.ios-visionos.result == 'success') &&
