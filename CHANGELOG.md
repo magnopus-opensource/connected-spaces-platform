@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file. For compile
 - [OF-1939] ci: Introduce feature branch builds by @MAG-AdamThorn
   Prior to our migration to GitHub Actions for our CICD, we had the concept of Feature Releases. This allowed developers to build their branch for a specific set of build targets for testing. This change adds support for that using our existing `Publish CSP` workflow.
 
+- [OF-1935] ci: Make tests only dependent on the Linux RelWithDebInfo static build by @MAG-AdamThorn
+  Previously the live tests would not run until the entire desktop build matrix had completed, even though they only required `Linux RelWithDebInfo static`. A new `targets` input has been added to the `desktop-build` workflow, with options to build all, test targets only, or everything but test targets. The `publish` workflow has been updated to make use of this, with the `desktop-build` workflow being called twice, once for the tests targets (which the `live-desktop-tests` job is now dependent on) and once for everything else.
+
 ## [7.3.0]
 
 ### 🍰 🙌 New Features
