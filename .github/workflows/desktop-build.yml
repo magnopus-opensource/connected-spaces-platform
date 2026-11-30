@@ -44,6 +44,9 @@
 #
 # linkage.preset_postfix - Used to select the CMake preset that builds csp with tests by postfixing "-tests".
 # We need this because csp tests can only be ran with static builds.
+#
+# targets - Selects a subset of the matrix: 'all' (default), 'test-only' (linux RelWithDebInfo static), or 'exclude-test-target'.
+# This is used to build only the required test dependencies so that tests do not have to wait for the full build matrix to complete.
 name: Build Desktop
 
 on:
@@ -61,45 +64,94 @@ on:
         required: false
         default: false
 
+      targets:
+        description: >-
+          Which subset of the build matrix to build.
+          'all' builds every combination.
+          'test-only' builds only the test target (linux, RelWithDebInfo, static).
+          'exclude-test-target' builds every combination except the test target.
+          Splitting lets callers start tests as soon as the test target is built, rather than waiting for the full matrix.
+        type: string
+        required: false
+        default: all
+
 jobs:
+  # Generates the build matrix (platform, config and linkage), filtered by the `targets` input.
+  # GitHub Actions can't make a job depend on a single matrix leg, so callers that want to run tests early
+  # call this workflow twice: once with 'test-only' and once with 'exclude-test-target'.
+  setup-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.generate.outputs.matrix }}
+    steps:
+      - name: Generate matrix
+        id: generate
+        shell: bash
+        env:
+          TARGETS: ${{ inputs.targets }}
+          PLATFORMS: |
+            [
+              { "name": "windows", "runner": "windows-2022", "host_profile": "windows_ninja" },
+              { "name": "linux",   "runner": "ubuntu-24.04", "host_profile": "linux_gcc" },
+              { "name": "macos",   "runner": "macos-15",     "host_profile": "osx_arm" }
+            ]
+          CONFIGS: |
+            [
+              { "build_type": "Debug",          "preset_prefix": "debug" },
+              { "build_type": "Release",        "preset_prefix": "release" },
+              { "build_type": "RelWithDebInfo", "preset_prefix": "relwithdebinfo" }
+            ]
+          LINKAGES: |
+            [
+              { "name": "static", "shared": false, "preset_postfix": "-tests" },
+              { "name": "shared", "shared": true,  "preset_postfix": "" }
+            ]
+        run: |
+          set -euo pipefail
+
+          case "$TARGETS" in
+            all|test-only|exclude-test-target) ;;
+            *)
+              echo "::error::Invalid targets '$TARGETS'. Expected one of: all, test-only, exclude-test-target."
+              exit 1
+              ;;
+          esac
+
+          matrix=$(jq -nc \
+            --argjson platforms "$PLATFORMS" \
+            --argjson configs "$CONFIGS" \
+            --argjson linkages "$LINKAGES" \
+            --arg targets "$TARGETS" '
+
+            # Iterate over over each array of objects (platforms, configs and linkages) to build each combination.
+            [ $platforms[] as $p | $configs[] as $c | $linkages[] as $l
+              | { platform: $p, config: $c, linkage: $l }
+
+              # Check whether each combination is the Linux RelWithDebInfo static build and store the result in $is_test_target.
+              | (.platform.name == "linux" and .config.preset_prefix == "relwithdebinfo" and .linkage.name == "static") as $is_test_target
+
+              # Keep or drop each combination depending on the targets input (all, test-only or exclude-test-target).
+              | select(
+                  $targets == "all"
+                  or ($targets == "test-only" and $is_test_target)
+                  or ($targets == "exclude-test-target" and ($is_test_target | not))
+                )
+            ]
+            # Wrap the resulting array in matrix "include" form - {"include":[]}
+            | { include: . }')
+
+          echo "Generated matrix:"
+          echo "$matrix" | jq .
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   build-desktop:
     name: Build ${{ matrix.platform.name }} ${{ matrix.config.build_type }} ${{ matrix.linkage.name }}
+    needs: setup-matrix
     runs-on: ${{ matrix.platform.runner }}
 
     strategy:
       fail-fast: false
-      matrix:
-        platform:
-          - name: windows
-            runner: windows-2022
-            host_profile: windows_ninja
-            
-          - name: linux
-            runner: ubuntu-24.04
-            host_profile: linux_gcc
-
-          - name: macos
-            runner: macos-15
-            host_profile: osx_arm
-
-        config:
-          - build_type: Debug
-            preset_prefix: debug
-
-          - build_type: Release
-            preset_prefix: release
-
-          - build_type: RelWithDebInfo
-            preset_prefix: relwithdebinfo
-        
-        linkage:
-          - name: static
-            shared: false
-            preset_postfix: -tests
-
-          - name: shared
-            shared: true
-            preset_postfix: ""
+      matrix: ${{ fromJSON(needs.setup-matrix.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v4
