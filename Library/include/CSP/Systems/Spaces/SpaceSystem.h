@@ -57,11 +57,15 @@ namespace csp
 class ServiceDefinition;
 } // namespace csp
 
+namespace csp::common
+{
+class IAuthContext;
+}
+
 namespace csp::systems
 {
 
 class AssetSystem;
-class IAuthContext;
 class MultiplayerSystem;
 class PointOfInterestInternalSystem;
 

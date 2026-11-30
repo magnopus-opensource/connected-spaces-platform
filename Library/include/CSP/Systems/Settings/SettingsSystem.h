@@ -47,11 +47,15 @@ namespace csp
 class ServiceDefinition;
 } // namespace csp
 
+namespace csp::common
+{
+class IAuthContext;
+}
+
 namespace csp::systems
 {
 
 class AssetSystem;
-class IAuthContext;
 
 /// @ingroup Settings System
 /// @brief Public facing system that allows interfacing with Magnopus Connected Services' settings service.
