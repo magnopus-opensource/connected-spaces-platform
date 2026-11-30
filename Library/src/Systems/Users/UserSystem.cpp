@@ -266,6 +266,7 @@ UserSystem::UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefin
     , Tenant { Tenant }
     , CurrentLoginState(std::make_shared<csp::common::LoginState>())
     , Auth { AuthenticationAPI, CurrentLoginState, LogSystem }
+    , Connection { nullptr }
 {
 }
 
