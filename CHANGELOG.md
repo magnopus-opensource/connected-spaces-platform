@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. For compile
 
 ## [7.4.0]
 
+### 💫 💥 Code Refactors
+
+- [OF-1919] refac: Stop using the `LogSystem` through the `SystemsManager` singleton internally by @mag-lt
+  A step towards CSP not relying on global state, so it can be used more broadly, e.g. with more than one instance at a time. Internally, logging now goes through a `LogSystem` passed in rather than one fetched from the `SystemsManager` singleton, and the logging and profiling macros have been removed. A handful of minor logs and the internal profiling markers were dropped along the way. The old macros also quietly skipped logging once CSP had shut down, so callbacks for requests still in flight at shutdown, which was already fragile, may now fail in slightly different ways.
+
 ### 🔨 🔨 Chore
 - [NT-0] chore: Remove legacy wrapper generator by @MAG-ElliotMorris
   Interop functionality is now provided by two downstream bindings repos, for [unity](https://github.com/magnopus-opensource/connected-spaces-platform-unity) and [web](https://github.com/magnopus-opensource/connected-spaces-platform-web).
