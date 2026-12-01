@@ -57,11 +57,17 @@ namespace csp
 class ServiceDefinition;
 } // namespace csp
 
+namespace csp::common
+{
+class IAuthContext;
+}
+
 namespace csp::systems
 {
 
-class UserSystem;
+class AssetSystem;
 class MultiplayerSystem;
+class PointOfInterestInternalSystem;
 
 /// @ingroup Space System
 /// @brief Public facing system that allows interfacing with Magnopus Connected Services' concept of a Group.
@@ -400,9 +406,13 @@ public:
 
 private:
     SpaceSystem() = delete;
+
     SpaceSystem(csp::web::WebClient* WebClient, const csp::ServiceDefinition& UserServiceDefinition,
-        const csp::ServiceDefinition& AggregationServiceDefinition, csp::multiplayer::NetworkEventBus& EventBus, UserSystem* UserSystem,
+        const csp::ServiceDefinition& AggregationServiceDefinition, csp::multiplayer::NetworkEventBus& EventBus,
+        csp::multiplayer::MultiplayerConnection& Connection, csp::systems::AssetSystem& AssetSystem,
+        csp::systems::PointOfInterestInternalSystem& PointOfInterestSystem, const csp::common::IAuthContext& AuthContext,
         csp::common::LogSystem& LogSystem);
+
     ~SpaceSystem();
 
     // Space Metadata
@@ -446,11 +456,14 @@ private:
     auto AddUserToSpaceIfNecessary(SpaceResultCallback Callback, SpaceSystem& SpaceSystem);
     auto FireEnterSpaceEvent(Space& OutCurrentSpace);
 
-    UserSystem* UserSystem;
-
     csp::services::ApiBase* GroupAPI;
     csp::services::ApiBase* SpaceAPI;
     Space CurrentSpace;
+
+    csp::multiplayer::MultiplayerConnection& Connection;
+    systems::AssetSystem& AssetSystem;
+    systems::PointOfInterestInternalSystem& PointOfInterestSystem;
+    const common::IAuthContext& AuthContext;
 
     csp::systems::MultiplayerSystem* MultiplayerSystem;
 };

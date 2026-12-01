@@ -121,47 +121,6 @@ std::optional<csp::common::String> ThirdPartyPlatformToString(const csp::common:
     return std::nullopt;
 }
 
-// Contains shared logic for logging in with a 3rd party provider - used by both LoginToThirdPartyAuthenticationProvider and
-// LoginToThirdPartyAuthenticationProviderWithToken.
-void LoginSocial(csp::services::ApiBase* AuthenticationAPI, std::shared_ptr<csp::common::LoginState> CurrentLoginState,
-    csp::common::LogSystem& LogSystem, const csp::common::String& MultiplayerConnectionURI,
-    const std::shared_ptr<chs_user::LoginSocialRequest>& Request, bool CreateMultiplayerConnection, csp::systems::LoginStateResultCallback Callback)
-{
-    // CurrentLoginState captured by value in callback below. This ensures the shared_ptr stays alive until the callback is executed via the
-    // ResponseHandler.
-    csp::systems::LoginStateResultCallback LoginStateResCallback
-        = [&LogSystem, MultiplayerConnectionURI, Callback, CreateMultiplayerConnection, LoginStateRef = CurrentLoginState](
-              const csp::systems::LoginStateResult& LoginStateRes)
-    {
-        if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Success)
-        {
-            csp::multiplayer::MultiplayerConnection::ErrorCodeCallbackHandler ConnectionCallback
-                = [Callback, LoginStateRes](csp::multiplayer::ErrorCode ErrCode)
-            {
-                if (ErrCode != csp::multiplayer::ErrorCode::None)
-                {
-                    CSP_LOG_ERROR_FORMAT("Error connecting MultiplayerConnection: %s", csp::multiplayer::ErrorCodeToString(ErrCode).c_str());
-                }
-
-                Callback(LoginStateRes);
-            };
-
-            StartMultiplayerConnection(*csp::systems::SystemsManager::Get().GetMultiplayerConnection(), MultiplayerConnectionURI, ConnectionCallback,
-                LoginStateRes, LogSystem, CreateMultiplayerConnection);
-        }
-        else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Failed)
-        {
-            CSP_LOG_ERROR_FORMAT("Login Failed. Code: %i", LoginStateRes.GetHttpResultCode());
-            Callback(LoginStateRes);
-        }
-    };
-
-    csp::services::ResponseHandlerPtr ResponseHandler = AuthenticationAPI->CreateHandler<csp::systems::LoginStateResultCallback,
-        csp::systems::LoginStateResult, csp::common::LoginState, chs_user::AuthDto>(LoginStateResCallback, CurrentLoginState.get(), LogSystem);
-
-    static_cast<chs_user::AuthenticationApi*>(AuthenticationAPI)->usersLogin_socialPost({ Request }, ResponseHandler);
-}
-
 void SetTokenOptions(const csp::common::Optional<csp::systems::TokenOptions>& TokenOptions, std::shared_ptr<chs_user::TokenOptions> Options,
     std::shared_ptr<csp::common::LoginState> LoginState)
 {
@@ -225,6 +184,7 @@ AuthContext::AuthContext(
     : AuthenticationAPI { AuthenticationAPI }
     , LoginState { LoginState }
     , LogSystem { LogSystem }
+    , RefreshTokenChangedCallback(nullptr)
 {
 }
 
@@ -250,7 +210,7 @@ void AuthContext::RefreshToken(std::function<void(bool)> Callback)
 
     // LoginState captured by value in callback below. This ensures the shared_ptr stays alive until the callback is executed via the
     // ResponseHandler.
-    LoginStateResultCallback LoginStateResCallback = [Callback, LoginStateRef = LoginState](const LoginStateResult& LoginStateRes)
+    LoginStateResultCallback LoginStateResCallback = [this, Callback, LoginStateRef = LoginState](const LoginStateResult& LoginStateRes)
     {
         if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::InProgress)
         {
@@ -258,6 +218,8 @@ void AuthContext::RefreshToken(std::function<void(bool)> Callback)
         }
         else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Success)
         {
+            NotifyRefreshTokenHasChanged();
+
             const NullResult Result(csp::systems::EResultCode::Success, 200);
             INVOKE_IF_NOT_NULL(Callback, true);
         }
@@ -275,6 +237,22 @@ void AuthContext::RefreshToken(std::function<void(bool)> Callback)
     static_cast<chs_user::AuthenticationApi*>(AuthenticationAPI)->usersRefreshPost({ Request }, ResponseHandler);
 }
 
+void AuthContext::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) { RefreshTokenChangedCallback = Callback; }
+
+void AuthContext::NotifyRefreshTokenHasChanged()
+{
+    if (RefreshTokenChangedCallback)
+    {
+        auto Snapshot = GetLoginState().GetSnapshotThreadSafe();
+
+        LoginTokenInfoResult InternalResult;
+        InternalResult.FillLoginTokenInfo(
+            Snapshot->AccessToken, Snapshot->AccessTokenExpiresAt, Snapshot->RefreshToken, Snapshot->RefreshTokenExpiresAt);
+
+        RefreshTokenChangedCallback(InternalResult);
+    }
+}
+
 UserSystem::UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefinition& UserServiceDefinition,
     const csp::common::String& InMultiplayerConnectionURI, std::string_view DeviceId, std::string_view Tenant,
     csp::multiplayer::NetworkEventBus* InEventBus, csp::common::LogSystem& LogSystem)
@@ -287,8 +265,8 @@ UserSystem::UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefin
     , DeviceId { DeviceId }
     , Tenant { Tenant }
     , CurrentLoginState(std::make_shared<csp::common::LoginState>())
-    , RefreshTokenChangedCallback(nullptr)
     , Auth { AuthenticationAPI, CurrentLoginState, LogSystem }
+    , Connection { nullptr }
 {
 }
 
@@ -309,7 +287,10 @@ void UserSystem::SetNetworkEventBus(csp::multiplayer::NetworkEventBus& EventBus)
 
 const csp::common::LoginState& UserSystem::GetLoginState() const { return *CurrentLoginState; }
 
-void UserSystem::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) { RefreshTokenChangedCallback = Callback; }
+void UserSystem::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) 
+{
+    Auth.SetNewLoginTokenReceivedCallback(Callback);
+}
 
 void UserSystem::Login(const csp::common::String& Email, const csp::common::String& Password, bool CreateMultiplayerConnection,
     const csp::common::Optional<bool>& UserHasVerifiedAge, const csp::common::Optional<TokenOptions>& TokenOptions, LoginStateResultCallback Callback)
@@ -373,7 +354,9 @@ void UserSystem::Login(const csp::common::String& Email, const csp::common::Stri
                 Callback(LoginStateRes);
             };
 
-            StartMultiplayerConnection(*SystemsManager::Get().GetMultiplayerConnection(), MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
+            Auth.NotifyRefreshTokenHasChanged();
+
+            StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
                 LogSystem, CreateMultiplayerConnection);
         }
         else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Failed)
@@ -440,7 +423,10 @@ void UserSystem::LoginWithRefreshToken(const csp::common::String& UserId, const 
                 Callback(LoginStateRes);
             };
 
-            StartMultiplayerConnection(*SystemsManager::Get().GetMultiplayerConnection(), MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
+            Auth.NotifyRefreshTokenHasChanged();
+
+            StartMultiplayerConnection(
+                *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
                 LogSystem, CreateMultiplayerConnection);
         }
         else
@@ -503,7 +489,10 @@ void UserSystem::LoginAsGuest(bool CreateMultiplayerConnection, const csp::commo
                 Callback(LoginStateRes);
             };
 
-            StartMultiplayerConnection(*SystemsManager::Get().GetMultiplayerConnection(), MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
+            Auth.NotifyRefreshTokenHasChanged();
+
+            StartMultiplayerConnection(
+                *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
                 LogSystem, CreateMultiplayerConnection);
         }
         else
@@ -559,9 +548,10 @@ void UserSystem::LoginAsGuestWithDeferredProfileCreation(const csp::common::Opti
                 Callback(LoginStateRes);
             };
 
+            Auth.NotifyRefreshTokenHasChanged();
+
             // Do not start a multiplayer connection, need to call through this to trigger all the callbacks though.
-            StartMultiplayerConnection(
-                *SystemsManager::Get().GetMultiplayerConnection(), MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, false);
+            StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, false);
         }
         else
         {
@@ -593,6 +583,46 @@ void UserSystem::ResetThirdPartyAuthState()
     ThirdPartyClientType = "";
     ThirdPartyAuthRedirectURL = "";
     ThirdPartyRequestedAuthProvider = EThirdPartyAuthenticationProviders::Invalid;
+}
+
+void UserSystem::LoginSocial(
+    const std::shared_ptr<chs_user::LoginSocialRequest>& Request, bool CreateMultiplayerConnection,
+    csp::systems::LoginStateResultCallback Callback)
+{
+    // CurrentLoginState captured by value in callback below. This ensures the shared_ptr stays alive until the callback is executed via the
+    // ResponseHandler.
+    csp::systems::LoginStateResultCallback LoginStateResCallback
+        = [this, Callback, CreateMultiplayerConnection](const csp::systems::LoginStateResult& LoginStateRes) mutable
+    {
+        if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Success)
+        {
+            csp::multiplayer::MultiplayerConnection::ErrorCodeCallbackHandler ConnectionCallback
+                = [Callback, LoginStateRes](csp::multiplayer::ErrorCode ErrCode)
+            {
+                if (ErrCode != csp::multiplayer::ErrorCode::None)
+                {
+                    CSP_LOG_ERROR_FORMAT("Error connecting MultiplayerConnection: %s", csp::multiplayer::ErrorCodeToString(ErrCode).c_str());
+                }
+
+                Callback(LoginStateRes);
+            };
+
+            Auth.NotifyRefreshTokenHasChanged();
+
+            StartMultiplayerConnection(
+                *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, CreateMultiplayerConnection);
+        }
+        else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Failed)
+        {
+            CSP_LOG_ERROR_FORMAT("Login Failed. Code: %i", LoginStateRes.GetHttpResultCode());
+            Callback(LoginStateRes);
+        }
+    };
+
+    csp::services::ResponseHandlerPtr ResponseHandler = AuthenticationAPI->CreateHandler<csp::systems::LoginStateResultCallback,
+        csp::systems::LoginStateResult, csp::common::LoginState, chs_user::AuthDto>(LoginStateResCallback, CurrentLoginState.get(), LogSystem);
+
+    static_cast<chs_user::AuthenticationApi*>(AuthenticationAPI)->usersLogin_socialPost({ Request }, ResponseHandler);
 }
 
 void UserSystem::LoginToThirdPartyAuthenticationProviderWithToken(EThirdPartyAuthenticationProviders AuthProvider,
@@ -649,7 +679,7 @@ void UserSystem::LoginToThirdPartyAuthenticationProviderWithToken(EThirdPartyAut
         Request->SetVerifiedAgeEighteen(*UserHasVerifiedAge);
     }
 
-    LoginSocial(AuthenticationAPI, CurrentLoginState, LogSystem, MultiplayerConnectionURI, Request, CreateMultiplayerConnection, Callback);
+    LoginSocial(Request, CreateMultiplayerConnection, Callback);
 }
 
 void UserSystem::FederatedLogin(
@@ -723,7 +753,7 @@ void UserSystem::FederatedLogin(
     LoginEvent->AddString("UserId", AuthDetails.GetUserId());
     events::EventSystem::Get().EnqueueEvent(LoginEvent);
 
-    SystemsManager::Get().GetUserSystem()->NotifyRefreshTokenHasChanged();
+    Auth.NotifyRefreshTokenHasChanged();
 
     LoginStateResult Result { CurrentLoginState.get() };
     Result.SetResult(EResultCode::Success, static_cast<uint16_t>(csp::web::EResponseCodes::ResponseOK));
@@ -743,7 +773,7 @@ void UserSystem::FederatedLogin(
         Callback(SuccessResult);
     };
 
-    StartMultiplayerConnection(*SystemsManager::Get().GetMultiplayerConnection(), MultiplayerConnectionURI, ConnectionCallback, Result, LogSystem,
+    StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, Result, LogSystem,
         CreateMultiplayerConnection);
 }
 
@@ -784,8 +814,7 @@ void UserSystem::Logout(NullResultCallback Callback)
         static_cast<chs_user::AuthenticationApi*>(AuthenticationAPI)->usersLogoutPost({ Request }, ResponseHandler);
     };
 
-    auto* MultiplayerConnection = SystemsManager::Get().GetMultiplayerConnection();
-    MultiplayerConnection->Disconnect(ErrorCallback);
+    Connection->Disconnect(ErrorCallback);
 }
 
 void UserSystem::CreateUser(const csp::common::Optional<csp::common::String>& DisplayName, const csp::common::String& Email,
@@ -998,20 +1027,6 @@ void UserSystem::GetCheckoutSessionUrl(const csp::common::String& TierName, Stri
     static_cast<chs_user::StripeApi*>(StripeAPI)->vendorsStripeCheckout_sessionsPost({ CheckoutSessionInfo }, ResponseHandler);
 };
 
-void UserSystem::NotifyRefreshTokenHasChanged()
-{
-    if (RefreshTokenChangedCallback)
-    {
-        auto Snapshot = GetLoginState().GetSnapshotThreadSafe();
-
-        LoginTokenInfoResult InternalResult;
-        InternalResult.FillLoginTokenInfo(
-            Snapshot->AccessToken, Snapshot->AccessTokenExpiresAt, Snapshot->RefreshToken, Snapshot->RefreshTokenExpiresAt);
-
-        RefreshTokenChangedCallback(InternalResult);
-    }
-}
-
 void UserSystem::SetUserPermissionsChangedCallback(UserPermissionsChangedCallbackHandler Callback)
 {
     UserPermissionsChangedCallback = Callback;
@@ -1046,5 +1061,10 @@ void UserSystem::OnAccessControlChangedEvent(const csp::common::AccessControlCha
 }
 
 csp::common::IAuthContext& UserSystem::GetAuthContext() { return Auth; }
+
+void UserSystem::SetMultiplayerConnection(csp::multiplayer::MultiplayerConnection& InConnection)
+{ 
+    Connection = &InConnection;
+}
 
 } // namespace csp::systems
