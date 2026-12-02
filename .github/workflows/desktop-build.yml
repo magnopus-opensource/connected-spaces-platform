@@ -25,9 +25,6 @@
 #
 # config.preset_prefix - Used to select a CMake preset based on the build type.
 # This value is also substituted for {CONFIG_LOWERCASE} to create the artifact path and name shown above.
-#
-# linkage.preset_postfix - Used to select the CMake preset that builds csp with tests by postfixing "-tests".
-# We need this because csp tests can only be ran with static builds.
 name: Build Desktop
 
 on:
@@ -73,11 +70,9 @@ jobs:
         linkage:
           - name: static
             shared: false
-            preset_postfix: -tests
 
           - name: shared
             shared: true
-            preset_postfix: ""
 
     steps:
       - uses: actions/checkout@v4
@@ -105,8 +100,8 @@ jobs:
         with:
           host_profile: ${{ matrix.platform.host_profile }}
           build_type: ${{ matrix.config.build_type }}
-          configure_preset: ${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}${{ matrix.linkage.preset_postfix }}
-          build_preset: ${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}${{ matrix.linkage.preset_postfix }}
+          configure_preset: ${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}
+          build_preset: ${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}
           output_folder: build/${{ matrix.platform.name }}-${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}
           build_folder: build/${{ matrix.platform.name }}-${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}/build/${{ matrix.config.build_type }}
           install_prefix: install/${{ matrix.platform.name }}/${{ matrix.config.preset_prefix }}-${{ matrix.linkage.name }}
