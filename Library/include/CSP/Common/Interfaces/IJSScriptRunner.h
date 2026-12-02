@@ -89,6 +89,21 @@ public:
         throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
     }
 
+    virtual bool RunScriptFile(int64_t ContextId, const String& ScriptFilePath)
+    {
+        (void)ContextId;
+        (void)ScriptFilePath;
+
+        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
+    }
+
+    CSP_EVENT virtual void SetScriptErrorCallback(ScriptErrorCallbackHandler Callback)
+    {
+        (void)Callback;
+
+        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
+    }
+
     /**
      * @brief Attempts to execute a script in a given context. Will return a formatted error message in the event of a failure.
      * @param ContextId int64_t : The Id of the CSP script context in which to run the script. If the provided context does not exist, the script run
