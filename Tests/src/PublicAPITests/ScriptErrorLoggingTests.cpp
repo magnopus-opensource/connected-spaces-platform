@@ -530,3 +530,45 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
     const std::string ErrorText = Data.ErrorMessage.c_str();
     EXPECT_NE(ErrorText.find("not a function"), std::string::npos) << "GetErrorText() returned: " << ErrorText;
 }
+
+namespace
+{
+
+class NonOverridingScriptRunner : public csp::common::IJSScriptRunner
+{
+};
+
+} // namespace
+
+CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, InterfaceDefaultsThrowForScriptFileAndErrorCallback)
+{
+    NonOverridingScriptRunner Runner;
+    csp::common::IJSScriptRunner& Interface = Runner;
+
+    EXPECT_THROW(Interface.RunScriptFile(0, "assets/RunScriptFileError.js"), csp::common::InvalidInterfaceUseError);
+    EXPECT_THROW(Interface.SetScriptErrorCallback([](const csp::common::ScriptErrorData&) {}), csp::common::InvalidInterfaceUseError);
+}
+
+CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackAndScriptFileWorkThroughInterface)
+{
+    csp::common::LogSystem LogSystem;
+    auto Instance = ScriptSystem::MakeInitialised(LogSystem);
+    csp::common::IJSScriptRunner& Runner = *Instance;
+
+    constexpr int64_t ContextId = 1;
+    ASSERT_TRUE(Runner.CreateContext(ContextId, []() { return csp::common::String("InterfaceErrorScript"); }));
+
+    std::vector<csp::common::ScriptErrorData> Errors;
+    Runner.SetScriptErrorCallback([&Errors](const csp::common::ScriptErrorData& Data) { Errors.push_back(Data); });
+
+    EXPECT_FALSE(Runner.RunScript(ContextId, "throw new Error(\"Interface failure\");"));
+
+    ASSERT_EQ(Errors.size(), 1u);
+    EXPECT_EQ(Errors[0].ContextId, ContextId);
+    EXPECT_EQ(Errors[0].ScriptName, "InterfaceErrorScript");
+    EXPECT_NE(std::string(Errors[0].ErrorMessage.c_str()).find("Interface failure"), std::string::npos);
+
+    EXPECT_FALSE(Runner.RunScriptFile(ContextId, "assets/DoesNotExist.js"));
+
+    Runner.DestroyContext(ContextId);
+}

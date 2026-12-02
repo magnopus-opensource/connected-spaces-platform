@@ -84,7 +84,7 @@ public:
     /// @param ContextId  : The context in which to run the script. If the provided context does not exist, the script run will fail.
     /// @param ScriptFilePath  : The file path of the script to execute.
     /// @return a boolean representing success running the script.
-    bool RunScriptFile(int64_t ContextId, const csp::common::String& ScriptFilePath);
+    bool RunScriptFile(int64_t ContextId, const csp::common::String& ScriptFilePath) override;
 
     /// @brief Sets a callback to be executed when a script error occurs.
     /// @param Callback csp::common::ScriptErrorCallbackHandler : the callback to execute when a script error occurs.
@@ -92,7 +92,7 @@ public:
     /// - ContextId
     /// - ScriptName
     /// - ErrorMessage
-    CSP_EVENT void SetScriptErrorCallback(csp::common::ScriptErrorCallbackHandler Callback);
+    CSP_EVENT void SetScriptErrorCallback(csp::common::ScriptErrorCallbackHandler Callback) override;
 
     // Experimental binding interface (not exposed to wrappergen)
     CSP_START_IGNORE
