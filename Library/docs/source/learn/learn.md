@@ -26,7 +26,7 @@ Understanding the general architecture provides a valuable context on how variou
 
 ### Apps, Plugins & Integration Layer
 
-This layer represents client applications which use CSP. These may be in any number of forms, ranging from lightweight plugins and libraries for various software development environments and operating systems, to applications built with engines such as Unreal, Unity, Godot or PlayCanvas. They may be deployed on Windows, MacOS,  iOS, Android or VisionOS. Here are some features that they may include:
+This layer represents client applications which use CSP. These may be in any number of forms, ranging from lightweight plugins and libraries for various software development environments and operating systems, to applications built with engines such as Unreal, Unity, Godot or PlayCanvas. They may be deployed on Windows, MacOS, iOS or Android. Here are some features that they may include:
 
 * **Creator Tools**: For developers to build and design applications.
 
