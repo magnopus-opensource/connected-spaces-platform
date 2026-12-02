@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "Systems/Script/ScriptContext.h"
+#include "Multiplayer/Script/ScriptContext.h"
 
-#include "CSP/Systems/Script/ScriptSystem.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "Common/Systems/Log/LogFormat.h"
 
-namespace csp::systems
+namespace csp::multiplayer
 {
 
 ScriptContext::ScriptContext(ScriptSystem* InScriptSystem, qjs::Runtime* InRuntime, uint64_t InContextId,
@@ -169,4 +169,4 @@ void ScriptContext::Reset()
     Initialise();
 }
 
-} // namespace csp::systems
+} // namespace csp::multiplayer

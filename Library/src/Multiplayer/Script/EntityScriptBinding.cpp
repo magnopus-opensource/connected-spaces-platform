@@ -559,7 +559,7 @@ void BindComponents(qjs::Context::Module* Module)
 void EntityScriptBinding::Bind(int64_t ContextId, csp::common::IJSScriptRunner& ScriptRunner)
 {
     qjs::Context* Context = (qjs::Context*)ScriptRunner.GetContext(ContextId);
-    qjs::Context::Module* Module = (qjs::Context::Module*)ScriptRunner.GetModule(ContextId, csp::systems::SCRIPT_NAMESPACE);
+    qjs::Context::Module* Module = (qjs::Context::Module*)ScriptRunner.GetModule(ContextId, csp::multiplayer::SCRIPT_NAMESPACE);
 
     Module->function("Log", [&LogSystem = this->LogSystem](qjs::rest<std::string> Args) { EntityScriptLog(std::move(Args), LogSystem); });
 
@@ -653,10 +653,11 @@ void EntityScriptBinding::Bind(int64_t ContextId, csp::common::IJSScriptRunner& 
     };
 
     // Always import the OKO module into scripts.
-    EvalAndLogOnError(fmt::format("import * as {0} from \"{0}\"; globalThis.{0} = {0};", csp::systems::SCRIPT_NAMESPACE), "import the script module");
+    EvalAndLogOnError(
+        fmt::format("import * as {0} from \"{0}\"; globalThis.{0} = {0};", csp::multiplayer::SCRIPT_NAMESPACE), "import the script module");
 
     // For script backwards compatibility.
-    EvalAndLogOnError(fmt::format("globalThis.{} = {};", csp::systems::OLD_SCRIPT_NAMESPACE, csp::systems::SCRIPT_NAMESPACE),
+    EvalAndLogOnError(fmt::format("globalThis.{} = {};", csp::multiplayer::OLD_SCRIPT_NAMESPACE, csp::multiplayer::SCRIPT_NAMESPACE),
         "assign the backwards-compatible script namespace");
 }
 

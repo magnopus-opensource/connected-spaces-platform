@@ -19,10 +19,31 @@
 #include "CSP/Common/Interfaces/InvalidInterfaceUserError.h"
 #include "CSP/Common/String.h"
 
+#include <functional>
+
 namespace csp::common
 {
 
 class IScriptBinding;
+
+/// @brief Details of an error encountered when running a script.
+class CSP_API ScriptErrorData
+{
+public:
+    /// @brief The id of the script context the error occurred in. For entity scripts, this is the id of the owning entity.
+    int64_t ContextId = 0;
+
+    /// @brief The name of the script that threw the error. For entity scripts this is the entity name, and for scripts run from a file it is
+    /// the file name.
+    csp::common::String ScriptName;
+
+    /// @brief The formatted error, including the script name, line number (where known), error text and stack trace.
+    /// This is the same text that is written to the log.
+    csp::common::String ErrorMessage;
+};
+
+/// @brief Callback invoked when a script encounters an error.
+typedef std::function<void(const ScriptErrorData& ErrorData)> ScriptErrorCallbackHandler;
 
 /**
  * @class IScriptRunner
@@ -120,7 +141,7 @@ public:
      * @brief Get the script context object.
      * @param ContextId int64_t : The Id of the CSP script context in which to run the script.
      * @return The script context object. This specific type of this is implementation defined. However, if using CSP's ScriptSystem at time of
-     * writing, it will be a csp::systems::ScriptContext*, which you should cast to. Returns nullptr if the provided context does not exist.
+     * writing, it will be a csp::multiplayer::ScriptContext*, which you should cast to. Returns nullptr if the provided context does not exist.
      */
     CSP_NO_EXPORT virtual void* GetContext(int64_t /*ContextId*/) { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
 
@@ -129,7 +150,7 @@ public:
      * @param ContextId int64_t : The Id of the CSP script context in which to run the script.
      * @param ModuleName String& : Name of the module to return.
      * @return The script module. This specific type of this is implementation defined. However, if using CSP's ScriptSystem at time of
-     * writing, it will be a csp::systems::ScriptModule*, which you should cast to. Returns nullptr if the specified module does not exist in the
+     * writing, it will be a csp::multiplayer::ScriptModule*, which you should cast to. Returns nullptr if the specified module does not exist in the
      * context.
      */
     CSP_NO_EXPORT virtual void* GetModule(int64_t /*ContextId*/, const String& /*ModuleName*/)

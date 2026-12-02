@@ -19,8 +19,8 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/Components/ScriptSpaceComponent.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "Multiplayer/ComponentSchema.h"
 
 #include "quickjspp.hpp"
@@ -44,7 +44,7 @@ class TestFixture final
 {
 public:
     TestFixture(const csp::common::Array<Schema>& AdditionalComponents)
-        : ScriptSystem(csp::systems::ScriptSystem::MakeInitialised(LogSystem))
+        : ScriptSystem(csp::multiplayer::ScriptSystem::MakeInitialised(LogSystem))
         , Engine(LogSystem, *ScriptSystem, AdditionalComponents)
     {
         LogSystem.SetSystemLevel(csp::common::LogLevel::VeryVerbose);
@@ -178,7 +178,7 @@ public:
 
 private:
     csp::common::LogSystem LogSystem;
-    std::shared_ptr<csp::systems::ScriptSystem> ScriptSystem;
+    std::shared_ptr<csp::multiplayer::ScriptSystem> ScriptSystem;
     csp::multiplayer::OfflineRealtimeEngine Engine;
 };
 

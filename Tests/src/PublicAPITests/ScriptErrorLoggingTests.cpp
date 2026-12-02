@@ -17,9 +17,9 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/Multiplayer/SpaceTransform.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/SystemsManager.h"
 
 #include "TestHelpers.h"
@@ -502,10 +502,10 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
 
     OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
 
-    std::promise<csp::systems::ScriptErrorData> ScriptErrorPromise;
+    std::promise<csp::common::ScriptErrorData> ScriptErrorPromise;
     auto ScriptErrorFuture = ScriptErrorPromise.get_future();
 
-    auto ScriptErrorCallback = [&ScriptErrorPromise](csp::systems::ScriptErrorData Data) { ScriptErrorPromise.set_value(Data); };
+    auto ScriptErrorCallback = [&ScriptErrorPromise](csp::common::ScriptErrorData Data) { ScriptErrorPromise.set_value(Data); };
     ScriptSystem.SetScriptErrorCallback(ScriptErrorCallback);
 
     const csp::common::String EntityName = "ScriptErrorTextEntity";
@@ -522,7 +522,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
     ASSERT_FALSE(Entity->GetScript().Invoke());
 
     ASSERT_TRUE(ScriptErrorFuture.wait_for(10s) == std::future_status::ready) << "Timed out after 10s waiting for ScriptErrorCallback.";
-    const csp::systems::ScriptErrorData Data = ScriptErrorFuture.get();
+    const csp::common::ScriptErrorData Data = ScriptErrorFuture.get();
 
     EXPECT_EQ(Data.ContextId, Entity->GetId());
     EXPECT_EQ(Data.ScriptName, "ScriptErrorTextEntity");

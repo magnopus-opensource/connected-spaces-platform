@@ -35,31 +35,18 @@ class LogSystem;
 
 namespace csp::systems
 {
-/// @brief Details of an error encountered when running a script.
-class CSP_API ScriptErrorData
+class SystemsManager;
+}
+
+namespace csp::multiplayer
 {
-public:
-    /// @brief The id of the script context the error occurred in. For entity scripts, this is the id of the owning entity.
-    int64_t ContextId = 0;
-
-    /// @brief The name of the script that threw the error. For entity scripts this is the entity name, and for scripts run from a file it is
-    /// the file name.
-    csp::common::String ScriptName;
-
-    /// @brief The formatted error, including the script name, line number (where known), error text and stack trace.
-    /// This is the same text that is written to the log.
-    csp::common::String ErrorMessage;
-};
-
-/// @brief Callback invoked when a script encounters an error.
-typedef std::function<void(const ScriptErrorData& ErrorData)> ScriptErrorCallbackHandler;
 
 /// @brief A JavaScript based scripting system that can be used to create advanced behaviours and interactions between entities in spaces.
 class CSP_API ScriptSystem : public csp::common::IJSScriptRunner
 {
     CSP_START_IGNORE
     /** @cond DO_NOT_DOCUMENT */
-    friend class SystemsManager;
+    friend class csp::systems::SystemsManager;
     friend class ScriptContext;
     /** @endcond */
     CSP_END_IGNORE
@@ -100,12 +87,12 @@ public:
     bool RunScriptFile(int64_t ContextId, const csp::common::String& ScriptFilePath);
 
     /// @brief Sets a callback to be executed when a script error occurs.
-    /// @param Callback csp::systems::ScriptErrorCallbackHandler : the callback to execute when a script error occurs.
+    /// @param Callback csp::common::ScriptErrorCallbackHandler : the callback to execute when a script error occurs.
     /// This will include a ScriptErrorData struct with the following data:
     /// - ContextId
     /// - ScriptName
     /// - ErrorMessage
-    CSP_EVENT void SetScriptErrorCallback(ScriptErrorCallbackHandler Callback);
+    CSP_EVENT void SetScriptErrorCallback(csp::common::ScriptErrorCallbackHandler Callback);
 
     // Experimental binding interface (not exposed to wrappergen)
     CSP_START_IGNORE
@@ -134,9 +121,9 @@ private:
     ~ScriptSystem();
 
     class ScriptRuntime* TheScriptRuntime;
-    ScriptErrorCallbackHandler ScriptErrorCallback;
+    csp::common::ScriptErrorCallbackHandler ScriptErrorCallback;
 
     csp::common::LogSystem& LogSystem;
 };
 
-} // namespace csp::systems
+} // namespace csp::multiplayer
