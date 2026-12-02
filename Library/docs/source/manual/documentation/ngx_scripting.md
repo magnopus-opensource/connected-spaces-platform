@@ -587,6 +587,16 @@ export function script({ thisEntity }) {
 - `Local` and `Editor` scopes are handled in the current client runtime path.
 - `Server` scope is defined at the component level but is not executed by this runtime path today.
 
+## How Script Assets Are Downloaded
+
+Script library assets (`EAssetType::SCRIPT_LIBRARY`) are served from the world-streaming CDN, which needs the user's credentials. As with materials, the web client owns the download:
+
+1. On entering a space, and whenever a script asset changes, `NgxScriptSystem` lists the space's script assets and queues a download request (`id`, versioned `uri`, canonical `path`) for each.
+2. The client calls `DrainPendingScriptModuleRequests()`, fetches each `uri` with its credentials, and answers with `SubmitScriptModuleSource(id, data)` (the source as a `BufferAssetDataSource`, as for `ParseMaterial`) or `FailScriptModuleRequest(id)`.
+3. Once every request for a load has been answered, the modules are available to `import`.
+
+`NgxScriptSystem` does not download anything itself, so a client must service these requests for scripts to load. In the web client the wrapper (`ngx-script-modules.ts` in `connected-spaces-platform-web-api`) does this with `fetchWithBearerToken`, the same call it uses for materials.
+
 ## Related Files
 
 If you need to understand the implementation behind this API, the main entry points are:

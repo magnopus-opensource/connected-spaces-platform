@@ -684,6 +684,7 @@ void NgxScriptSystem::OnEnterSpace(const csp::common::String& InSpaceId, csp::co
     ActiveRealtimeEngine = InRealtimeEngine;
     SessionGeneration.fetch_add(1);
     ScriptModulesLoaded.store(false);
+    ClearPendingModuleRequests();
 
     {
         std::scoped_lock ModuleLock(ModuleSourcesMutex);
@@ -703,6 +704,7 @@ void NgxScriptSystem::OnExitSpace()
 
     SessionGeneration.fetch_add(1);
     ScriptModulesLoaded.store(false);
+    ClearPendingModuleRequests();
     UnregisterAssetDetailBlobChangedListener();
     ActiveSpaceId = "";
     ActiveRealtimeEngine = nullptr;
@@ -876,7 +878,7 @@ void NgxScriptSystem::ReloadScriptModule(const csp::common::String& AssetCollect
             }
 
             AssetSystem->GetAssetById(AssetCollectionId, AssetId,
-                [this, Generation, AssetCollections, AssetSystem](const csp::systems::AssetResult& AssetResult)
+                [this, Generation, AssetCollections](const csp::systems::AssetResult& AssetResult)
                 {
                     if (!IsGenerationCurrent(Generation))
                     {
@@ -890,37 +892,29 @@ void NgxScriptSystem::ReloadScriptModule(const csp::common::String& AssetCollect
                     }
 
                     const csp::systems::Asset ScriptAsset = AssetResult.GetAsset();
-                    AssetSystem->DownloadAssetData(WithVersionedUri(ScriptAsset),
-                        [this, Generation, AssetCollections, ScriptAsset](const csp::systems::AssetDataResult& DownloadResult)
+                    const std::string CanonicalPath = ngxscript::BuildCanonicalAssetPath(ScriptAsset, *AssetCollections).c_str();
+                    DownloadScriptModuleAsset(ScriptAsset, CanonicalPath,
+                        [this, Generation, CanonicalPath](bool bSuccess, std::string ModuleSource)
                         {
                             if (!IsGenerationCurrent(Generation))
                             {
                                 return;
                             }
 
-                            if (DownloadResult.GetResultCode() == csp::systems::EResultCode::InProgress)
+                            if (!bSuccess)
                             {
+                                const std::string FailedReloadMessage
+                                    = fmt::format("NgxScript: Failed to download script module '{}' for reload.", CanonicalPath);
+                                LogSystem.LogMsg(csp::common::LogLevel::Error, FailedReloadMessage.c_str());
                                 return;
                             }
 
-                            if (DownloadResult.GetResultCode() != csp::systems::EResultCode::Success)
-                            {
-                                LogSystem.LogMsg(csp::common::LogLevel::Error, "NgxScript: Failed to download script module for reload.");
-                                return;
-                            }
-
-                            const char* ModuleSourceData = static_cast<const char*>(DownloadResult.GetData());
-                            const size_t ModuleSourceLength = DownloadResult.GetDataLength();
-                            const std::string ModuleSource
-                                = (ModuleSourceData != nullptr) ? std::string(ModuleSourceData, ModuleSourceLength) : std::string();
-
-                            const csp::common::String CanonicalPath = ngxscript::BuildCanonicalAssetPath(ScriptAsset, *AssetCollections);
-                            const std::string ReloadSuccessMessage = fmt::format("NgxScript Trace: Reloaded module '{}'.", CanonicalPath.c_str());
+                            const std::string ReloadSuccessMessage = fmt::format("NgxScript Trace: Reloaded module '{}'.", CanonicalPath);
                             LogSystem.LogMsg(csp::common::LogLevel::Log, ReloadSuccessMessage.c_str());
 
                             {
                                 std::scoped_lock ModuleLock(ModuleSourcesMutex);
-                                LoadedModuleSources[CanonicalPath.c_str()] = ModuleSource;
+                                LoadedModuleSources[CanonicalPath] = std::move(ModuleSource);
                             }
 
                             ScriptModulesLoaded.store(false);
@@ -2366,7 +2360,7 @@ void NgxScriptSystem::LoadScriptModules()
                 }
             }
 
-            auto BeginDownloads = [this, Generation, AssetSystem, AssetCollections](const std::vector<csp::systems::Asset>& ScriptAssets)
+            auto BeginDownloads = [this, Generation, AssetCollections](const std::vector<csp::systems::Asset>& ScriptAssets)
             {
                 const size_t TotalAssets = ScriptAssets.size();
                 if (TotalAssets == 0)
@@ -2382,16 +2376,12 @@ void NgxScriptSystem::LoadScriptModules()
 
                 for (const csp::systems::Asset& ScriptAsset : ScriptAssets)
                 {
-                    AssetSystem->DownloadAssetData(WithVersionedUri(ScriptAsset),
-                        [this, Generation, TotalAssets, ScriptAsset, AssetCollections, DownloadedSources, DownloadedCount, HasFailed](
-                            const csp::systems::AssetDataResult& DownloadResult)
+                    const std::string CanonicalPath = ngxscript::BuildCanonicalAssetPath(ScriptAsset, *AssetCollections).c_str();
+                    DownloadScriptModuleAsset(ScriptAsset, CanonicalPath,
+                        [this, Generation, TotalAssets, CanonicalPath, DownloadedSources, DownloadedCount, HasFailed](
+                            bool bSuccess, std::string ModuleSource)
                         {
                             if (!IsGenerationCurrent(Generation))
-                            {
-                                return;
-                            }
-
-                            if (DownloadResult.GetResultCode() == csp::systems::EResultCode::InProgress)
                             {
                                 return;
                             }
@@ -2401,29 +2391,26 @@ void NgxScriptSystem::LoadScriptModules()
                                 return;
                             }
 
-                            if (DownloadResult.GetResultCode() != csp::systems::EResultCode::Success)
+                            if (!bSuccess)
                             {
                                 *HasFailed = true;
-                                LogSystem.LogMsg(csp::common::LogLevel::Error, "NgxScript: Failed to download a script module.");
+                                const std::string FailedLoadMessage
+                                    = fmt::format("NgxScript: Failed to download script module '{}'; abandoning module load.", CanonicalPath);
+                                LogSystem.LogMsg(csp::common::LogLevel::Error, FailedLoadMessage.c_str());
                                 ScriptModulesLoaded.store(true);
                                 return;
                             }
 
-                            const char* ModuleSourceData = static_cast<const char*>(DownloadResult.GetData());
-                            const size_t ModuleSourceLength = DownloadResult.GetDataLength();
-                            const std::string ModuleSource
-                                = (ModuleSourceData != nullptr) ? std::string(ModuleSourceData, ModuleSourceLength) : std::string();
-
-                            const csp::common::String CanonicalPath = ngxscript::BuildCanonicalAssetPath(ScriptAsset, *AssetCollections);
-                            (*DownloadedSources)[CanonicalPath.c_str()] = ModuleSource;
+                            (*DownloadedSources)[CanonicalPath] = ModuleSource;
                             {
                                 std::scoped_lock ModuleLock(ModuleSourcesMutex);
-                                LoadedModuleSources[CanonicalPath.c_str()] = ModuleSource;
+                                LoadedModuleSources[CanonicalPath] = std::move(ModuleSource);
                             }
-                            const std::string DownloadMessage = fmt::format("NgxScript Trace: Loaded module '{}'.", CanonicalPath.c_str());
-                            LogSystem.LogMsg(csp::common::LogLevel::Verbose, DownloadMessage.c_str());
-
                             (*DownloadedCount)++;
+                            const std::string DownloadMessage
+                                = fmt::format("NgxScript: Loaded module '{}' ({}/{}).", CanonicalPath, *DownloadedCount, TotalAssets);
+                            LogSystem.LogMsg(csp::common::LogLevel::Log, DownloadMessage.c_str());
+
                             if (*DownloadedCount < TotalAssets)
                             {
                                 return;
@@ -2482,6 +2469,118 @@ void NgxScriptSystem::LoadScriptModules()
                     ScriptModulesLoaded.store(true);
                 });
         });
+}
+
+void NgxScriptSystem::DownloadScriptModuleAsset(
+    const csp::systems::Asset& ScriptAsset, const std::string& CanonicalPath, ModuleDownloadCallback OnComplete)
+{
+    const csp::systems::Asset VersionedAsset = WithVersionedUri(ScriptAsset);
+
+    // The client owns the fetch so it can attach whatever credentials the CDN requires.
+    const uint32_t RequestId = NextModuleRequestId.fetch_add(1);
+    {
+        std::scoped_lock RequestLock(ModuleRequestMutex);
+        InflightModuleRequests.emplace(RequestId, InflightModuleRequest { CanonicalPath, std::move(OnComplete) });
+        QueuedModuleRequests.push_back({ RequestId, VersionedAsset.Uri.c_str(), CanonicalPath });
+    }
+
+    const std::string QueuedMessage
+        = fmt::format("NgxScript: Requesting script module '{}' from client (request {}, asset version {}).", CanonicalPath, RequestId, ScriptAsset.Version);
+    LogSystem.LogMsg(csp::common::LogLevel::Log, QueuedMessage.c_str());
+}
+
+void NgxScriptSystem::ClearPendingModuleRequests()
+{
+    std::scoped_lock RequestLock(ModuleRequestMutex);
+    QueuedModuleRequests.clear();
+    InflightModuleRequests.clear();
+}
+
+csp::common::String NgxScriptSystem::DrainPendingScriptModuleRequests()
+{
+    std::vector<PendingModuleRequest> Drained;
+    {
+        std::scoped_lock RequestLock(ModuleRequestMutex);
+        Drained.swap(QueuedModuleRequests);
+    }
+
+    rapidjson::StringBuffer Buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> Writer(Buffer);
+    Writer.StartArray();
+    for (const auto& Request : Drained)
+    {
+        Writer.StartObject();
+        Writer.Key("id");
+        Writer.Uint(Request.Id);
+        Writer.Key("uri");
+        Writer.String(Request.Uri.c_str());
+        Writer.Key("path");
+        Writer.String(Request.Path.c_str());
+        Writer.EndObject();
+    }
+    Writer.EndArray();
+
+    if (!Drained.empty())
+    {
+        const std::string DrainMessage = fmt::format("NgxScript: Client took {} script module download request(s).", Drained.size());
+        LogSystem.LogMsg(csp::common::LogLevel::Log, DrainMessage.c_str());
+    }
+
+    return csp::common::String(Buffer.GetString());
+}
+
+bool NgxScriptSystem::SubmitScriptModuleSource(uint32_t RequestId, const csp::systems::BufferAssetDataSource& ModuleData)
+{
+    InflightModuleRequest Request;
+    {
+        std::scoped_lock RequestLock(ModuleRequestMutex);
+        const auto It = InflightModuleRequests.find(RequestId);
+        if (It == InflightModuleRequests.end())
+        {
+            const std::string UnknownMessage = fmt::format(
+                "NgxScript: Ignoring source for unknown script module request {} (the space probably changed while it was downloading).", RequestId);
+            LogSystem.LogMsg(csp::common::LogLevel::Warning, UnknownMessage.c_str());
+            return false;
+        }
+
+        Request = std::move(It->second);
+        InflightModuleRequests.erase(It);
+    }
+
+    std::string ModuleSource
+        = (ModuleData.Buffer != nullptr) ? std::string(static_cast<const char*>(ModuleData.Buffer), ModuleData.BufferLength) : std::string();
+
+    const std::string ReceivedMessage
+        = fmt::format("NgxScript: Received script module '{}' from client (request {}, {} bytes).", Request.Path, RequestId, ModuleSource.size());
+    LogSystem.LogMsg(csp::common::LogLevel::Log, ReceivedMessage.c_str());
+
+    // Invoked outside the lock: completion may queue further requests (e.g. a reload).
+    Request.OnComplete(true, std::move(ModuleSource));
+    return true;
+}
+
+bool NgxScriptSystem::FailScriptModuleRequest(uint32_t RequestId)
+{
+    InflightModuleRequest Request;
+    {
+        std::scoped_lock RequestLock(ModuleRequestMutex);
+        const auto It = InflightModuleRequests.find(RequestId);
+        if (It == InflightModuleRequests.end())
+        {
+            const std::string UnknownMessage = fmt::format("NgxScript: Ignoring failure for unknown script module request {}.", RequestId);
+            LogSystem.LogMsg(csp::common::LogLevel::Warning, UnknownMessage.c_str());
+            return false;
+        }
+
+        Request = std::move(It->second);
+        InflightModuleRequests.erase(It);
+    }
+
+    const std::string FailedMessage = fmt::format("NgxScript: Client failed to download script module '{}' (request {}).", Request.Path, RequestId);
+    LogSystem.LogMsg(csp::common::LogLevel::Error, FailedMessage.c_str());
+
+    Request.OnComplete(false, std::string());
+    return true;
 }
 
 void NgxScriptSystem::FetchAssetCollectionMapForSpace(uint64_t Generation, std::function<void(std::shared_ptr<AssetCollectionMap>)> Callback) const

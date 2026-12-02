@@ -139,6 +139,29 @@ public:
     // Commands are cleared on drain; callers must poll once per frame to keep pace with the script's redraws.
     csp::common::String DrainPendingDebugDraws();
 
+    // Script module downloads.
+    //
+    // Script library assets live on the world-streaming CDN, which may require client credentials
+    // (bearer token / asset security cookie) that only the client can attach. Mirroring how materials
+    // work, the client owns the download: CSP lists the script assets and queues a request for each one,
+    // the client fetches the uri, and the source is handed back to CSP to load.
+    // Nothing is downloaded until the client services these requests.
+
+    // Drain pending script module download requests as a JSON array.
+    // Each entry has shape: { "id": number, "uri": string, "path": string }.
+    // Requests are cleared on drain; each id must be answered with SubmitScriptModuleSource or FailScriptModuleRequest.
+    csp::common::String DrainPendingScriptModuleRequests();
+
+    // Provide the downloaded source for a request returned from DrainPendingScriptModuleRequests.
+    // The source is passed as a buffer, as with ParseMaterial, because scripts are too large to marshal as
+    // a string argument from the web client (it copies those onto the wasm stack).
+    // Returns false if the request is unknown (e.g. the space changed while it was in flight).
+    bool SubmitScriptModuleSource(uint32_t RequestId, const csp::systems::BufferAssetDataSource& ModuleData);
+
+    // Report that the download for a request failed.
+    // Returns false if the request is unknown.
+    bool FailScriptModuleRequest(uint32_t RequestId);
+
     // Unmount any UI whose entity id is not in the supplied active-id set.
     // Safety net for screen/world UIs left mounted when a code component
     // deactivates without its JS teardown reaching csp.__uiUnmount.
@@ -207,6 +230,14 @@ private:
     void ClearAllEntityEventListeners();
 
     void LoadScriptModules();
+
+    // Completion callback for a single script module download.
+    using ModuleDownloadCallback = std::function<void(bool bSuccess, std::string ModuleSource)>;
+
+    // Queues a download request for one script asset, to be serviced by the client.
+    // OnComplete is invoked at most once, when the client submits the source or reports a failure.
+    void DownloadScriptModuleAsset(const csp::systems::Asset& ScriptAsset, const std::string& CanonicalPath, ModuleDownloadCallback OnComplete);
+    void ClearPendingModuleRequests();
     void RegisterAssetDetailBlobChangedListener();
     void UnregisterAssetDetailBlobChangedListener();
     void OnAssetDetailBlobChanged(const csp::common::AssetDetailBlobChangedNetworkEventData& AssetBlobEvent);
@@ -251,6 +282,22 @@ private:
     mutable std::mutex UIMutex;
     ModuleSourceMap LoadedModuleSources;
     ModuleSourceMap StaticModuleSources;
+
+    struct PendingModuleRequest
+    {
+        uint32_t Id;
+        std::string Uri;
+        std::string Path;
+    };
+    mutable std::mutex ModuleRequestMutex;
+    std::vector<PendingModuleRequest> QueuedModuleRequests;
+    struct InflightModuleRequest
+    {
+        std::string Path;
+        ModuleDownloadCallback OnComplete;
+    };
+    std::unordered_map<uint32_t, InflightModuleRequest> InflightModuleRequests;
+    std::atomic<uint32_t> NextModuleRequestId { 1 };
     std::unordered_set<std::string> TrackedScriptAssetCollectionIds;
 
     std::atomic<uint64_t> SessionGeneration;

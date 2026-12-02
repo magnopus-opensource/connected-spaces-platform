@@ -20,7 +20,6 @@
 #include "CSP/Common/fmt_Formatters.h"
 #include "CSP/Multiplayer/Components/AIChatbotComponent.h"
 #include "CSP/Multiplayer/Components/AnimatedModelSpaceComponent.h"
-#include "CSP/Multiplayer/Components/AttachmentSpaceComponent.h"
 #include "CSP/Multiplayer/Components/AudioSpaceComponent.h"
 #include "CSP/Multiplayer/Components/AvatarSpaceComponent.h"
 #include "CSP/Multiplayer/Components/ButtonSpaceComponent.h"
@@ -762,9 +761,6 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
         break;
     case ComponentType::AIChatbot:
         Component = TryMakeOrDefault<AIChatbotSpaceComponent>(Schema, LogSystem, this);
-        break;
-    case ComponentType::Attachment:
-        Component = TryMakeOrDefault<AttachmentSpaceComponent>(Schema, LogSystem, this);
         break;
     default:
     {
