@@ -23,9 +23,3 @@
 8. Select `Install` to add the latest version of the package to your project.
 
 ![image info](../../_static/getting_started/install_package.png)
-
-## VisionOS
-
-The Vision Pro runs on Apple silicion and does not allow for applications built on Intel architectures to run on it. As a result, CSP binaries available in published packages are all built explicitly for Apple silicon.
-
-This means that the Unity CSP application developer must also be using a version of Unity Editor for Apple silicon.

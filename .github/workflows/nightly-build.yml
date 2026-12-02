@@ -55,5 +55,5 @@ jobs:
       build_desktop: true
       build_wasm: true
       build_android: true
-      build_ios_visionos: true
+      build_ios: true
       build_linux_unreal: true

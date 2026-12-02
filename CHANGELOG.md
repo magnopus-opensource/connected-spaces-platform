@@ -21,6 +21,9 @@ All notable changes to this project will be documented in this file. For compile
 - [OF-1939] ci: Introduce feature branch builds by @MAG-AdamThorn
   Prior to our migration to GitHub Actions for our CICD, we had the concept of Feature Releases. This allowed developers to build their branch for a specific set of build targets for testing. This change adds support for that using our existing `Publish CSP` workflow.
 
+- [OF-1946] ci: Remove VisionOS builds from our CI by @MAG-AdamThorn
+  Our internal client teams recently dropped support for a VisionOS client. As our clients no-longer require a CSP VisionOS build target we have elected to remove it from our CI. This will remove 6 builds from the desktop builds matrix.
+
 ## [7.3.0]
 
 ### 🍰 🙌 New Features

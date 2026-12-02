@@ -8,7 +8,7 @@
 
 ⚡️ Current Supported Languages : C++, C#, WebAssembly
 
-🖥️ Current Supported Platforms : Windows, Android, iOS, VisionOS and MacOS
+🖥️ Current Supported Platforms : Windows, Android, iOS and MacOS
 
 📜 See the [Changelog](https://github.com/magnopus-opensource/connected-spaces-platform/blob/main/CHANGELOG.md) for details of notable changes for each release.
 

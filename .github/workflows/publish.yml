@@ -2,7 +2,7 @@
 #  - Builds csp for all desktop platforms
 #  - Builds csp for wasm
 #  - Builds csp for android
-#  - Builds csp for iOS and visionOS
+#  - Builds csp for iOS
 #  - Builds csp using legacy wasm wrapper
 #  - Runs csp live tests on Linux
 #  - Uploads artifacts to GitHub
@@ -71,9 +71,9 @@ on:
         required: true
         default: true
 
-      build_ios_visionos:
+      build_ios:
         type: boolean
-        description: Build iOS and visionOS packages
+        description: Build iOS packages
         required: true
         default: true
 
@@ -144,10 +144,10 @@ jobs:
     with:
       upload_install: ${{ inputs.upload_build_artifacts || inputs.create_release }}
 
-  ios-visionos:
+  ios:
     needs: validate-inputs
-    if: inputs.build_ios_visionos
-    uses: ./.github/workflows/ios-visionos-build.yml
+    if: inputs.build_ios
+    uses: ./.github/workflows/ios-build.yml
     with:
       upload_install: ${{ inputs.upload_build_artifacts || inputs.create_release }}
 
@@ -178,7 +178,7 @@ jobs:
     - wasm
     - live-desktop-tests
     - android
-    - ios-visionos
+    - ios
     - linux-unreal
 
     # If a platform is set to run, it should succeed
@@ -189,7 +189,7 @@ jobs:
       (!inputs.build_desktop || needs.desktop.result == 'success') &&
       (!inputs.build_wasm || needs.wasm.result == 'success') &&
       (!inputs.build_android || needs.android.result == 'success') &&
-      (!inputs.build_ios_visionos || needs.ios-visionos.result == 'success') &&
+      (!inputs.build_ios || needs.ios.result == 'success') &&
       (!inputs.build_linux_unreal || needs.linux-unreal.result == 'success') &&
       (
         inputs.skip_tests ||
