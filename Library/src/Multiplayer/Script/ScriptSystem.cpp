@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "CSP/Systems/Script/ScriptSystem.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 
 #include "CSP/Common/Systems/Log/LogSystem.h"
+#include "Multiplayer/Script/ScriptContext.h"
 #include "Multiplayer/Script/ScriptHelpers.h"
-#include "Systems/Script/ScriptContext.h"
-#include "Systems/Script/ScriptRuntime.h"
+#include "Multiplayer/Script/ScriptRuntime.h"
 #include "quickjspp.hpp"
 
 // Enable optional 'os' and 'std' modules for file access etc
@@ -92,7 +92,7 @@ template <> struct qjs::js_traits<csp::common::String>
     static JSValue wrap(JSContext* ctx, csp::common::String str) noexcept { return JS_NewStringLen(ctx, str.c_str(), str.Length()); }
 };
 
-namespace csp::systems
+namespace csp::multiplayer
 {
 
 std::shared_ptr<ScriptSystem> ScriptSystem::MakeInitialised(csp::common::LogSystem& LogSystem)
@@ -181,7 +181,7 @@ bool ScriptSystem::RunScriptWithErrorLog(int64_t ContextId, const csp::common::S
 
         if (ScriptErrorCallback)
         {
-            ScriptErrorCallback(ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
+            ScriptErrorCallback(csp::common::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
         }
         
         LogSystem.LogMsg(csp::common::LogLevel::Error, OutError.c_str());
@@ -223,7 +223,7 @@ bool ScriptSystem::RunScriptFile(int64_t ContextId, const csp::common::String& S
 
             if (ScriptErrorCallback)
             {
-                ScriptErrorCallback(ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
+                ScriptErrorCallback(csp::common::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
             }
             
             LogSystem.LogMsg(csp::common::LogLevel::Error, OutError.c_str());
@@ -241,7 +241,7 @@ bool ScriptSystem::RunScriptFile(int64_t ContextId, const csp::common::String& S
     return true;
 }
 
-void ScriptSystem::SetScriptErrorCallback(ScriptErrorCallbackHandler Callback)
+void ScriptSystem::SetScriptErrorCallback(csp::common::ScriptErrorCallbackHandler Callback)
 {
     if (ScriptErrorCallback)
     {
@@ -305,4 +305,4 @@ const char* ScriptSystem::GetImportedModule(int64_t ContextId, size_t Index) con
     return TheScriptRuntime->GetContext(ContextId)->GetImportedModule(Index);
 }
 
-} // namespace csp::systems
+} // namespace csp::multiplayer

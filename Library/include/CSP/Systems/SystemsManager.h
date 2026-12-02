@@ -35,7 +35,6 @@ namespace csp::systems
 class UserSystem;
 class SpaceSystem;
 class AssetSystem;
-class ScriptSystem;
 class PointOfInterestSystem;
 class PointOfInterestInternalSystem;
 class AnchorSystem;
@@ -57,6 +56,7 @@ class MultiplayerSystem;
 namespace csp::multiplayer
 {
 class OnlineRealtimeEngine;
+class ScriptSystem;
 class OfflineRealtimeEngine;
 } // namespace csp::multiplayer
 
@@ -106,7 +106,7 @@ public:
 
     /// @brief Retrieves script system.
     /// @return ScriptingSystem : pointer to the script system class
-    ScriptSystem* GetScriptSystem();
+    csp::multiplayer::ScriptSystem* GetScriptSystem();
 
     /// @brief Retrieves the Point Of Interest system.
     /// @return PointOfInterestSystem : pointer to the POI system class
@@ -201,7 +201,7 @@ private:
     UserSystem* UserSystem;
     SpaceSystem* SpaceSystem;
     AssetSystem* AssetSystem;
-    ScriptSystem* ScriptSystem;
+    csp::multiplayer::ScriptSystem* ScriptSystem;
     PointOfInterestInternalSystem* PointOfInterestSystem;
     AnchorSystem* AnchorSystem;
     csp::common::LogSystem* LogSystem;

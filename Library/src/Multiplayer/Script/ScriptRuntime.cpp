@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "Systems/Script/ScriptRuntime.h"
+#include "Multiplayer/Script/ScriptRuntime.h"
 
-#include "CSP/Systems/Script/ScriptSystem.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "Common/Systems/Log/LogFormat.h"
-#include "Systems/Script/ScriptContext.h"
+#include "Multiplayer/Script/ScriptContext.h"
 #include "quickjspp.hpp"
 
 #if defined(DEBUG) && defined(CSP_WINDOWS)
@@ -25,7 +25,7 @@
 #define CSP_SCRIPT_ALLOW_FILE_MODULES
 #endif
 
-namespace csp::systems
+namespace csp::multiplayer
 {
 
 #if defined(CSP_SCRIPT_ALLOW_FILE_MODULES)
@@ -218,4 +218,4 @@ csp::common::String ScriptRuntime::GetModuleSource(csp::common::String ModuleUrl
     return csp::common::String();
 }
 
-} // namespace csp::systems
+} // namespace csp::multiplayer

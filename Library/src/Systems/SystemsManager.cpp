@@ -20,6 +20,7 @@
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/OnlineRealtimeEngine.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Systems/Analytics/AnalyticsSystem.h"
 #include "CSP/Systems/Assets/AssetSystem.h"
 #include "CSP/Systems/ECommerce/ECommerceSystem.h"
@@ -29,7 +30,6 @@
 #include "CSP/Systems/HotspotSequence/HotspotSequenceSystem.h"
 #include "CSP/Systems/Maintenance/MaintenanceSystem.h"
 #include "CSP/Systems/Multiplayer/MultiplayerSystem.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/Sequence/SequenceSystem.h"
 #include "CSP/Systems/Settings/ApplicationSettingsSystem.h"
 #include "CSP/Systems/Settings/SettingsSystem.h"
@@ -67,7 +67,7 @@ SpaceSystem* SystemsManager::GetSpaceSystem() { return SpaceSystem; }
 
 AssetSystem* SystemsManager::GetAssetSystem() { return AssetSystem; }
 
-ScriptSystem* SystemsManager::GetScriptSystem() { return ScriptSystem; }
+csp::multiplayer::ScriptSystem* SystemsManager::GetScriptSystem() { return ScriptSystem; }
 
 PointOfInterestSystem* SystemsManager::GetPointOfInterestSystem() { return PointOfInterestSystem; }
 
@@ -192,7 +192,7 @@ void SystemsManager::CreateSystems(const csp::EndpointURIs& Endpoints, const csp
 
     WebClient->SetAuthContext(UserSystem->GetAuthContext());
 
-    ScriptSystem = new csp::systems::ScriptSystem(*LogSystem);
+    ScriptSystem = new csp::multiplayer::ScriptSystem(*LogSystem);
     ScriptSystem->Initialise();
 
     // At the moment, the inject is for mocking behaviour. In the future this will probably not even be instantiated here at all.
