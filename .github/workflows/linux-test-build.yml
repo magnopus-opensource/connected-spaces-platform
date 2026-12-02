@@ -1,0 +1,60 @@
+# This workflow builds the Linux RelWithDebInfo Static configuration of CSP with tests enabled,
+# and uploads the build folder (containing the csp-tests executable) as an artifact.
+#
+# It exists separately from desktop-build.yml so that test workflows (live-mcs-tests-run.yml and
+# local-mcs-tests-run.yml) can depend on this single job and start as soon as it completes,
+# rather than waiting for the entire desktop build matrix to finish.
+#
+# We chose to test against RelWithDebInfo for faster test execution while keeping most debugging information.
+# Only the static build is tested because the build system does not support running tests against shared csp libs.
+#
+# The path generated for this artifact is:
+#   build/linux-relwithdebinfo-static/build/RelWithDebInfo
+#
+# The name generated for this artifact is:
+#   linux-relwithdebinfo-static-build
+name: Build Linux Tests Target
+
+on:
+  workflow_call:
+
+jobs:
+  build-linux-tests:
+    name: Build linux RelWithDebInfo static (tests)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Ensure we fetch tags so our automatic versioning script picks up the version.
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Resolve LFS
+        shell: bash
+        run: |
+          set -euxo pipefail
+
+          git lfs ls-files
+          git lfs pull
+          git lfs checkout
+
+      - name: Build and install
+        uses: ./.github/actions/build-and-install
+        with:
+          host_profile: linux_gcc
+          build_type: RelWithDebInfo
+          configure_preset: relwithdebinfo-static-tests
+          build_preset: relwithdebinfo-static-tests
+          output_folder: build/linux-relwithdebinfo-static
+          build_folder: build/linux-relwithdebinfo-static/build/RelWithDebInfo
+          install_prefix: install/linux/relwithdebinfo-static
+          package_third_party_libs: false
+
+      - name: Upload test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-relwithdebinfo-static-build
+          path: build/linux-relwithdebinfo-static/build/RelWithDebInfo
+          if-no-files-found: error
