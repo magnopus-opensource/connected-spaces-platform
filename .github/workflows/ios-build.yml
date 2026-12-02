@@ -1,7 +1,6 @@
 # This workflow builds, installs, and optionally uploads CSP artifacts for every supported
-# combination of IOS and VisionOS build configuration, and linkage type:
+# combination of iOS build configuration and linkage type:
 #
-# [IOS, VisionOS]
 # [Debug, Release, RelWithDebInfo]
 # [Static, Shared]
 #
@@ -9,20 +8,20 @@
 # These are stored and named as follows:
 #
 # The path generated for this artifact is:
-#   install/{PLATFORM_NAME_LOWERCASE}/{CONFIG_LOWERCASE}-{LINKAGE}
+#   install/ios/{CONFIG_LOWERCASE}-{LINKAGE}
 #
 # Example:
-#   install/visionos/debug-static
+#   install/ios/debug-static
 #
 # The name generated for this artifact is:
-#   {PLATFORM_NAME_LOWERCASE}-{CONFIG_LOWERCASE}-{LINKAGE}-install
+#   ios-{CONFIG_LOWERCASE}-{LINKAGE}-install
 #
 # Example:
-#   visionos-debug-static-install
+#   ios-debug-static-install
 #
 # config.preset_prefix - Used to select a CMake preset based on the build type.
 # This value is also substituted for {CONFIG_LOWERCASE} to create the artifact path and name shown above.
-name: Build IOS/VisionOS
+name: Build iOS
 
 on:
   workflow_call:
@@ -34,7 +33,7 @@ on:
         default: false
 
 jobs:
-  ios-visionos-build:
+  ios-build:
     name: Build ${{ matrix.platform.name }} ${{ matrix.config.build_type }} ${{ matrix.linkage.name }}
     runs-on: macos-15
 
@@ -45,9 +44,6 @@ jobs:
         platform:
           - name: ios
             host_profile: ios_arm64
-
-          - name: visionos
-            host_profile: visionos_arm64
 
         # preset_prefix - Allows us to select a cmake preset based on the build type.
         # We also use this value for build/artifact names and paths.
@@ -83,15 +79,6 @@ jobs:
 
           xcodebuild -version
           sudo xcodebuild -runFirstLaunch
-
-      # Manually specify the OpenSSL configure target used by the Conan recipe,
-      # as the OpenSSL 1.1 recipe does not fully support visionOS.
-      - name: Set OpenSSL configuration for visionOS
-        if: matrix.platform.name == 'visionos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "CONAN_OPENSSL_CONFIGURATION=ios64-xcrun" >> "$GITHUB_ENV"
 
       - name: Build and install
         uses: ./.github/actions/build-and-install
