@@ -2,7 +2,7 @@
 #  - Builds csp for all desktop platforms
 #  - Builds csp for wasm
 #  - Builds csp for android
-#  - Builds csp for iOS and visionOS
+#  - Builds csp for iOS
 #  - Runs csp local tests on Linux
 
 name: PR Checks
@@ -29,8 +29,8 @@ jobs:
     with:
       upload_install: false
 
-  ios-visionos:
-    uses: ./.github/workflows/ios-visionos-build.yml
+  ios:
+    uses: ./.github/workflows/ios-build.yml
     with:
       upload_install: false
 
