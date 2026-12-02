@@ -20,6 +20,7 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/CSPSceneDescription.h"
 #include "CSP/Multiplayer/Components/AvatarSpaceComponent.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "Common/UUIDGenerator.h"
 #include "Events/EventListener.h"
@@ -67,6 +68,8 @@ void OfflineSpaceEntityEventHandler::OnEvent(const csp::events::Event& InEvent)
     }
 }
 
+csp::common::IJSScriptRunner* OfflineRealtimeEngine::GetScriptSystem() const { return ScriptRunner; }
+
 csp::common::RealtimeEngineType OfflineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Offline; }
 
 namespace
@@ -87,9 +90,36 @@ namespace
 
 }
 
+OfflineRealtimeEngine::OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem)
+    : OfflineRealtimeEngine(SceneDescription, LogSystem, csp::common::List<csp::common::String> {})
+{
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(
+    const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OfflineRealtimeEngine(LogSystem, JsonSchemas)
+{
+    PopulateFromSceneDescription(SceneDescription);
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem)
+    : OfflineRealtimeEngine(LogSystem, csp::common::Array<ComponentSchema> {})
+{
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OfflineRealtimeEngine(LogSystem, ComponentSchemasFromJson(JsonSchemas, LogSystem))
+{
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, const csp::common::Array<ComponentSchema>& AdditionalComponents)
+    : OfflineRealtimeEngine(LogSystem, ScriptSystem::MakeInitialised(LogSystem), nullptr, AdditionalComponents)
+{
+}
+
 OfflineRealtimeEngine::OfflineRealtimeEngine(
     const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner)
-    : OfflineRealtimeEngine(SceneDescription, LogSystem, RemoteScriptRunner, {})
+    : OfflineRealtimeEngine(SceneDescription, LogSystem, RemoteScriptRunner, csp::common::List<csp::common::String> {})
 {
 }
 
@@ -97,9 +127,14 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(const CSPSceneDescription& SceneDes
     csp::common::IJSScriptRunner& RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas)
     : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, JsonSchemas)
 {
+    PopulateFromSceneDescription(SceneDescription);
+}
+
+void OfflineRealtimeEngine::PopulateFromSceneDescription(const CSPSceneDescription& SceneDescription)
+{
     std::scoped_lock EntitiesLocker(EntitiesLock);
 
-    auto DeserializedEntities = SceneDescription.CreateEntities(*this, *ComponentRegistry, LogSystem, RemoteScriptRunner);
+    auto DeserializedEntities = SceneDescription.CreateEntities(*this, *ComponentRegistry, *LogSystem, *ScriptRunner);
 
     for (size_t i = 0; i < DeserializedEntities.Size(); ++i)
     {
@@ -128,8 +163,15 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(
 
 OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner,
     const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : LogSystem { &LogSystem }
-    , ScriptRunner { &RemoteScriptRunner }
+    : OfflineRealtimeEngine(LogSystem, nullptr, &RemoteScriptRunner, AdditionalComponents)
+{
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<ScriptSystem> InOwnedScriptSystem,
+    csp::common::IJSScriptRunner* InjectedScriptRunner, const csp::common::Array<ComponentSchema>& AdditionalComponents)
+    : OwnedScriptSystem { std::move(InOwnedScriptSystem) }
+    , LogSystem { &LogSystem }
+    , ScriptRunner { OwnedScriptSystem ? OwnedScriptSystem.get() : InjectedScriptRunner }
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
     ScriptBinding = std::unique_ptr<EntityScriptBinding>(
@@ -143,7 +185,14 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, 
 
 OfflineRealtimeEngine::~OfflineRealtimeEngine()
 {
-    EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
+    if (OwnedScriptSystem)
+    {
+        ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
+    }
+    else
+    {
+        EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
+    }
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler.get());
 }
