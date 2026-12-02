@@ -33,6 +33,8 @@
 
 #include <filesystem>
 #include <fstream>
+#include <sstream>
+#include <vector>
 
 using namespace csp;
 using namespace csp::multiplayer;
@@ -1100,4 +1102,80 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
     // The built-in Audio component, not the "Example" schema registered against the same TypeId.
     EXPECT_EQ(Component->GetComponentType(), csp::multiplayer::ComponentType::Audio);
     EXPECT_EQ(Component->GetProperty(42), nullptr);
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEnginesHaveSeparateScriptSystems)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    OfflineRealtimeEngine EngineA { LogSystem };
+    OfflineRealtimeEngine EngineB { LogSystem };
+
+    csp::common::IJSScriptRunner* RunnerA = EngineA.GetScriptSystem();
+    csp::common::IJSScriptRunner* RunnerB = EngineB.GetScriptSystem();
+
+    ASSERT_NE(RunnerA, nullptr);
+    ASSERT_NE(RunnerB, nullptr);
+    EXPECT_NE(RunnerA, RunnerB);
+
+    constexpr int64_t SharedContextId = 42;
+    EXPECT_TRUE(RunnerA->CreateContext(SharedContextId, nullptr));
+    EXPECT_TRUE(RunnerB->CreateContext(SharedContextId, nullptr));
+
+    RunnerA->DestroyContext(SharedContextId);
+    RunnerB->DestroyContext(SharedContextId);
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, InjectedScriptRunnerIsReturnedByGetScriptSystem)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+    auto Runner = ScriptSystem::MakeInitialised(LogSystem);
+
+    OfflineRealtimeEngine Engine { LogSystem, *Runner };
+
+    EXPECT_EQ(Engine.GetScriptSystem(), Runner.get());
+
+    csp::common::IRealtimeEngine& Interface = Engine;
+    EXPECT_EQ(Interface.GetScriptSystem(), Runner.get());
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerEngine)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    OfflineRealtimeEngine EngineA { LogSystem };
+    OfflineRealtimeEngine EngineB { LogSystem };
+
+    std::vector<csp::common::ScriptErrorData> ErrorsA;
+    std::vector<csp::common::ScriptErrorData> ErrorsB;
+    EngineA.GetScriptSystem()->SetScriptErrorCallback([&ErrorsA](const csp::common::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
+    EngineB.GetScriptSystem()->SetScriptErrorCallback([&ErrorsB](const csp::common::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
+
+    auto [Entity] = AWAIT(&EngineB, CreateEntity, "EngineBEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    ASSERT_NE(Entity, nullptr);
+
+    Entity->GetScript().SetScriptSource("ThisEntity.notARealFunction();");
+    EXPECT_FALSE(Entity->GetScript().Invoke());
+
+    EXPECT_TRUE(ErrorsA.empty());
+    ASSERT_EQ(ErrorsB.size(), 1u);
+    EXPECT_EQ(ErrorsB[0].ContextId, static_cast<int64_t>(Entity->GetId()));
+    EXPECT_EQ(ErrorsB[0].ScriptName, "EngineBEntity");
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEngineLoadsSceneDescription)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    std::ifstream Stream { std::filesystem::absolute("assets/checkpoint-basic.json") };
+    ASSERT_TRUE(Stream) << "Test checkpoint not found.";
+    std::stringstream SStream;
+    SStream << Stream.rdbuf();
+    const std::string Json = SStream.str();
+
+    CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
+    OfflineRealtimeEngine Engine { SceneDescription, LogSystem };
+
+    EXPECT_NE(Engine.GetScriptSystem(), nullptr);
+    EXPECT_EQ(Engine.GetNumEntities(), 1u);
 }

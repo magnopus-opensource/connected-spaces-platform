@@ -833,3 +833,29 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RealtimeEngineC
     csp::CSPFoundation::Shutdown();
     delete RealtimeEngine; // Should not crash
 }
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, GetScriptSystemReturnsOwnedOrInjectedRunner)
+{
+    auto& SystemsManager = csp::systems::SystemsManager::Get();
+    auto& LogSystem = *SystemsManager.GetLogSystem();
+
+    OnlineRealtimeEngine OwningEngine { *SystemsManager.GetMultiplayerConnection(), LogSystem, *SystemsManager.GetEventBus() };
+    ASSERT_NE(OwningEngine.GetScriptSystem(), nullptr);
+
+    auto Runner = csp::multiplayer::ScriptSystem::MakeInitialised(LogSystem);
+    OnlineRealtimeEngine InjectedEngine { *SystemsManager.GetMultiplayerConnection(), LogSystem, *SystemsManager.GetEventBus(), *Runner };
+    EXPECT_EQ(InjectedEngine.GetScriptSystem(), Runner.get());
+
+    EXPECT_NE(OwningEngine.GetScriptSystem(), InjectedEngine.GetScriptSystem());
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeEngineCanBeDestructedAfterSystemsShutdown)
+{
+    auto& SystemsManager = csp::systems::SystemsManager::Get();
+    auto* RealtimeEngine
+        = new OnlineRealtimeEngine { *SystemsManager.GetMultiplayerConnection(), *SystemsManager.GetLogSystem(), *SystemsManager.GetEventBus() };
+    RealtimeEngine->EnableLeaderElection();
+
+    csp::CSPFoundation::Shutdown();
+    delete RealtimeEngine;
+}
