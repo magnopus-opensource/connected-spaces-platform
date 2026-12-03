@@ -4,11 +4,13 @@ All notable changes to this project will be documented in this file. For compile
 
 ## [7.4.0]
 
-### 💫 💥 Code Refactors
+### 🍰 🙌 New Features
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
-  
+
+### 💫 💥 Code Refactors
+
 - [OF-1919] refac: Stop using the `LogSystem` through the `SystemsManager` singleton internally by @mag-lt
   A step towards CSP not relying on global state, so it can be used more broadly, e.g. with more than one instance at a time. Internally, logging now goes through a `LogSystem` passed in rather than one fetched from the `SystemsManager` singleton, and the logging and profiling macros have been removed. A handful of minor logs and the internal profiling markers were dropped along the way. The old macros also quietly skipped logging once CSP had shut down, so callbacks for requests still in flight at shutdown, which was already fragile, may now fail in slightly different ways.
 
