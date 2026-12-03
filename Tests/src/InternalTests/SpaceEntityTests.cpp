@@ -950,11 +950,11 @@ INSTANTIATE_TEST_SUITE_P(
 }
 CSP_PUBLIC_TEST(CSPEngine, LockPrerequisites, LockPrerequisitesTest)
 {
-    RAIIMockLogger MockLogger {};
-    csp::multiplayer::ScriptSystem& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
     csp::common::LogSystem* LogSystem = csp::systems::SystemsManager::Get().GetLogSystem();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*LogSystem);
+    RAIIMockLogger MockLogger {};
 
-    SpaceEntity Entity { nullptr, ScriptSystem, LogSystem };
+    SpaceEntity Entity { nullptr, *ScriptSystem, LogSystem };
 
     // Ensure the lock error message is called when we try and lock an entity that is already locked
     const csp::common::String LockErrorMsg = "Entity is already locked.";
@@ -967,10 +967,10 @@ CSP_PUBLIC_TEST(CSPEngine, LockPrerequisites, LockPrerequisitesTest)
 }
 CSP_PUBLIC_TEST(CSPEngine, UnlockPrerequisites, UnlockPrerequisitesTest)
 {
-    RAIIMockLogger MockLogger {};
-    csp::multiplayer::ScriptSystem& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
     csp::common::LogSystem* LogSystem = csp::systems::SystemsManager::Get().GetLogSystem();
-    SpaceEntity Entity { nullptr, ScriptSystem, LogSystem };
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*LogSystem);
+    RAIIMockLogger MockLogger {};
+    SpaceEntity Entity { nullptr, *ScriptSystem, LogSystem };
 
     // Ensure the unlock error message is called when we try and unlock an entity that is already unlocked
     const csp::common::String UnlockErrorMsg = "Entity is not currently locked.";
