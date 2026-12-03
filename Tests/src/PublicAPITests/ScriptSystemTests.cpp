@@ -116,11 +116,10 @@ class ModifyExistingScript : public PublicTestBaseWithParam<csp::common::Realtim
 TEST_P(ScriptBinding, ScriptBindingTest)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto& ScriptSystem = *SystemsManager.GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*SystemsManager.GetLogSystem());
+    auto& ScriptSystem = *Instance;
 
     std::string TestMessage;
-
-    ScriptSystem.Initialise();
 
     auto Fn = [&TestMessage](const char* Str)
     {
@@ -158,7 +157,6 @@ TEST_P(ScriptBinding, ScriptBindingTest)
     EXPECT_TRUE(TestMessage == "Hello Callback");
 
     ScriptSystem.DestroyContext(ContextId);
-    ScriptSystem.Shutdown();
 }
 
 TEST_P(CreateScript, CreateScriptTest)

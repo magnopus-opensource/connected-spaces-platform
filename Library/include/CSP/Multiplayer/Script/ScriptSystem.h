@@ -33,11 +33,6 @@ namespace csp::common
 class LogSystem;
 }
 
-namespace csp::systems
-{
-class SystemsManager;
-}
-
 namespace csp::multiplayer
 {
 
@@ -46,7 +41,6 @@ class CSP_API ScriptSystem : public csp::common::IJSScriptRunner
 {
     CSP_START_IGNORE
     /** @cond DO_NOT_DOCUMENT */
-    friend class csp::systems::SystemsManager;
     friend class ScriptContext;
     /** @endcond */
     CSP_END_IGNORE

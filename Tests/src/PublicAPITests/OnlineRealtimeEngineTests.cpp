@@ -710,7 +710,6 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ConstructWithCo
         *SystemsManager.GetMultiplayerConnection(),
         *SystemsManager.GetLogSystem(),
         *SystemsManager.GetEventBus(),
-        *SystemsManager.GetScriptSystem(),
         Components,
     };
 
@@ -810,7 +809,6 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ConstructFromJs
         *SystemsManager.GetMultiplayerConnection(),
         *SystemsManager.GetLogSystem(),
         *SystemsManager.GetEventBus(),
-        *SystemsManager.GetScriptSystem(),
         JsonSchemas,
     };
 

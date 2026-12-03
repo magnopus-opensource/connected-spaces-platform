@@ -27,11 +27,6 @@ class LogSystem;
 class IRealtimeEngine;
 }
 
-namespace csp::systems
-{
-class ScriptSystem;
-}
-
 /// @brief Namespace that encompasses everything in the multiplayer system
 namespace csp::multiplayer
 {
