@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file. For compile
 
 ## [7.4.0]
 
+### 🔥 ❗Breaking Changes
+
+- [OF-1913] refac!: Move ScriptSystem into the multiplayer module and make it owned by the RealtimeEngine by @MAG-mv
+  The script system is only used by the realtime engines, so each `OnlineRealtimeEngine` and `OfflineRealtimeEngine`
+  now creates and owns its own script system. It is no longer owned by the `SystemsManager`.
+
+  The following breaking changes have been made:
+  - `SystemsManager::GetScriptSystem()` has been removed. Use `IRealtimeEngine::GetScriptSystem()` instead, which returns
+    the `csp::common::IJSScriptRunner*` interace.
+  - The realtime engines have new constructors that don't take an `IJSScriptRunner`. The existing constructors
+    are no longer exposed to the bindings.
+  - `SpaceEntity(IRealtimeEngine*, IJSScriptRunner&, LogSystem*)` is no longer exposed to the bindings.
+  - `csp::systems::ScriptSystem` is now `csp::multiplayer::ScriptSystem` (`CSP/Multiplayer/Script/ScriptSystem.h`).
+  - `ScriptErrorData` and `ScriptErrorCallbackHandler` have moved from `csp::systems` to `csp::common`.
+  - `RunScriptFile()` and `SetScriptErrorCallback()` now exist on `IJSScriptRunner`.
+  - Script error callbacks, module sources and script contexts now exist on the engines.
+
 ### 💫 💥 Code Refactors
 
 - [OF-1919] refac: Stop using the `LogSystem` through the `SystemsManager` singleton internally by @mag-lt
