@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. For compile
 
 ## [7.4.0]
 
+### 🍰 🙌 New Features
+
+- [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
+  Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
+
 ### 💫 💥 Code Refactors
 
 - [OF-1919] refac: Stop using the `LogSystem` through the `SystemsManager` singleton internally by @mag-lt
