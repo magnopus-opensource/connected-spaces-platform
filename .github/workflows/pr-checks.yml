@@ -3,6 +3,7 @@
 #  - Builds csp for wasm
 #  - Builds csp for android
 #  - Builds csp for iOS
+#  - Builds the csp Linux test build separately so tests don't wait on the full desktop matrix
 #  - Runs csp local tests on Linux
 
 name: PR Checks
@@ -16,9 +17,11 @@ jobs:
   desktop:
     uses: ./.github/workflows/desktop-build.yml
     with:
-      upload_test_build: true
       upload_install: false
-    
+
+  linux-test-build:
+    uses: ./.github/workflows/linux-test-build.yml
+
   wasm:
     uses: ./.github/workflows/wasm-build.yml
     with:
@@ -42,4 +45,4 @@ jobs:
   local-mcs-tests:
     uses: ./.github/workflows/local-mcs-tests-run.yml
     secrets: inherit
-    needs: desktop
+    needs: linux-test-build

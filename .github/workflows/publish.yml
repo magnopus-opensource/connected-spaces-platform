@@ -4,6 +4,7 @@
 #  - Builds csp for android
 #  - Builds csp for iOS
 #  - Builds csp using legacy wasm wrapper
+#  - Builds the csp Linux test build separately so tests don't wait on the full desktop matrix
 #  - Runs csp live tests on Linux
 #  - Uploads artifacts to GitHub
 #  - Creates a GitHub release
@@ -127,7 +128,6 @@ jobs:
     if: inputs.build_desktop
     uses: ./.github/workflows/desktop-build.yml
     with:
-      upload_test_build: ${{ !inputs.skip_tests }}
       upload_install: ${{ inputs.upload_build_artifacts || inputs.create_release }}
 
   wasm:
@@ -158,11 +158,18 @@ jobs:
     with:
       upload_install: ${{ inputs.upload_build_artifacts || inputs.create_release }}
 
+  # Builds only the Linux RelWithDebInfo static test build so that tests can start
+  # without waiting for the full desktop build matrix to complete.
+  linux-test-build:
+    needs: validate-inputs
+    if: ${{ !inputs.skip_tests }}
+    uses: ./.github/workflows/linux-test-build.yml
+
   live-desktop-tests:
-    if: inputs.build_desktop && !inputs.skip_tests
+    if: ${{ !inputs.skip_tests }}
     uses: ./.github/workflows/live-mcs-tests-run.yml
     secrets: inherit
-    needs: desktop
+    needs: linux-test-build
     with:
        gtest_filter: ${{ inputs.gtest_filter }}
   
