@@ -108,6 +108,11 @@ const auto Schema = ComponentSchema {
             "depthOfFieldEnabled",
             PlainValue<bool> { false },
         },
+        {
+            static_cast<ComponentProperty::KeyType>(CinematicCameraPropertyKeys::IsVisible),
+            "isVisible",
+            PlainValue<bool> { true },
+        },
     },
 };
 
@@ -256,6 +261,16 @@ bool CinematicCameraSpaceComponent::GetDepthOfFieldEnabled() const
 void CinematicCameraSpaceComponent::SetDepthOfFieldEnabled(bool Value)
 {
     SetPropertyDirect(static_cast<uint32_t>(CinematicCameraPropertyKeys::DepthOfFieldEnabled), Value);
+}
+
+bool CinematicCameraSpaceComponent::GetIsVisible() const 
+{
+    return GetBooleanProperty(static_cast<uint32_t>(CinematicCameraPropertyKeys::IsVisible));
+}
+
+void CinematicCameraSpaceComponent::SetIsVisible(bool InValue)
+{
+    SetPropertyDirect(static_cast<uint32_t>(CinematicCameraPropertyKeys::IsVisible), InValue);
 }
 
 // Is Viewer Camera
