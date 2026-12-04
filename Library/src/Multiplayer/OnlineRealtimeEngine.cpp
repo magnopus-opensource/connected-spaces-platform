@@ -199,35 +199,28 @@ OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerC
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
     csp::multiplayer::NetworkEventBus& NetworkEventBus, const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : OnlineRealtimeEngine(
-        InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptSystem::MakeInitialised(LogSystem), nullptr, AdditionalComponents)
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptSystem::MakeInitialised(LogSystem), AdditionalComponents)
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptRunner, csp::common::Array<ComponentSchema> {})
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<csp::common::IJSScriptRunner> ScriptRunner)
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, std::move(ScriptRunner), csp::common::Array<ComponentSchema> {})
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner,
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<csp::common::IJSScriptRunner> ScriptRunner,
     const csp::common::List<csp::common::String>& JsonSchemas)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptRunner, ComponentSchemasFromJson(JsonSchemas, LogSystem))
+    : OnlineRealtimeEngine(
+        InMultiplayerConnection, LogSystem, NetworkEventBus, std::move(ScriptRunner), ComponentSchemasFromJson(JsonSchemas, LogSystem))
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner,
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
     const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, nullptr, &ScriptRunner, AdditionalComponents)
-{
-}
-
-OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<ScriptSystem> InOwnedScriptSystem,
-    csp::common::IJSScriptRunner* InjectedScriptRunner, const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : OwnedScriptSystem(std::move(InOwnedScriptSystem))
+    : ScriptRunner(std::move(RemoteScriptRunner))
     , EntitiesLock(new std::recursive_mutex)
     , MultiplayerConnectionInst(&InMultiplayerConnection)
     , LogSystem(&LogSystem)
@@ -240,7 +233,6 @@ OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerC
     , EnableEntityTick(false)
     , LastTickTime(std::chrono::system_clock::now())
     , EntityPatchRate(90)
-    , ScriptRunner(OwnedScriptSystem ? OwnedScriptSystem.get() : InjectedScriptRunner)
     , NetworkEventBus(&NetworkEventBus)
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
@@ -255,14 +247,7 @@ OnlineRealtimeEngine::~OnlineRealtimeEngine()
     DisableLeaderElection();
     LocalDestroyAllEntities();
 
-    if (OwnedScriptSystem)
-    {
-        ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
-    }
-    else
-    {
-        EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
-    }
+    ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler);
 
@@ -281,7 +266,7 @@ std::deque<csp::multiplayer::SpaceEntity*>* OnlineRealtimeEngine::GetPendingAdds
 
 MultiplayerConnection* OnlineRealtimeEngine::GetMultiplayerConnectionInstance() const { return MultiplayerConnectionInst; }
 
-csp::common::IJSScriptRunner* OnlineRealtimeEngine::GetScriptSystem() const { return ScriptRunner; }
+csp::common::IJSScriptRunner* OnlineRealtimeEngine::GetScriptSystem() const { return ScriptRunner.get(); }
 
 csp::common::RealtimeEngineType OnlineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Online; }
 

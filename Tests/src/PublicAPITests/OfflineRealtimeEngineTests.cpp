@@ -1130,7 +1130,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, InjectedScriptRunnerIsRet
     auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
     auto Runner = ScriptSystem::MakeInitialised(LogSystem);
 
-    OfflineRealtimeEngine Engine { LogSystem, *Runner };
+    OfflineRealtimeEngine Engine { LogSystem, Runner };
 
     EXPECT_EQ(Engine.GetScriptSystem(), Runner.get());
 

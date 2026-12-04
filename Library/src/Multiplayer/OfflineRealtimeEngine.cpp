@@ -68,7 +68,7 @@ void OfflineSpaceEntityEventHandler::OnEvent(const csp::events::Event& InEvent)
     }
 }
 
-csp::common::IJSScriptRunner* OfflineRealtimeEngine::GetScriptSystem() const { return ScriptRunner; }
+csp::common::IJSScriptRunner* OfflineRealtimeEngine::GetScriptSystem() const { return ScriptRunner.get(); }
 
 csp::common::RealtimeEngineType OfflineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Offline; }
 
@@ -113,19 +113,19 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, 
 }
 
 OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : OfflineRealtimeEngine(LogSystem, ScriptSystem::MakeInitialised(LogSystem), nullptr, AdditionalComponents)
+    : OfflineRealtimeEngine(LogSystem, ScriptSystem::MakeInitialised(LogSystem), AdditionalComponents)
 {
 }
 
 OfflineRealtimeEngine::OfflineRealtimeEngine(
-    const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner)
-    : OfflineRealtimeEngine(SceneDescription, LogSystem, RemoteScriptRunner, csp::common::List<csp::common::String> {})
+    const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner)
+    : OfflineRealtimeEngine(SceneDescription, LogSystem, std::move(RemoteScriptRunner), csp::common::List<csp::common::String> {})
 {
 }
 
 OfflineRealtimeEngine::OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem,
-    csp::common::IJSScriptRunner& RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas)
-    : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, JsonSchemas)
+    std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OfflineRealtimeEngine(LogSystem, std::move(RemoteScriptRunner), JsonSchemas)
 {
     PopulateFromSceneDescription(SceneDescription);
 }
@@ -150,28 +150,21 @@ void OfflineRealtimeEngine::PopulateFromSceneDescription(const CSPSceneDescripti
     }
 }
 
-OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner)
-    : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, csp::common::Array<ComponentSchema> {})
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner)
+    : OfflineRealtimeEngine(LogSystem, std::move(RemoteScriptRunner), csp::common::Array<ComponentSchema> {})
 {
 }
 
-OfflineRealtimeEngine::OfflineRealtimeEngine(
-    csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas)
-    : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, ComponentSchemasFromJson(JsonSchemas, LogSystem))
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
+    const csp::common::List<csp::common::String>& JsonSchemas)
+    : OfflineRealtimeEngine(LogSystem, std::move(RemoteScriptRunner), ComponentSchemasFromJson(JsonSchemas, LogSystem))
 {
 }
 
-OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner,
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
     const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : OfflineRealtimeEngine(LogSystem, nullptr, &RemoteScriptRunner, AdditionalComponents)
-{
-}
-
-OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<ScriptSystem> InOwnedScriptSystem,
-    csp::common::IJSScriptRunner* InjectedScriptRunner, const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : OwnedScriptSystem { std::move(InOwnedScriptSystem) }
-    , LogSystem { &LogSystem }
-    , ScriptRunner { OwnedScriptSystem ? OwnedScriptSystem.get() : InjectedScriptRunner }
+    : LogSystem { &LogSystem }
+    , ScriptRunner { std::move(RemoteScriptRunner) }
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
     ScriptBinding = std::unique_ptr<EntityScriptBinding>(
@@ -185,14 +178,7 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, 
 
 OfflineRealtimeEngine::~OfflineRealtimeEngine()
 {
-    if (OwnedScriptSystem)
-    {
-        ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
-    }
-    else
-    {
-        EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
-    }
+    ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler.get());
 }

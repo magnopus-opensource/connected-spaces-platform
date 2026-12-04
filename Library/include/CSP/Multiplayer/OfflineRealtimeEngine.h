@@ -46,7 +46,6 @@ namespace csp::multiplayer
 {
 class CSPSceneDescription;
 class EntityScriptBinding;
-class ScriptSystem;
 class SpaceEntityStatePatcher;
 
 /// @brief Class for creating and managing objects in an offline context.
@@ -67,22 +66,22 @@ public:
     /// @param SceneDescription CSPSceneDescription : The scene description containing entities within the scene.
     /// These entities will be populated in the RealtimeEngine.
     /// @param LogSystem csp::common::LogSystem : Logger such that this system can print status and debug output
-    /// @param RemoteScriptRunner csp::common::IJSScriptRunner& : Object capable of running a script.
-    CSP_NO_EXPORT OfflineRealtimeEngine(
-        const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner);
+    /// @param RemoteScriptRunner std::shared_ptr<csp::common::IJSScriptRunner> : Object capable of running a script.
+    CSP_NO_EXPORT OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem,
+        std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner);
 
     /// @brief OfflineRealtimeEngine constructor
     /// Creates an empty realtime engine.
     /// @param LogSystem csp::common::LogSystem : Logger such that this system can print status and debug output
-    /// @param RemoteScriptRunner csp::common::IJSScriptRunner& : Object capable of running a script.
-    CSP_NO_EXPORT OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner);
+    /// @param RemoteScriptRunner std::shared_ptr<csp::common::IJSScriptRunner> : Object capable of running a script.
+    CSP_NO_EXPORT OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner);
 
     /// @brief OfflineRealtimeEngine constructor.
     /// Creates an empty realtime engine with additional component schemas.
     /// @param LogSystem Logger for status and debug output.
     /// @param RemoteScriptRunner Object capable of running a script.
     /// @param AdditionalComponents Component schemas to register alongside the built-in schemas in the engine-wide registry.
-    CSP_NO_EXPORT OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner,
+    CSP_NO_EXPORT OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
         const csp::common::Array<schema::ComponentSchema>& AdditionalComponents);
 
     /// @brief OfflineRealtimeEngine constructor.
@@ -93,7 +92,7 @@ public:
     /// The list is a wrapper generator workaround for passing large strings. In practice a single element is
     /// expected, containing a JSON array of schema objects. Multiple elements are supported for combining schemas
     /// from independent sources. Entries that fail to parse are skipped with a warning.
-    CSP_NO_EXPORT OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner,
+    CSP_NO_EXPORT OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
         const csp::common::List<csp::common::String>& JsonSchemas);
 
     /// @brief OfflineRealtimeEngine constructor.
@@ -106,7 +105,7 @@ public:
     /// expected, containing a JSON array of schema objects. Multiple elements are supported for combining schemas
     /// from independent sources. Entries that fail to parse are skipped with a warning.
     CSP_NO_EXPORT OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem,
-        csp::common::IJSScriptRunner& RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas);
+        std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas);
 
     OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem);
 
@@ -290,9 +289,6 @@ public:
     static uint64_t LocalClientId();
 
 private:
-    OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, std::shared_ptr<ScriptSystem> InOwnedScriptSystem,
-        csp::common::IJSScriptRunner* InjectedScriptRunner, const csp::common::Array<schema::ComponentSchema>& AdditionalComponents);
-
     void PopulateFromSceneDescription(const CSPSceneDescription& SceneDescription);
 
     /// @brief Add a new entity to the system.
@@ -301,13 +297,11 @@ private:
     /// @param EntityToAdd SpaceEntity : Pointer to the entity to be added.
     void AddEntity(SpaceEntity* EntityToAdd);
 
-    std::shared_ptr<ScriptSystem> OwnedScriptSystem;
-
     // Should not be null
     csp::common::LogSystem* LogSystem;
 
     // May not be null
-    csp::common::IJSScriptRunner* ScriptRunner;
+    std::shared_ptr<csp::common::IJSScriptRunner> ScriptRunner;
 
     csp::common::List<SpaceEntity*> Entities;
     csp::common::List<SpaceEntity*> Avatars;
