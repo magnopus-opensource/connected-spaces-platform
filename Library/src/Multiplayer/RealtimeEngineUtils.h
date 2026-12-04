@@ -28,7 +28,6 @@
 namespace csp::common
 {
 class IRealtimeEngine;
-class IJSScriptRunner;
 class LogSystem;
 }
 
@@ -45,6 +44,7 @@ class ComponentSchemaRegistry;
 
 namespace csp::multiplayer
 {
+class ScriptSystem;
 class SpaceEntity;
 class SpaceTransform;
 class AvatarSpaceComponent;
@@ -76,10 +76,10 @@ csp::multiplayer::SpaceEntity* FindSpaceObject(csp::common::IRealtimeEngine& Rea
 
 // Creates a space entity with an avatar component.
 std::unique_ptr<csp::multiplayer::SpaceEntity> BuildNewAvatar(const csp::common::String& UserId, csp::common::IRealtimeEngine& RealtimeEngine,
-    const csp::multiplayer::schema::ComponentSchemaRegistry& Registry, csp::common::IJSScriptRunner& ScriptRunner, csp::common::LogSystem& LogSystem,
-    uint64_t NetworkId, const csp::common::String& Name, const csp::multiplayer::SpaceTransform& Transform, bool IsVisible, uint64_t OwnerId,
-    bool IsTransferable, bool IsPersistent, const csp::common::String& AvatarId, csp::multiplayer::AvatarState AvatarState,
-    csp::multiplayer::AvatarPlayMode AvatarPlayMode, csp::multiplayer::LocomotionModel LocomotionModel);
+    const csp::multiplayer::schema::ComponentSchemaRegistry& Registry, csp::multiplayer::ScriptSystem& ScriptRunner,
+    csp::common::LogSystem& LogSystem, uint64_t NetworkId, const csp::common::String& Name, const csp::multiplayer::SpaceTransform& Transform,
+    bool IsVisible, uint64_t OwnerId, bool IsTransferable, bool IsPersistent, const csp::common::String& AvatarId,
+    csp::multiplayer::AvatarState AvatarState, csp::multiplayer::AvatarPlayMode AvatarPlayMode, csp::multiplayer::LocomotionModel LocomotionModel);
 
 // Checks if an entity exists within the root hierarchy array
 bool EntityIsInRootHierarchy(csp::common::IRealtimeEngine& RealtimeEngine, SpaceEntity* Entity);

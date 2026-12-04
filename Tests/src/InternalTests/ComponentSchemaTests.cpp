@@ -19,7 +19,6 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/Components/AudioSpaceComponent.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
-#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "Multiplayer/ComponentSchema.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
@@ -43,8 +42,7 @@ class TestFixture final
 {
 public:
     TestFixture(const csp::common::Array<Schema>& Schemas)
-        : ScriptSystem(csp::multiplayer::ScriptSystem::MakeInitialised(LogSystem))
-        , Engine(LogSystem, *ScriptSystem, Schemas)
+        : Engine(LogSystem, Schemas)
     {
     }
 
@@ -55,7 +53,6 @@ public:
 
 private:
     csp::common::LogSystem LogSystem;
-    std::shared_ptr<csp::multiplayer::ScriptSystem> ScriptSystem;
     csp::multiplayer::OfflineRealtimeEngine Engine;
 };
 

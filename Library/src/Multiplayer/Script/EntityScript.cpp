@@ -20,6 +20,7 @@
 #include "CSP/Common/fmt_Formatters.h"
 #include "CSP/Multiplayer/Components/ScriptSpaceComponent.h"
 #include "CSP/Multiplayer/Script/EntityScriptMessages.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 
 #include <fmt/format.h>
@@ -30,7 +31,7 @@ namespace csp::multiplayer
 constexpr const char* SCRIPT_ERROR_NO_COMPONENT = "No script component";
 constexpr const char* SCRIPT_ERROR_EMPTY_SCRIPT = "Script is empty";
 
-EntityScript::EntityScript(SpaceEntity* InEntity, csp::common::IRealtimeEngine* InRealtimeEngine, csp::common::IJSScriptRunner* ScriptRunner,
+EntityScript::EntityScript(SpaceEntity* InEntity, csp::common::IRealtimeEngine* InRealtimeEngine, csp::multiplayer::ScriptSystem* ScriptRunner,
     csp::common::LogSystem* LogSystem)
     : Entity(InEntity)
     , EntityScriptComponent(nullptr)

@@ -55,6 +55,7 @@ class ComponentSchemaRegistry;
 namespace csp::multiplayer
 {
 class EntityScriptInterface;
+class ScriptSystem;
 class SpaceEntityStatePatcher;
 class EntityProperty;
 
@@ -121,12 +122,12 @@ public:
 
     /// @brief Creates a SpaceEntity instance using the space entity system provided.
     CSP_NO_EXPORT SpaceEntity(
-        csp::common::IRealtimeEngine* InEntitySystem, csp::common::IJSScriptRunner& ScriptRunner, csp::common::LogSystem* LogSystem);
+        csp::common::IRealtimeEngine* InEntitySystem, csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem);
 
     /// Internal constructor to explicitly create a SpaceEntity in a specified state.
     /// Initially implemented for use in OnlineRealtimeEngine::CreateAvatar
     CSP_NO_EXPORT SpaceEntity(csp::common::IRealtimeEngine* EntitySystem, const schema::ComponentSchemaRegistry& Registry,
-        csp::common::IJSScriptRunner& ScriptRunner, csp::common::LogSystem* LogSystem, SpaceEntityType Type, uint64_t Id,
+        csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem, SpaceEntityType Type, uint64_t Id,
         const csp::common::String& Name, const SpaceTransform& Transform, uint64_t OwnerId, csp::common::Optional<uint64_t> ParentId,
         bool IsTransferable, bool IsPersistent);
 

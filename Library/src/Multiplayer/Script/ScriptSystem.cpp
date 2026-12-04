@@ -95,9 +95,9 @@ template <> struct qjs::js_traits<csp::common::String>
 namespace csp::multiplayer
 {
 
-std::shared_ptr<ScriptSystem> ScriptSystem::MakeInitialised(csp::common::LogSystem& LogSystem)
+std::unique_ptr<ScriptSystem> ScriptSystem::MakeInitialised(csp::common::LogSystem& LogSystem)
 {
-    auto Instance = std::shared_ptr<ScriptSystem>(new ScriptSystem(LogSystem), [](ScriptSystem* Ptr) { delete Ptr; });
+    auto Instance = std::unique_ptr<ScriptSystem>(new ScriptSystem(LogSystem));
 
     Instance->Initialise();
 
@@ -105,8 +105,7 @@ std::shared_ptr<ScriptSystem> ScriptSystem::MakeInitialised(csp::common::LogSyst
 }
 
 ScriptSystem::ScriptSystem(csp::common::LogSystem& LogSystem)
-    : csp::common::IJSScriptRunner()
-    , TheScriptRuntime(nullptr)
+    : TheScriptRuntime(nullptr)
     , LogSystem(LogSystem)
 {
 }
@@ -181,7 +180,7 @@ bool ScriptSystem::RunScriptWithErrorLog(int64_t ContextId, const csp::common::S
 
         if (ScriptErrorCallback)
         {
-            ScriptErrorCallback(csp::common::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
+            ScriptErrorCallback(csp::multiplayer::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
         }
         
         LogSystem.LogMsg(csp::common::LogLevel::Error, OutError.c_str());
@@ -223,7 +222,7 @@ bool ScriptSystem::RunScriptFile(int64_t ContextId, const csp::common::String& S
 
             if (ScriptErrorCallback)
             {
-                ScriptErrorCallback(csp::common::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
+                ScriptErrorCallback(csp::multiplayer::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
             }
             
             LogSystem.LogMsg(csp::common::LogLevel::Error, OutError.c_str());
@@ -241,7 +240,7 @@ bool ScriptSystem::RunScriptFile(int64_t ContextId, const csp::common::String& S
     return true;
 }
 
-void ScriptSystem::SetScriptErrorCallback(csp::common::ScriptErrorCallbackHandler Callback)
+void ScriptSystem::SetScriptErrorCallback(csp::multiplayer::ScriptErrorCallbackHandler Callback)
 {
     if (ScriptErrorCallback)
     {

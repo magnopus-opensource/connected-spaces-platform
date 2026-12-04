@@ -6,7 +6,7 @@ The entity-component-based nature of the CSP multiplayer architecture comprises 
 The Connected Spaces Platform's :class:`csp::multiplayer::ScriptSpaceComponent` and :class:`csp::multiplayer::ScriptSystem` are what enables content creators to author complex and engaging interactions with this content via CSP client applications.
 ```
 
-Each realtime engine (`OnlineRealtimeEngine` or `OfflineRealtimeEngine`) creates and owns its own script system. Clients reach it through `IRealtimeEngine::GetScriptSystem()`, which returns a `csp::common::IJSScriptRunner*`. Use it to run scripts (`RunScript`, `RunScriptFile`) and to register a callback for script errors (`SetScriptErrorCallback`). The pointer is only valid for the lifetime of the engine, and error callbacks, module sources and script contexts are per engine.
+Each realtime engine (`OnlineRealtimeEngine` or `OfflineRealtimeEngine`) creates and owns its own script system. Clients reach it through `IRealtimeEngine::GetScriptSystem()`, which returns the engine's `csp::multiplayer::ScriptSystem*`. Use it to run scripts (`RunScript`, `RunScriptFile`) and to register a callback for script errors (`SetScriptErrorCallback`). The pointer is only valid for the lifetime of the engine, and error callbacks, module sources and script contexts are per engine.
 
 The Script Component is the glue that holds these components together. Using the Script Component, creators can define the causal relationships between different components and triggering events.
 
