@@ -184,7 +184,7 @@ void OnUserCreated(SpaceEntity* InUser, OnlineRealtimeEngine* RealtimeEngine)
                 {
                     uint16_t ComponentID = InComponentUpdateInfoArray[i].ComponentId;
 
-                    if (ComponentID < csp::multiplayer::COMPONENT_KEYS_START_VIEWS)
+                    if (ComponentID < csp::multiplayer::COMPONENT_BASE_KEYS_START)
                     {
                         std::cerr << "Component Updated: ID: " << ComponentID << std::endl;
 
