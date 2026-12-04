@@ -13,6 +13,16 @@ on:
 
 jobs:
   run-live-mcs-tests:
+    # The test suite is split across parallel runners using Google Test's built-in sharding.
+    # gtest enumerates all tests (after applying --gtest_filter) and distributes them round-robin
+    # between shards at runtime, so no changes are needed here when tests are added or removed.
+    # To change the number of shards, add or remove entries from the `shard` list below; the
+    # shard index/total are derived from strategy.job-index/job-total.
+    name: Live MCS Tests (Shard ${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v5
@@ -24,6 +34,8 @@ jobs:
         env:
           MCS_X_WAF_BYPASS: ${{ secrets.MCS_BYPASS }}
           INPUTS_GTEST_FILTER: ${{ inputs.gtest_filter }}
+          GTEST_TOTAL_SHARDS: ${{ strategy.job-total }}
+          GTEST_SHARD_INDEX: ${{ strategy.job-index }}
         shell: bash
         run: |
           set -euxo pipefail

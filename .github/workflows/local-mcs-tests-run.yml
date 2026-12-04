@@ -18,6 +18,16 @@ on:
 
 jobs:
   run-local-mcs-tests:
+    # The test suite is split across parallel runners using Google Test's built-in sharding.
+    # gtest enumerates all tests (after applying --gtest_filter) and distributes them round-robin
+    # between shards at runtime, so no changes are needed here when tests are added or removed.
+    # To change the number of shards, add or remove entries from the `shard` list below; the
+    # shard index/total are derived from strategy.job-index/job-total.
+    name: Local MCS Tests (Shard ${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     ## Why Local MCS cannot run on GitHub Windows runners
 
@@ -92,3 +102,5 @@ jobs:
           ./csp-tests --gtest_filter="${INPUTS_GTEST_FILTER}"
         env:
           INPUTS_GTEST_FILTER: ${{ inputs.gtest_filter }}
+          GTEST_TOTAL_SHARDS: ${{ strategy.job-total }}
+          GTEST_SHARD_INDEX: ${{ strategy.job-index }}
