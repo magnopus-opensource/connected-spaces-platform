@@ -1,0 +1,14 @@
+[
+    {
+        "typeId": 1000,
+        "name": "Example",
+        "properties": [
+            {
+                "key": 0,
+                "name": "stringProperty",
+                "type": "string",
+                "defaultValue": "Default"
+            }
+        ]
+    }
+]
