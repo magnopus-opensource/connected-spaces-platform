@@ -17,10 +17,11 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/CSPSceneDescription.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
+#include "CSP/Multiplayer/OnlineRealtimeEngine.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/Multiplayer/SpaceTransform.h"
 #include "CSP/Systems/CSPSceneData.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/Spaces/SpaceSystem.h"
 #include "CSP/Systems/SystemsManager.h"
 #include "CSP/Systems/Users/UserSystem.h"
@@ -33,6 +34,8 @@
 
 #include <filesystem>
 #include <fstream>
+#include <sstream>
+#include <vector>
 
 using namespace csp;
 using namespace csp::multiplayer;
@@ -51,7 +54,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetRealtimeEngineType)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     EXPECT_EQ(Engine.GetRealtimeEngineType(), csp::common::RealtimeEngineType::Offline);
 }
@@ -71,7 +74,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, CreateAvatar)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     // Create test properties for our avatar.
     const common::String TestName = "TestName";
@@ -140,7 +143,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, CreateEntity)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     // Create test properties for our entity.
     const common::String TestName = "TestName";
@@ -186,7 +189,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, DestroyEntity)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     Engine.CreateEntity("", SpaceTransform {}, nullptr, [](SpaceEntity*) {});
 
@@ -220,7 +223,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, DestroyAvatar)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     Engine.CreateAvatar(
         "", nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded, [](SpaceEntity*) { });
@@ -255,7 +258,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, SelectEntity)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     SpaceEntity* CreatedEntity = nullptr;
     SpaceEntity* CreatedEntity2 = nullptr;
@@ -314,7 +317,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceEntity)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName1 = "Entity1";
     const csp::common::String EntityName2 = "Entity2";
@@ -363,7 +366,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceEntityById)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName1 = "Entity1";
     const csp::common::String EntityName2 = "Entity2";
@@ -412,7 +415,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceAvatar)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String AvatarName1 = "Avatar1";
     const csp::common::String EntityName1 = "Avatar2";
@@ -463,7 +466,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceObject)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName1 = "Entity1";
     const csp::common::String EntityName2 = "Entity2";
@@ -509,7 +512,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetEntityByIndex)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName1 = "Entity1";
     const csp::common::String EntityName2 = "Entity2";
@@ -563,7 +566,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetAvatarByIndex)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String AvatarName1 = "Avatar1";
     const csp::common::String AvatarName2 = "Avatar2";
@@ -611,7 +614,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetObjectByIndex)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName1 = "Entity1";
     const csp::common::String EntityName2 = "Entity2";
@@ -669,7 +672,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ParentLoadTest)
     std::string Json = SStream.str();
 
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::List<csp::multiplayer::SpaceEntity*>* AllEntities = Engine.GetAllEntities();
 
@@ -702,7 +705,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ParentTest)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName1 = "Entity1";
     const csp::common::String EntityName2 = "Entity2";
@@ -765,7 +768,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, MarkEntityForUpdate)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName = "Entity1";
     SpaceEntity* Entity = nullptr;
@@ -811,8 +814,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, EmptySceneDescriptionTest
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
 
     // Enter space from scene description
-    auto RealtimeEngine = std::make_unique<csp::multiplayer::OfflineRealtimeEngine>(
-        SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem());
+    auto RealtimeEngine = std::make_unique<csp::multiplayer::OfflineRealtimeEngine>(SceneDescription, *SystemsManager.GetLogSystem());
 
     // Ensure callback is called correctly with the correct number of entities.
     bool CallbackCalled = false;
@@ -868,8 +870,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, BasicSceneDescriptionTest
     systems::CSPSceneData SceneData { csp::common::List<csp::common::String> { Json.c_str() } };
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
 
-    auto RealtimeEngine = std::make_unique<csp::multiplayer::OfflineRealtimeEngine>(
-        SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem());
+    auto RealtimeEngine = std::make_unique<csp::multiplayer::OfflineRealtimeEngine>(SceneDescription, *SystemsManager.GetLogSystem());
 
     // Ensure callback is called correctly with the correct number of entities.
     bool CallbackCalled = false;
@@ -926,7 +927,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, IsModifiableTest)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     CSPSceneDescription SceneDescription;
-    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName = "Entity1";
 
@@ -967,7 +968,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
         },
     };
 
-    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), Components };
+    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), Components };
 
     auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
     ASSERT_NE(Entity, nullptr);
@@ -1059,7 +1060,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructFromJsonWithComp
         csp::common::String { RawJsonThirdFile },
     };
 
-    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), JsonSchemas };
+    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), JsonSchemas };
 
     auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
     ASSERT_NE(Entity, nullptr);
@@ -1089,7 +1090,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
         },
     };
 
-    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem(), Components };
+    auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), Components };
 
     auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
     ASSERT_NE(Entity, nullptr);
@@ -1100,4 +1101,79 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
     // The built-in Audio component, not the "Example" schema registered against the same TypeId.
     EXPECT_EQ(Component->GetComponentType(), csp::multiplayer::ComponentType::Audio);
     EXPECT_EQ(Component->GetProperty(42), nullptr);
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEnginesHaveSeparateScriptSystems)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    OfflineRealtimeEngine EngineA { LogSystem };
+    OfflineRealtimeEngine EngineB { LogSystem };
+
+    ScriptSystem* RunnerA = EngineA.GetScriptSystem();
+    ScriptSystem* RunnerB = EngineB.GetScriptSystem();
+
+    ASSERT_NE(RunnerA, nullptr);
+    ASSERT_NE(RunnerB, nullptr);
+    EXPECT_NE(RunnerA, RunnerB);
+
+    constexpr int64_t SharedContextId = 42;
+    EXPECT_TRUE(RunnerA->CreateContext(SharedContextId, nullptr));
+    EXPECT_TRUE(RunnerB->CreateContext(SharedContextId, nullptr));
+
+    RunnerA->DestroyContext(SharedContextId);
+    RunnerB->DestroyContext(SharedContextId);
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerEngine)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    OfflineRealtimeEngine EngineA { LogSystem };
+    OfflineRealtimeEngine EngineB { LogSystem };
+
+    std::vector<csp::multiplayer::ScriptErrorData> ErrorsA;
+    std::vector<csp::multiplayer::ScriptErrorData> ErrorsB;
+    EngineA.GetScriptSystem()->SetScriptErrorCallback([&ErrorsA](const csp::multiplayer::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
+    EngineB.GetScriptSystem()->SetScriptErrorCallback([&ErrorsB](const csp::multiplayer::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
+
+    auto [Entity] = AWAIT(&EngineB, CreateEntity, "EngineBEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    ASSERT_NE(Entity, nullptr);
+
+    Entity->GetScript().SetScriptSource("ThisEntity.notARealFunction();");
+    EXPECT_FALSE(Entity->GetScript().Invoke());
+
+    EXPECT_TRUE(ErrorsA.empty());
+    ASSERT_EQ(ErrorsB.size(), 1u);
+    EXPECT_EQ(ErrorsB[0].ContextId, static_cast<int64_t>(Entity->GetId()));
+    EXPECT_EQ(ErrorsB[0].ScriptName, "EngineBEntity");
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEngineLoadsSceneDescription)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    std::ifstream Stream { std::filesystem::absolute("assets/checkpoint-basic.json") };
+    ASSERT_TRUE(Stream) << "Test checkpoint not found.";
+    std::stringstream SStream;
+    SStream << Stream.rdbuf();
+    const std::string Json = SStream.str();
+
+    CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
+    OfflineRealtimeEngine Engine { SceneDescription, LogSystem };
+
+    EXPECT_NE(Engine.GetScriptSystem(), nullptr);
+    EXPECT_EQ(Engine.GetNumEntities(), 1u);
+}
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, HelperMadeEnginesOwnSeparateScriptSystems)
+{
+    auto& SystemsManager = csp::systems::SystemsManager::Get();
+
+    std::unique_ptr<OfflineRealtimeEngine> OfflineEngine { SystemsManager.MakeOfflineRealtimeEngine() };
+    std::unique_ptr<OnlineRealtimeEngine> OnlineEngine { SystemsManager.MakeOnlineRealtimeEngine() };
+
+    ASSERT_NE(OfflineEngine->GetScriptSystem(), nullptr);
+    ASSERT_NE(OnlineEngine->GetScriptSystem(), nullptr);
+    EXPECT_NE(OfflineEngine->GetScriptSystem(), OnlineEngine->GetScriptSystem());
 }

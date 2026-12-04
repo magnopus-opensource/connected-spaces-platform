@@ -28,6 +28,7 @@
 #include "CSP/Multiplayer/NetworkEventBus.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
 #include "CSP/Multiplayer/Script/EntityScriptMessages.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "Events/EventListener.h"
 #include "Events/EventSystem.h"
@@ -166,7 +167,8 @@ class DirtyComponent;
 using namespace std::chrono;
 
 OnlineRealtimeEngine::OnlineRealtimeEngine()
-    : EntitiesLock(new std::recursive_mutex)
+    : ScriptRunner(nullptr)
+    , EntitiesLock(new std::recursive_mutex)
     , MultiplayerConnectionInst(nullptr)
     , LogSystem(nullptr)
     , ScriptBinding(nullptr)
@@ -179,28 +181,26 @@ OnlineRealtimeEngine::OnlineRealtimeEngine()
     , EnableEntityTick(false)
     , LastTickTime(std::chrono::system_clock::now())
     , EntityPatchRate(90)
-    , ScriptRunner(nullptr)
     , NetworkEventBus(nullptr)
 {
 }
 
-OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptRunner, csp::common::Array<ComponentSchema> {})
+OnlineRealtimeEngine::OnlineRealtimeEngine(
+    MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem, csp::multiplayer::NetworkEventBus& NetworkEventBus)
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, csp::common::Array<ComponentSchema> {})
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner,
-    const csp::common::List<csp::common::String>& JsonSchemas)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptRunner, ComponentSchemasFromJson(JsonSchemas, LogSystem))
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ComponentSchemasFromJson(JsonSchemas, LogSystem))
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner,
-    const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : EntitiesLock(new std::recursive_mutex)
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, const csp::common::Array<ComponentSchema>& AdditionalComponents)
+    : ScriptRunner(ScriptSystem::MakeInitialised(LogSystem))
+    , EntitiesLock(new std::recursive_mutex)
     , MultiplayerConnectionInst(&InMultiplayerConnection)
     , LogSystem(&LogSystem)
     , EventHandler(new SpaceEntityEventHandler(this))
@@ -212,7 +212,6 @@ OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerC
     , EnableEntityTick(false)
     , LastTickTime(std::chrono::system_clock::now())
     , EntityPatchRate(90)
-    , ScriptRunner(&ScriptRunner)
     , NetworkEventBus(&NetworkEventBus)
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
@@ -227,7 +226,7 @@ OnlineRealtimeEngine::~OnlineRealtimeEngine()
     DisableLeaderElection();
     LocalDestroyAllEntities();
 
-    EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
+    ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler);
 
@@ -245,6 +244,8 @@ OnlineRealtimeEngine::~OnlineRealtimeEngine()
 std::deque<csp::multiplayer::SpaceEntity*>* OnlineRealtimeEngine::GetPendingAdds() { return PendingAdds; }
 
 MultiplayerConnection* OnlineRealtimeEngine::GetMultiplayerConnectionInstance() const { return MultiplayerConnectionInst; }
+
+ScriptSystem* OnlineRealtimeEngine::GetScriptSystem() const { return ScriptRunner.get(); }
 
 csp::common::RealtimeEngineType OnlineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Online; }
 

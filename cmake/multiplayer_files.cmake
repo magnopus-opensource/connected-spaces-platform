@@ -60,6 +60,7 @@ set(CSP_MULTIPLAYER_PUBLIC_INCLUDES
 
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Script/EntityScript.h
     ${CSP_MULTIPLAYER_INCLUDE_DIR}/Script/EntityScriptMessages.h
+    ${CSP_MULTIPLAYER_INCLUDE_DIR}/Script/ScriptSystem.h
 )
 
 set(CSP_MULTIPLAYER_SOURCES
@@ -120,6 +121,9 @@ set(CSP_MULTIPLAYER_SOURCES
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/EntityScript.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/EntityScriptBinding.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/EntityScriptInterface.cpp
+    ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ScriptContext.cpp
+    ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ScriptRuntime.cpp
+    ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ScriptSystem.cpp
 
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ComponentBinding/CinematicCameraSpaceComponentScriptInterface.cpp
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ComponentBinding/CollisionSpaceComponentScriptInterface.cpp
@@ -163,7 +167,9 @@ set(CSP_MULTIPLAYER_PRIVATE_INCLUDES
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ComponentScriptMacros.h
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/EntityScriptBinding.h
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/EntityScriptInterface.h
+    ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ScriptContext.h
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ScriptHelpers.h
+    ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ScriptRuntime.h
 
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ComponentBinding/CinematicCameraSpaceComponentScriptInterface.h
     ${CSP_MULTIPLAYER_SOURCE_DIR}/Script/ComponentBinding/CollisionSpaceComponentScriptInterface.h

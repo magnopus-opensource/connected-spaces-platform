@@ -48,9 +48,9 @@ public:
     /// @param RealtimeEngine csp::common::IRealtimeEngine& : The RealtimeEngine for this session.
     /// @param Registry schema::ComponentSchemaRegistry& : The engine-wide component schema registry for this session.
     /// @param LogSystem csp::common::LogSystem& : The SpaceEntitySystem for this session.
-    /// @param RemoteScriptRunner csp::common::IJSScriptRunner& : The ScriptRunner for this session.
+    /// @param RemoteScriptRunner csp::multiplayer::ScriptSystem& : The ScriptRunner for this session.
     CSP_NO_EXPORT csp::common::Array<csp::multiplayer::SpaceEntity*> CreateEntities(csp::common::IRealtimeEngine& RealtimeEngine,
-        const schema::ComponentSchemaRegistry& Registry, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner) const;
+        const schema::ComponentSchemaRegistry& Registry, csp::common::LogSystem& LogSystem, csp::multiplayer::ScriptSystem& RemoteScriptRunner) const;
 
 private:
     csp::common::String SceneDescriptionJson;

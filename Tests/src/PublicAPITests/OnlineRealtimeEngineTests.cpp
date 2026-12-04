@@ -16,8 +16,8 @@
 #include "CSP/Common/ContinuationUtils.h"
 #include "CSP/Multiplayer/ContinuationUtils.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/SystemsManager.h"
 #include "CSP/Systems/Users/UserSystem.h"
 #include "Mocks/SignalRConnectionMock.h"
@@ -41,23 +41,6 @@ class MockEntityCreatedCallback
 public:
     MOCK_METHOD(void, Call, (csp::multiplayer::SpaceEntity*), ());
 };
-
-class MockScriptRunner : public csp::common::IJSScriptRunner
-{
-    bool RunScript(int64_t, const csp::common::String&) override { return false; }
-    bool RunScriptWithErrorLog(int64_t, const csp::common::String&, csp::common::String&) override { return false; }
-    void RegisterScriptBinding(csp::common::IScriptBinding*) override { }
-    void UnregisterScriptBinding(csp::common::IScriptBinding*) override { }
-    bool BindContext(int64_t) override { return false; }
-    bool ResetContext(int64_t) override { return false; }
-    void* GetContext(int64_t) override { return nullptr; }
-    void* GetModule(int64_t, const csp::common::String&) override { return nullptr; }
-    bool CreateContext(int64_t, std::function<csp::common::String()>) override { return false; }
-    bool DestroyContext(int64_t) override { return false; }
-    void SetModuleSource(csp::common::String, csp::common::String) override { }
-    void ClearModuleSource(csp::common::String) override { }
-};
-
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestSuccessInRemoteGenerateNewAvatarId)
@@ -487,8 +470,8 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, DestroyEntitySe
                     const auto ExceptionPtr = std::exception_ptr { nullptr };
 
                     // Create a space entity patch
-                    MockScriptRunner Runner;
-                    SpaceEntity Entity { RealtimeEngine.get(), Runner, csp::systems::SystemsManager::Get().GetLogSystem() };
+                    SpaceEntity Entity { RealtimeEngine.get(), *RealtimeEngine->GetScriptSystem(),
+                        csp::systems::SystemsManager::Get().GetLogSystem() };
                     csp::multiplayer::mcs::ObjectPatch Patch = Entity.GetStatePatcher()->CreateObjectPatch();
                     csp::multiplayer::SignalRSerializer Serializer;
                     Serializer.WriteValue(Patch);
@@ -710,7 +693,6 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ConstructWithCo
         *SystemsManager.GetMultiplayerConnection(),
         *SystemsManager.GetLogSystem(),
         *SystemsManager.GetEventBus(),
-        *SystemsManager.GetScriptSystem(),
         Components,
     };
 
@@ -810,7 +792,6 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ConstructFromJs
         *SystemsManager.GetMultiplayerConnection(),
         *SystemsManager.GetLogSystem(),
         *SystemsManager.GetEventBus(),
-        *SystemsManager.GetScriptSystem(),
         JsonSchemas,
     };
 
@@ -832,4 +813,15 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RealtimeEngineC
                                             // destruction path in realtime engine
     csp::CSPFoundation::Shutdown();
     delete RealtimeEngine; // Should not crash
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeEngineCanBeDestructedAfterSystemsShutdown)
+{
+    auto& SystemsManager = csp::systems::SystemsManager::Get();
+    auto* RealtimeEngine
+        = new OnlineRealtimeEngine { *SystemsManager.GetMultiplayerConnection(), *SystemsManager.GetLogSystem(), *SystemsManager.GetEventBus() };
+    RealtimeEngine->EnableLeaderElection();
+
+    csp::CSPFoundation::Shutdown();
+    delete RealtimeEngine;
 }

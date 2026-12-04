@@ -27,7 +27,7 @@ namespace csp::common
 class LogSystem;
 } // namespace csp::common
 
-namespace csp::systems
+namespace csp::multiplayer
 {
 
 class ScriptSystem;
@@ -79,4 +79,4 @@ private:
     ImportedModules Imports;
 };
 
-} // namespace csp::systems
+} // namespace csp::multiplayer

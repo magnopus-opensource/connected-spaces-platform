@@ -32,7 +32,7 @@ namespace csp::common
 class LogSystem;
 } // namespace csp::common
 
-namespace csp::systems
+namespace csp::multiplayer
 {
 
 class ScriptSystem;
@@ -79,4 +79,4 @@ public:
     UrlAliasMap UrlAliases;
 };
 
-} // namespace csp::systems
+} // namespace csp::multiplayer

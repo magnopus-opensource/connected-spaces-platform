@@ -22,7 +22,6 @@
 namespace csp::common
 {
 class LogSystem;
-class IJSScriptRunner;
 class IRealtimeEngine;
 }
 
@@ -33,6 +32,7 @@ class ComponentSchemaRegistry;
 
 namespace csp::multiplayer
 {
+class ScriptSystem;
 
 class EntityScriptBinding : public csp::common::IScriptBinding
 {
@@ -41,11 +41,10 @@ public:
         csp::common::IRealtimeEngine* InEntitySystem, const schema::ComponentSchemaRegistry& Registry, csp::common::LogSystem& LogSystem);
     ~EntityScriptBinding();
 
-    void Bind(int64_t ContextId, csp::common::IJSScriptRunner& ScriptRunner) override;
+    void Bind(int64_t ContextId, csp::multiplayer::ScriptSystem& ScriptRunner) override;
 
     static EntityScriptBinding* BindEntitySystem(csp::common::IRealtimeEngine* InEntitySystem, const schema::ComponentSchemaRegistry& Registry,
-        csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner);
-    static void RemoveBinding(EntityScriptBinding* InEntityBinding, csp::common::IJSScriptRunner& ScriptRunner);
+        csp::common::LogSystem& LogSystem, csp::multiplayer::ScriptSystem& ScriptRunner);
 
 private:
     class SchemaCacheImpl;

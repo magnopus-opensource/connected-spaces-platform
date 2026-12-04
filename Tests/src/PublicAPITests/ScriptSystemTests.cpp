@@ -19,8 +19,8 @@
 #include "CSP/Multiplayer/Components/ScriptSpaceComponent.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/Spaces/Space.h"
 #include "CSP/Systems/SystemsManager.h"
 #include "Multiplayer/NetworkEventManagerImpl.h"
@@ -116,11 +116,10 @@ class ModifyExistingScript : public PublicTestBaseWithParam<csp::common::Realtim
 TEST_P(ScriptBinding, ScriptBindingTest)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto& ScriptSystem = *SystemsManager.GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*SystemsManager.GetLogSystem());
+    auto& ScriptSystem = *Instance;
 
     std::string TestMessage;
-
-    ScriptSystem.Initialise();
 
     auto Fn = [&TestMessage](const char* Str)
     {
@@ -158,7 +157,6 @@ TEST_P(ScriptBinding, ScriptBindingTest)
     EXPECT_TRUE(TestMessage == "Hello Callback");
 
     ScriptSystem.DestroyContext(ContextId);
-    ScriptSystem.Shutdown();
 }
 
 TEST_P(CreateScript, CreateScriptTest)

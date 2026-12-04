@@ -17,9 +17,9 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/Multiplayer/SpaceTransform.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/SystemsManager.h"
 
 #include "TestHelpers.h"
@@ -129,7 +129,7 @@ private:
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptBodyIsReported)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
 
     csp::common::String EntityName = "ScriptBodyErrorEntity";
     SpaceEntity* Entity = nullptr;
@@ -160,7 +160,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptBodyIsRe
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ThrownErrorInScriptBodyIsReported)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName = "ScriptThrowEntity";
     SpaceEntity* Entity = nullptr;
@@ -193,7 +193,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ThrownErrorInScriptBodyIsRep
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, SyntaxErrorInScriptIsReported)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName = "ScriptSyntaxErrorEntity";
     SpaceEntity* Entity = nullptr;
@@ -226,7 +226,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, SyntaxErrorInScriptIsReporte
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInMessageHandlerIsReported)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName = "ScriptHandlerErrorEntity";
     SpaceEntity* Entity = nullptr;
@@ -265,7 +265,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInMessageHandler
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, GetErrorTextReturnsScriptError)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
+    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
 
     const csp::common::String EntityName = "ScriptErrorTextEntity";
     SpaceEntity* Entity = nullptr;
@@ -290,7 +290,8 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, GetErrorTextReturnsScriptErr
 */
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptFileIsReported)
 {
-    auto& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    auto& ScriptSystem = *Instance;
 
     constexpr int64_t ContextId = INT64_MAX;
     ASSERT_TRUE(ScriptSystem.CreateContext(ContextId, []() { return csp::common::String("RunScriptFileError.js"); }));
@@ -343,7 +344,8 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptFileIsRe
 */
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RunScriptFileWithEmptyPathFails)
 {
-    auto& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    auto& ScriptSystem = *Instance;
     constexpr int64_t ContextId = INT64_MAX;
     ASSERT_TRUE(ScriptSystem.CreateContext(ContextId, nullptr));
 
@@ -359,7 +361,8 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RunScriptFileWithEmptyPathFa
 */
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RunScriptFileWithMissingFileFails)
 {
-    auto& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    auto& ScriptSystem = *Instance;
     constexpr int64_t ContextId = INT64_MAX;
     ASSERT_TRUE(ScriptSystem.CreateContext(ContextId, nullptr));
 
@@ -378,7 +381,8 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RunScriptFileWithMissingFile
 */
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInImportedModuleFunctionIsReported)
 {
-    auto& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    auto& ScriptSystem = *Instance;
 
     constexpr int64_t ContextId = INT64_MAX;
     const std::string ScriptName = "ModuleRuntimeErrorScript";
@@ -422,7 +426,8 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInImportedModule
 */
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInImportedModuleTopLevelIsReported)
 {
-    auto& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    auto& ScriptSystem = *Instance;
 
     constexpr int64_t ContextId = INT64_MAX;
     const std::string ScriptName = "ModuleTopLevelErrorScript";
@@ -459,7 +464,8 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInImportedModule
 */
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptWithImportIsReportedAgainstScript)
 {
-    auto& ScriptSystem = *csp::systems::SystemsManager::Get().GetScriptSystem();
+    auto Instance = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    auto& ScriptSystem = *Instance;
 
     constexpr int64_t ContextId = INT64_MAX;
     const std::string ScriptName = "ScriptWithImportErrorScript";
@@ -498,15 +504,13 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptWithImpo
 CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto& ScriptSystem = *SystemsManager.GetScriptSystem();
+    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
 
-    OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem(), *SystemsManager.GetScriptSystem() };
-
-    std::promise<csp::systems::ScriptErrorData> ScriptErrorPromise;
+    std::promise<csp::multiplayer::ScriptErrorData> ScriptErrorPromise;
     auto ScriptErrorFuture = ScriptErrorPromise.get_future();
 
-    auto ScriptErrorCallback = [&ScriptErrorPromise](csp::systems::ScriptErrorData Data) { ScriptErrorPromise.set_value(Data); };
-    ScriptSystem.SetScriptErrorCallback(ScriptErrorCallback);
+    auto ScriptErrorCallback = [&ScriptErrorPromise](csp::multiplayer::ScriptErrorData Data) { ScriptErrorPromise.set_value(Data); };
+    Engine.GetScriptSystem()->SetScriptErrorCallback(ScriptErrorCallback);
 
     const csp::common::String EntityName = "ScriptErrorTextEntity";
     SpaceEntity* Entity = nullptr;
@@ -522,11 +526,38 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
     ASSERT_FALSE(Entity->GetScript().Invoke());
 
     ASSERT_TRUE(ScriptErrorFuture.wait_for(10s) == std::future_status::ready) << "Timed out after 10s waiting for ScriptErrorCallback.";
-    const csp::systems::ScriptErrorData Data = ScriptErrorFuture.get();
+    const csp::multiplayer::ScriptErrorData Data = ScriptErrorFuture.get();
 
     EXPECT_EQ(Data.ContextId, Entity->GetId());
     EXPECT_EQ(Data.ScriptName, "ScriptErrorTextEntity");
 
     const std::string ErrorText = Data.ErrorMessage.c_str();
     EXPECT_NE(ErrorText.find("not a function"), std::string::npos) << "GetErrorText() returned: " << ErrorText;
+}
+
+CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptSystemIsReachableThroughRealtimeEngineInterface)
+{
+    csp::common::LogSystem LogSystem;
+    OfflineRealtimeEngine Engine { LogSystem };
+    csp::common::IRealtimeEngine& Interface = Engine;
+    ScriptSystem* Scripts = Interface.GetScriptSystem();
+    ASSERT_EQ(Scripts, Engine.GetScriptSystem());
+
+    constexpr int64_t ContextId = 1;
+    ASSERT_TRUE(Scripts->CreateContext(ContextId, []() { return csp::common::String("ForwardingScript"); }));
+
+    std::vector<csp::multiplayer::ScriptErrorData> Errors;
+    Scripts->SetScriptErrorCallback([&Errors](const csp::multiplayer::ScriptErrorData& Data) { Errors.push_back(Data); });
+
+    EXPECT_TRUE(Scripts->RunScript(ContextId, "const Value = 1;"));
+    EXPECT_FALSE(Scripts->RunScript(ContextId, "throw new Error(\"Forwarding failure\");"));
+
+    ASSERT_EQ(Errors.size(), 1u);
+    EXPECT_EQ(Errors[0].ContextId, ContextId);
+    EXPECT_EQ(Errors[0].ScriptName, "ForwardingScript");
+    EXPECT_NE(std::string(Errors[0].ErrorMessage.c_str()).find("Forwarding failure"), std::string::npos);
+
+    EXPECT_FALSE(Scripts->RunScriptFile(ContextId, "assets/DoesNotExist.js"));
+
+    Scripts->DestroyContext(ContextId);
 }

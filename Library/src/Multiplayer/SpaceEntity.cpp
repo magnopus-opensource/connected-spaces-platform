@@ -115,7 +115,8 @@ SpaceEntity::SpaceEntity()
 {
 }
 
-SpaceEntity::SpaceEntity(csp::common::IRealtimeEngine* InEntitySystem, csp::common::IJSScriptRunner& ScriptRunner, csp::common::LogSystem* LogSystem)
+SpaceEntity::SpaceEntity(
+    csp::common::IRealtimeEngine* InEntitySystem, csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem)
     : EntitySystem(InEntitySystem)
     , Type(SpaceEntityType::Avatar)
     , Id(0)
@@ -155,9 +156,9 @@ SpaceEntity::SpaceEntity(csp::common::IRealtimeEngine* InEntitySystem, csp::comm
 }
 
 SpaceEntity::SpaceEntity(csp::common::IRealtimeEngine* EntitySystem, const ComponentSchemaRegistry& Registry,
-    csp::common::IJSScriptRunner& ScriptRunner, csp::common::LogSystem* LogSystem, SpaceEntityType Type, uint64_t Id, const csp::common::String& Name,
-    const csp::multiplayer::SpaceTransform& Transform, uint64_t OwnerId, csp::common::Optional<uint64_t> ParentId, bool IsTransferable,
-    bool IsPersistent)
+    csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem, SpaceEntityType Type, uint64_t Id,
+    const csp::common::String& Name, const csp::multiplayer::SpaceTransform& Transform, uint64_t OwnerId, csp::common::Optional<uint64_t> ParentId,
+    bool IsTransferable, bool IsPersistent)
     : SpaceEntity(EntitySystem, ScriptRunner, LogSystem)
 {
     this->SchemaRegistry = &Registry;

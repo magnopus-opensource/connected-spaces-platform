@@ -15,11 +15,11 @@
  */
 #include "Multiplayer/Script/EntityScriptBinding.h"
 
-#include "CSP/CSPFoundation.h"
 #include "CSP/Common/Interfaces/IRealtimeEngine.h"
 #include "CSP/Common/List.h"
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Common/Vector.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/version.h"
 #include "Multiplayer/ComponentSchemaHelpers.h"
@@ -504,23 +504,11 @@ EntityScriptBinding::EntityScriptBinding(
 EntityScriptBinding::~EntityScriptBinding() = default;
 
 EntityScriptBinding* EntityScriptBinding::BindEntitySystem(csp::common::IRealtimeEngine* InEntitySystem, const ComponentSchemaRegistry& Registry,
-    csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner)
+    csp::common::LogSystem& LogSystem, csp::multiplayer::ScriptSystem& ScriptRunner)
 {
     EntityScriptBinding* ScriptBinding = new EntityScriptBinding(InEntitySystem, Registry, LogSystem);
     ScriptRunner.RegisterScriptBinding(ScriptBinding);
     return ScriptBinding;
-}
-
-void EntityScriptBinding::RemoveBinding(EntityScriptBinding* InEntityBinding, csp::common::IJSScriptRunner& ScriptRunner)
-{
-    /*
-    * We looked at removing this as part of OF-1920 - However, it would be unsafe to do so.
-    * Instead we will address this as part of OF-1913
-    */
-    if (csp::CSPFoundation::GetIsInitialised())
-    {
-        ScriptRunner.UnregisterScriptBinding(InEntityBinding);
-    }
 }
 
 #define PROPERTY_GET_SET(COMP, METHOD, PROP) property<&COMP##ScriptInterface::Get##METHOD, &COMP##ScriptInterface::Set##METHOD>(PROP)
@@ -556,10 +544,10 @@ void BindComponents(qjs::Context::Module* Module)
         .fun<&HotspotSpaceComponentScriptInterface::GetUniqueComponentId>("getUniqueComponentId");
 }
 
-void EntityScriptBinding::Bind(int64_t ContextId, csp::common::IJSScriptRunner& ScriptRunner)
+void EntityScriptBinding::Bind(int64_t ContextId, csp::multiplayer::ScriptSystem& ScriptRunner)
 {
     qjs::Context* Context = (qjs::Context*)ScriptRunner.GetContext(ContextId);
-    qjs::Context::Module* Module = (qjs::Context::Module*)ScriptRunner.GetModule(ContextId, csp::systems::SCRIPT_NAMESPACE);
+    qjs::Context::Module* Module = (qjs::Context::Module*)ScriptRunner.GetModule(ContextId, csp::multiplayer::SCRIPT_NAMESPACE);
 
     Module->function("Log", [&LogSystem = this->LogSystem](qjs::rest<std::string> Args) { EntityScriptLog(std::move(Args), LogSystem); });
 
@@ -653,10 +641,11 @@ void EntityScriptBinding::Bind(int64_t ContextId, csp::common::IJSScriptRunner& 
     };
 
     // Always import the OKO module into scripts.
-    EvalAndLogOnError(fmt::format("import * as {0} from \"{0}\"; globalThis.{0} = {0};", csp::systems::SCRIPT_NAMESPACE), "import the script module");
+    EvalAndLogOnError(
+        fmt::format("import * as {0} from \"{0}\"; globalThis.{0} = {0};", csp::multiplayer::SCRIPT_NAMESPACE), "import the script module");
 
     // For script backwards compatibility.
-    EvalAndLogOnError(fmt::format("globalThis.{} = {};", csp::systems::OLD_SCRIPT_NAMESPACE, csp::systems::SCRIPT_NAMESPACE),
+    EvalAndLogOnError(fmt::format("globalThis.{} = {};", csp::multiplayer::OLD_SCRIPT_NAMESPACE, csp::multiplayer::SCRIPT_NAMESPACE),
         "assign the backwards-compatible script namespace");
 }
 

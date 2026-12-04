@@ -124,7 +124,6 @@ auto Engine = csp::multiplayer::OnlineRealtimeEngine {
     *SystemsManager.GetMultiplayerConnection(),
     LogSystem,
     *SystemsManager.GetEventBus(),
-    *SystemsManager.GetScriptSystem(),
     Schemas,
 };
 ```
