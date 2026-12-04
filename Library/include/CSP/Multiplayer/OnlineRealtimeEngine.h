@@ -82,7 +82,6 @@ class MultiplayerConnection;
 class ISignalRConnection;
 class NetworkEventBus;
 class ScopeLeadershipManager;
-class ScriptSystem;
 
 /// @brief Class for creating and managing multiplayer objects known as space entities.
 ///
@@ -111,10 +110,10 @@ public:
     /// @param InMultiplayerConnection MultiplayerConnection* : the multiplayer connection to construct the OnlineRealtimeEngine with
     /// @param LogSystem csp::common::LogSystem : Logger such that this system can print status and debug output
     /// @param NetworkEventBus csp::multiplayer::NetworkEventBus& : Reference the the network event bus, used for leadership election messaging.
-    /// @param RemoteScriptRunner csp::common::IJSScriptRunner& : Object capable of running a script. Called to execute scripts when the leader
-    /// election system
+    /// @param RemoteScriptRunner std::shared_ptr<csp::common::IJSScriptRunner> : Object capable of running a script. Called to execute scripts when
+    /// the leader election system
     CSP_NO_EXPORT OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-        csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& RemoteScriptRunner);
+        csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner);
 
     /// @brief OnlineRealtimeEngine constructor.
     /// Creates a realtime engine with additional component schemas.
@@ -124,7 +123,7 @@ public:
     /// @param RemoteScriptRunner Object capable of running a script.
     /// @param AdditionalComponents Component schemas to register alongside the built-in schemas in the engine-wide registry.
     CSP_NO_EXPORT OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-        csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& RemoteScriptRunner,
+        csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
         const csp::common::Array<schema::ComponentSchema>& AdditionalComponents);
 
     /// @brief OnlineRealtimeEngine constructor.
@@ -139,7 +138,7 @@ public:
     /// from independent sources. Entries that fail to parse are skipped
     /// with a warning.
     CSP_NO_EXPORT OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-        csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& RemoteScriptRunner,
+        csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<csp::common::IJSScriptRunner> RemoteScriptRunner,
         const csp::common::List<csp::common::String>& JsonSchemas);
 
     OnlineRealtimeEngine(
@@ -429,14 +428,10 @@ public:
     CSP_NO_EXPORT void OnElectedScopeLeader(const signalr::value& Params);
     CSP_NO_EXPORT void OnVacatedAsScopeLeader(const signalr::value& Params);
 
-private:
-    std::shared_ptr<ScriptSystem> OwnedScriptSystem;
-
-    OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-        csp::multiplayer::NetworkEventBus& NetworkEventBus, std::shared_ptr<ScriptSystem> InOwnedScriptSystem,
-        csp::common::IJSScriptRunner* InjectedScriptRunner, const csp::common::Array<schema::ComponentSchema>& AdditionalComponents);
-
 protected:
+    // May not be null
+    std::shared_ptr<csp::common::IJSScriptRunner> ScriptRunner;
+
     csp::common::List<SpaceEntity*> Entities;
     csp::common::List<SpaceEntity*> Avatars;
     csp::common::List<SpaceEntity*> Objects;
@@ -538,8 +533,6 @@ private:
 
     bool EntityPatchRateLimitEnabled = true;
 
-    // May not be null
-    csp::common::IJSScriptRunner* ScriptRunner;
     // May not be null
     csp::multiplayer::NetworkEventBus* NetworkEventBus;
 

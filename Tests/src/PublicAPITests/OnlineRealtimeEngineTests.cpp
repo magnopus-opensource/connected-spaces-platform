@@ -841,7 +841,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, GetScriptSystem
     ASSERT_NE(OwningEngine.GetScriptSystem(), nullptr);
 
     auto Runner = csp::multiplayer::ScriptSystem::MakeInitialised(LogSystem);
-    OnlineRealtimeEngine InjectedEngine { *SystemsManager.GetMultiplayerConnection(), LogSystem, *SystemsManager.GetEventBus(), *Runner };
+    OnlineRealtimeEngine InjectedEngine { *SystemsManager.GetMultiplayerConnection(), LogSystem, *SystemsManager.GetEventBus(), Runner };
     EXPECT_EQ(InjectedEngine.GetScriptSystem(), Runner.get());
 
     EXPECT_NE(OwningEngine.GetScriptSystem(), InjectedEngine.GetScriptSystem());

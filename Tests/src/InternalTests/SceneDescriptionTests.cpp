@@ -282,7 +282,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeE
 
     std::string Json = SStream.str();
 
-    MockScriptRunner ScriptRunner;
+    auto ScriptRunner = std::make_shared<MockScriptRunner>();
     csp::common::LogSystem LogSystem;
 
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
@@ -337,7 +337,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeB
 
     std::string Json = SStream.str();
 
-    MockScriptRunner ScriptRunner;
+    auto ScriptRunner = std::make_shared<MockScriptRunner>();
     csp::common::LogSystem LogSystem;
 
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };

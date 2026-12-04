@@ -45,7 +45,6 @@ public:
 
     static EntityScriptBinding* BindEntitySystem(csp::common::IRealtimeEngine* InEntitySystem, const schema::ComponentSchemaRegistry& Registry,
         csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& ScriptRunner);
-    static void RemoveBinding(EntityScriptBinding* InEntityBinding, csp::common::IJSScriptRunner& ScriptRunner);
 
 private:
     class SchemaCacheImpl;

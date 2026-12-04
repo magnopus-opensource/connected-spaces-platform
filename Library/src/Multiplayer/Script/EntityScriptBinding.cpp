@@ -15,7 +15,6 @@
  */
 #include "Multiplayer/Script/EntityScriptBinding.h"
 
-#include "CSP/CSPFoundation.h"
 #include "CSP/Common/Interfaces/IRealtimeEngine.h"
 #include "CSP/Common/List.h"
 #include "CSP/Common/Systems/Log/LogSystem.h"
@@ -509,18 +508,6 @@ EntityScriptBinding* EntityScriptBinding::BindEntitySystem(csp::common::IRealtim
     EntityScriptBinding* ScriptBinding = new EntityScriptBinding(InEntitySystem, Registry, LogSystem);
     ScriptRunner.RegisterScriptBinding(ScriptBinding);
     return ScriptBinding;
-}
-
-void EntityScriptBinding::RemoveBinding(EntityScriptBinding* InEntityBinding, csp::common::IJSScriptRunner& ScriptRunner)
-{
-    /*
-    * We looked at removing this as part of OF-1920 - However, it would be unsafe to do so.
-    * Instead we will address this as part of OF-1913
-    */
-    if (csp::CSPFoundation::GetIsInitialised())
-    {
-        ScriptRunner.UnregisterScriptBinding(InEntityBinding);
-    }
 }
 
 #define PROPERTY_GET_SET(COMP, METHOD, PROP) property<&COMP##ScriptInterface::Get##METHOD, &COMP##ScriptInterface::Set##METHOD>(PROP)
