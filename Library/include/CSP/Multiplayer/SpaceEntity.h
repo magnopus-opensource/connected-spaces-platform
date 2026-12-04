@@ -496,6 +496,13 @@ private:
 
     csp::common::Map<uint16_t, ComponentBase*> Components;
     uint16_t NextComponentId;
+    /*
+     * In the case where we receive a component, but it is not in our schema, we discard it, it is not created on the entity.
+     * Store its ID here, so we don't accidentally reuse that component ID, thus preserving the data in the upstream data source, ie, avoiding us
+     * patching over it.
+     * Inserting an "UnknownComponent" fully, rather than throwing it away, would make this approach redundant.
+     */
+    std::set<uint16_t> DiscardedComponentIds = { };
 
     EntityScript Script;
     std::unique_ptr<EntityScriptInterface> ScriptInterface;

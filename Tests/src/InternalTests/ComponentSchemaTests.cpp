@@ -397,6 +397,34 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentFromItemComponent
     EXPECT_EQ(Value->GetString(), csp::common::String { "OverriddenValue" });
 }
 
+CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentFromItemComponentDataPatchWithUnknownTypeIdReservesComponentId)
+{
+    /*
+     * This test checks that the ID reservation we do for when an unknown component type is rejected, that it happens on the patch path
+     * as well, as you can create a component as a patch, in addition to when a new entity (objectmessage) is created
+     */
+    auto Fixture = TestFixture({ });
+
+    auto* Entity = Fixture.MakeEntity("Test Entity");
+    ASSERT_NE(Entity, nullptr);
+
+    // A type we have no schema for, (ie, maybe it was added by a newer client), so it will not be instantiated
+    const auto ComponentData = std::map<uint16_t, csp::multiplayer::mcs::ItemComponentData> {
+        { csp::multiplayer::COMPONENT_KEY_COMPONENTTYPE, csp::multiplayer::mcs::ItemComponentData { uint64_t { 999999 } } },
+    };
+
+    Entity->AddComponentFromItemComponentDataPatch(0, csp::multiplayer::mcs::ItemComponentData { ComponentData });
+
+    // The component isn't created...
+    ASSERT_EQ(Entity->GetComponent(0), nullptr);
+
+    // We havn't made a component, but let's make sure that the ID was reserved, as not making a component that exists in the upstream data source
+    // should reserve the ID. If the ID wasn't reserved, it'd still be assigning 0.
+    const auto* NewComponent = Entity->AddComponent(csp::multiplayer::ComponentType::Audio);
+    ASSERT_NE(NewComponent, nullptr);
+    EXPECT_NE(NewComponent->GetId(), 0);
+}
+
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentWithTypeIdAboveLegacyRangeNotTreatedAsLegacy)
 {
     using Underlying = std::underlying_type_t<csp::multiplayer::ComponentType>;
