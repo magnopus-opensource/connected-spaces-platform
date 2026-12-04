@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 #include "CSP/Common/ContinuationUtils.h"
+#include "CSP/Multiplayer/Components/AudioSpaceComponent.h"
 #include "CSP/Multiplayer/ContinuationUtils.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/Script/ScriptSystem.h"
@@ -23,12 +24,15 @@
 #include "Mocks/SignalRConnectionMock.h"
 #include "Multiplayer/ComponentSchema.h"
 #include "Multiplayer/MCS/MCSTypes.h"
+#include "Multiplayer/SignalRSerializer.h"
+#include "Multiplayer/SpaceEntityKeys.h"
 #include "Multiplayer/SpaceEntityStatePatcher.h"
 #include "RAIIMockLogger.h"
 #include "TestHelpers.h"
 
 #include "signalrclient/signalr_value.h"
 #include "gtest/gtest.h"
+#include <gtest/gtest-spi.h>
 #include <memory>
 
 using namespace csp::multiplayer;
@@ -813,6 +817,128 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RealtimeEngineC
                                             // destruction path in realtime engine
     csp::CSPFoundation::Shutdown();
     delete RealtimeEngine; // Should not crash
+}
+
+namespace
+{
+/* Helpers for testing reactions to incompatible component data */
+// Convert to SignalR value, so we can call OnObjectMessage/OnObjectPatch directly
+signalr::value ToServerParams(const mcs::ObjectMessage& Message)
+{
+    SignalRSerializer Serializer;
+    Serializer.WriteValue(std::vector<mcs::ObjectMessage> { Message });
+    return Serializer.Get();
+}
+
+signalr::value ToServerParams(const mcs::ObjectPatch& Patch)
+{
+    SignalRSerializer Serializer;
+    Serializer.WriteValue(std::vector<mcs::ObjectPatch> { Patch });
+    return Serializer.Get();
+}
+
+std::map<uint16_t, mcs::ItemComponentData> MakeIncompatibleVolumePropComponent()
+{
+    /* Incompatible because volume on the audio component is not a string */
+    const auto IncompatibleVolumeProp = std::map<uint16_t, mcs::ItemComponentData> { { static_cast<uint16_t>(AudioPropertyKeys::Volume),
+        mcs::ItemComponentData { std::string { "Loud" } } } };
+
+    std::map<uint16_t, mcs::ItemComponentData> Properties = IncompatibleVolumeProp;
+    Properties[COMPONENT_KEY_COMPONENTTYPE] = mcs::ItemComponentData { static_cast<uint64_t>(ComponentType::Audio) };
+    return { { 0, mcs::ItemComponentData { Properties } } };
+}
+
+std::map<uint16_t, mcs::ItemComponentData> MakeAudioComponentWithVolume(float Volume)
+{
+    const auto Properties = std::map<uint16_t, mcs::ItemComponentData> {
+        { COMPONENT_KEY_COMPONENTTYPE, mcs::ItemComponentData { static_cast<uint64_t>(ComponentType::Audio) } },
+        { static_cast<uint16_t>(AudioPropertyKeys::Volume), mcs::ItemComponentData { Volume } },
+    };
+    return { { 0, mcs::ItemComponentData { Properties } } };
+}
+
+std::map<uint16_t, mcs::ItemComponentData> MakeUnknownComponent()
+{
+    // 999999 is not a component type that exists
+    const auto Properties
+        = std::map<uint16_t, mcs::ItemComponentData> { { COMPONENT_KEY_COMPONENTTYPE, mcs::ItemComponentData { uint64_t { 999999 } } } };
+    return { { 0, mcs::ItemComponentData { Properties } } };
+}
+
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemoteEntityWithIncompatiblePropertyDoesNotCreateComponent)
+{
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, testing::HasSubstr("Incompatible property"))).Times(1);
+
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    Engine->OnObjectMessage(ToServerParams(
+        mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, MakeIncompatibleVolumePropComponent() }));
+    Engine->ProcessPendingEntityOperations();
+
+    ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
+    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetComponent(0), nullptr);
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithUnknownTypeDoesNotCreateComponent)
+{
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Warning, testing::HasSubstr("Unknown component type"))).Times(1);
+
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    Engine->OnObjectMessage(
+        ToServerParams(mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, std::nullopt }));
+    Engine->ProcessPendingEntityOperations();
+    Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 1, 0, false, false, { }, MakeUnknownComponent() }));
+    Engine->ProcessPendingEntityOperations();
+
+    ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
+    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetComponent(0), nullptr);
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithIncompatiblePropertyDoesNotCreateComponent)
+{
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, testing::HasSubstr("Incompatible property"))).Times(1);
+
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    Engine->OnObjectMessage(
+        ToServerParams(mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, std::nullopt }));
+    Engine->ProcessPendingEntityOperations();
+    Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 1, 0, false, false, { }, MakeIncompatibleVolumePropComponent() }));
+    Engine->ProcessPendingEntityOperations();
+
+    ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
+    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetComponent(0), nullptr);
+}
+
+/*
+ * Putting this here to demonstrate what I think is a current gap in our validation.
+ * Say that you get a patch from a client that has altered a range (or other) constraint on a type in the schema.
+ * Because we don't validate against the schema in patch updates, it's possible to get technically invalid data into the system.
+ */
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithOutOfRangeUpdateIsNotApplied)
+{
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    Engine->OnObjectMessage(ToServerParams(
+        mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, MakeAudioComponentWithVolume(0.5f) }));
+    Engine->ProcessPendingEntityOperations();
+
+    // I feel we should probably reject this patch, as it violated schema invariants (volume needs to be within 0 and 1)
+    Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 1, 0, false, false, { }, MakeAudioComponentWithVolume(1.5f) }));
+    Engine->ProcessPendingEntityOperations();
+
+    const auto* Audio = static_cast<const AudioSpaceComponent*>(Engine->FindSpaceEntityById(1)->GetComponent(0));
+    ASSERT_NE(Audio, nullptr);
+    EXPECT_NONFATAL_FAILURE(EXPECT_EQ(Audio->GetVolume(), 0.5f), "");
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeEngineCanBeDestructedAfterSystemsShutdown)
