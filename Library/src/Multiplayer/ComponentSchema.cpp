@@ -20,6 +20,10 @@
 #include "Common/Convert.h"
 #include "Common/Result.h"
 #include "Json/JsonSerializer.h"
+#include "Multiplayer/ComponentBaseKeys.h"
+#include "Multiplayer/ComponentSchemaHelpers.h"
+#include "Multiplayer/MCS/MCSTypes.h"
+#include "Multiplayer/MCSComponentPacker.h"
 
 #include <fmt/format.h>
 #include <rapidjson/document.h>
@@ -813,6 +817,62 @@ bool IsCompatible(const ComponentSchema& Original, const ComponentSchema& Update
                 const auto It = UpdatedByKey.find(Property.Key);
                 return It != UpdatedByKey.end() && It->second == Property;
             }));
+}
+
+bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
+    const std::map<uint16_t, mcs::ItemComponentData>& ComponentData, csp::common::LogSystem* LogSystem)
+{
+
+    for (const auto& [Key, Data] : ComponentData)
+    {
+        // Keys in the base range belong to every component (its name, its type, etc), and aren't described by schemas.
+        if (Key >= COMPONENT_BASE_KEYS_START)
+        {
+            continue;
+        }
+
+        const auto PropertySchema = std::find_if(
+            Schema.Properties.begin(), Schema.Properties.end(), [Key = Key](const ComponentProperty& Property) { return Property.Key == Key; });
+
+        /*
+         * If we couldn't find the property key in the schemas, then this is an unknown property to us.
+         * This is fine! We expect unknown properties, schemas evolve, we don't want to only allow lockstep versions to interoperate.
+         * However, warn the user, they may want to know
+         */
+        if (PropertySchema == Schema.Properties.end())
+        {
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Unknown property in entity {}, component {} '{}'. Property {} is not in the schema. It may have been "
+                                "written by a newer client, so its value has been kept.",
+                        EntityId, ComponentId, Schema.Name.c_str(), Key)
+                        .c_str());
+            }
+            continue;
+        }
+
+        /*
+         * This is a bit more severe. We know about the property, but it does not agree with us. Maybe the type has changed.
+         * This could lead to data corruption, and is not allowed, reject.
+         */
+        if (const auto Result = schema::Validate(*PropertySchema, csp::multiplayer::ToReplicatedValue(Data)); !Result)
+        {
+
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Error,
+                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Validation Error: {}. The component has "
+                                "not been created.",
+                        EntityId, ComponentId, Schema.Name.c_str(), Key, PropertySchema->Name.c_str(), Result.GetError().Description)
+                        .c_str());
+            }
+
+            return false;
+        }
+    }
+
+    return true;
 }
 
 } // namespace csp::multiplayer::schema

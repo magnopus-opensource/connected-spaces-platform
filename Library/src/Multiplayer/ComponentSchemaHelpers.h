@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include "CSP/Common/ReplicatedValue.h"
 #include "Common/Result.h"
 #include "Multiplayer/ComponentSchema.h"
 
@@ -22,6 +23,7 @@
 #include <fmt/ranges.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <type_traits>

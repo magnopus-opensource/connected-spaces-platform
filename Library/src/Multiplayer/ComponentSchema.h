@@ -23,11 +23,17 @@
 #include "CSP/Common/String.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 
 namespace csp::common
 {
 class LogSystem;
+}
+
+namespace csp::multiplayer::mcs
+{
+class ItemComponentData;
 }
 
 namespace csp::multiplayer::schema
@@ -89,5 +95,18 @@ csp::common::Array<ComponentSchema> ComponentSchemasFromJson(
 /// may be relaxed in future to permit changes that are unlikely to cause compatibility issues (e.g. updating a default value or exposing a property
 /// to scripting where it wasn't previously).
 bool IsCompatible(const ComponentSchema& Original, const ComponentSchema& Updated, csp::common::LogSystem* LogSystem = nullptr);
+
+///
+/// @brief Validate the properties of a component received from our MCS formatted data source against our known schema.
+/// Returns false if any property has an invalid value (the wrong type, out of range, value is not one of the options, etc).
+/// Properties that aren't in the schema only log a warning, as they may have been written by an newer/experimenting/not-fully-conforming client.
+/// @param EntityId ID of the entity in question, only used for error message construction
+/// @param ComponentId ID of the component in question, only used for error message construction
+/// @param Schema The schema of the component we expect this component to be
+/// @param ComponentData The component data that we are checking in MCS format.
+/// @param LogSystem For Logging the error messages
+///
+bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
+    const std::map<uint16_t, mcs::ItemComponentData>& ComponentData, csp::common::LogSystem* LogSystem);
 
 } // namespace csp::multiplayer::schema
