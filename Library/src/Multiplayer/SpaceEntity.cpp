@@ -533,7 +533,11 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
         {
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Warning, fmt::format("Unknown Component TypeId: {}", TypeId).c_str());
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Unknown component type in entity {}, component {}: type {} is not in the schema. It may have been added by a newer "
+                                "client. The component has not been created.",
+                        Id, InstantiateId, TypeId)
+                        .c_str());
             }
             return nullptr;
         }
@@ -627,8 +631,11 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
     {
         if (LogSystem != nullptr)
         {
-            LogSystem->LogMsg(
-                csp::common::LogLevel::Warning, fmt::format("Unknown Component type of value: {}", static_cast<uint32_t>(InstantiateType)).c_str());
+            LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                fmt::format("Unsupported component type in entity {}, component {}: type {} can't be instantiated. This is probably a deprecated "
+                            "component type. The component has not been created.",
+                    Id, InstantiateId, TypeId)
+                    .c_str());
         }
         return nullptr;
     }
