@@ -505,13 +505,12 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     OfflineRealtimeEngine Engine { *SystemsManager.GetLogSystem() };
-    auto& ScriptSystem = *Engine.GetScriptSystem();
 
-    std::promise<csp::common::ScriptErrorData> ScriptErrorPromise;
+    std::promise<csp::multiplayer::ScriptErrorData> ScriptErrorPromise;
     auto ScriptErrorFuture = ScriptErrorPromise.get_future();
 
-    auto ScriptErrorCallback = [&ScriptErrorPromise](csp::common::ScriptErrorData Data) { ScriptErrorPromise.set_value(Data); };
-    ScriptSystem.SetScriptErrorCallback(ScriptErrorCallback);
+    auto ScriptErrorCallback = [&ScriptErrorPromise](csp::multiplayer::ScriptErrorData Data) { ScriptErrorPromise.set_value(Data); };
+    Engine.GetScriptSystem()->SetScriptErrorCallback(ScriptErrorCallback);
 
     const csp::common::String EntityName = "ScriptErrorTextEntity";
     SpaceEntity* Entity = nullptr;
@@ -527,7 +526,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
     ASSERT_FALSE(Entity->GetScript().Invoke());
 
     ASSERT_TRUE(ScriptErrorFuture.wait_for(10s) == std::future_status::ready) << "Timed out after 10s waiting for ScriptErrorCallback.";
-    const csp::common::ScriptErrorData Data = ScriptErrorFuture.get();
+    const csp::multiplayer::ScriptErrorData Data = ScriptErrorFuture.get();
 
     EXPECT_EQ(Data.ContextId, Entity->GetId());
     EXPECT_EQ(Data.ScriptName, "ScriptErrorTextEntity");
@@ -536,44 +535,29 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
     EXPECT_NE(ErrorText.find("not a function"), std::string::npos) << "GetErrorText() returned: " << ErrorText;
 }
 
-namespace
-{
-
-class NonOverridingScriptRunner : public csp::common::IJSScriptRunner
-{
-};
-
-} // namespace
-
-CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, InterfaceDefaultsThrowForScriptFileAndErrorCallback)
-{
-    NonOverridingScriptRunner Runner;
-    csp::common::IJSScriptRunner& Interface = Runner;
-
-    EXPECT_THROW(Interface.RunScriptFile(0, "assets/RunScriptFileError.js"), csp::common::InvalidInterfaceUseError);
-    EXPECT_THROW(Interface.SetScriptErrorCallback([](const csp::common::ScriptErrorData&) {}), csp::common::InvalidInterfaceUseError);
-}
-
-CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackAndScriptFileWorkThroughInterface)
+CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptSystemIsReachableThroughRealtimeEngineInterface)
 {
     csp::common::LogSystem LogSystem;
-    auto Instance = ScriptSystem::MakeInitialised(LogSystem);
-    csp::common::IJSScriptRunner& Runner = *Instance;
+    OfflineRealtimeEngine Engine { LogSystem };
+    csp::common::IRealtimeEngine& Interface = Engine;
+    ScriptSystem* Scripts = Interface.GetScriptSystem();
+    ASSERT_EQ(Scripts, Engine.GetScriptSystem());
 
     constexpr int64_t ContextId = 1;
-    ASSERT_TRUE(Runner.CreateContext(ContextId, []() { return csp::common::String("InterfaceErrorScript"); }));
+    ASSERT_TRUE(Scripts->CreateContext(ContextId, []() { return csp::common::String("ForwardingScript"); }));
 
-    std::vector<csp::common::ScriptErrorData> Errors;
-    Runner.SetScriptErrorCallback([&Errors](const csp::common::ScriptErrorData& Data) { Errors.push_back(Data); });
+    std::vector<csp::multiplayer::ScriptErrorData> Errors;
+    Scripts->SetScriptErrorCallback([&Errors](const csp::multiplayer::ScriptErrorData& Data) { Errors.push_back(Data); });
 
-    EXPECT_FALSE(Runner.RunScript(ContextId, "throw new Error(\"Interface failure\");"));
+    EXPECT_TRUE(Scripts->RunScript(ContextId, "const Value = 1;"));
+    EXPECT_FALSE(Scripts->RunScript(ContextId, "throw new Error(\"Forwarding failure\");"));
 
     ASSERT_EQ(Errors.size(), 1u);
     EXPECT_EQ(Errors[0].ContextId, ContextId);
-    EXPECT_EQ(Errors[0].ScriptName, "InterfaceErrorScript");
-    EXPECT_NE(std::string(Errors[0].ErrorMessage.c_str()).find("Interface failure"), std::string::npos);
+    EXPECT_EQ(Errors[0].ScriptName, "ForwardingScript");
+    EXPECT_NE(std::string(Errors[0].ErrorMessage.c_str()).find("Forwarding failure"), std::string::npos);
 
-    EXPECT_FALSE(Runner.RunScriptFile(ContextId, "assets/DoesNotExist.js"));
+    EXPECT_FALSE(Scripts->RunScriptFile(ContextId, "assets/DoesNotExist.js"));
 
-    Runner.DestroyContext(ContextId);
+    Scripts->DestroyContext(ContextId);
 }

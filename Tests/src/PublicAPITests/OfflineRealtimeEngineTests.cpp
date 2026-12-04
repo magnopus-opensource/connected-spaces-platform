@@ -1110,8 +1110,8 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEnginesHaveSeparate
     OfflineRealtimeEngine EngineA { LogSystem };
     OfflineRealtimeEngine EngineB { LogSystem };
 
-    csp::common::IJSScriptRunner* RunnerA = EngineA.GetScriptSystem();
-    csp::common::IJSScriptRunner* RunnerB = EngineB.GetScriptSystem();
+    ScriptSystem* RunnerA = EngineA.GetScriptSystem();
+    ScriptSystem* RunnerB = EngineB.GetScriptSystem();
 
     ASSERT_NE(RunnerA, nullptr);
     ASSERT_NE(RunnerB, nullptr);
@@ -1125,19 +1125,6 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEnginesHaveSeparate
     RunnerB->DestroyContext(SharedContextId);
 }
 
-CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, InjectedScriptRunnerIsReturnedByGetScriptSystem)
-{
-    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
-    auto Runner = ScriptSystem::MakeInitialised(LogSystem);
-
-    OfflineRealtimeEngine Engine { LogSystem, Runner };
-
-    EXPECT_EQ(Engine.GetScriptSystem(), Runner.get());
-
-    csp::common::IRealtimeEngine& Interface = Engine;
-    EXPECT_EQ(Interface.GetScriptSystem(), Runner.get());
-}
-
 CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerEngine)
 {
     auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
@@ -1145,10 +1132,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerE
     OfflineRealtimeEngine EngineA { LogSystem };
     OfflineRealtimeEngine EngineB { LogSystem };
 
-    std::vector<csp::common::ScriptErrorData> ErrorsA;
-    std::vector<csp::common::ScriptErrorData> ErrorsB;
-    EngineA.GetScriptSystem()->SetScriptErrorCallback([&ErrorsA](const csp::common::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
-    EngineB.GetScriptSystem()->SetScriptErrorCallback([&ErrorsB](const csp::common::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
+    std::vector<csp::multiplayer::ScriptErrorData> ErrorsA;
+    std::vector<csp::multiplayer::ScriptErrorData> ErrorsB;
+    EngineA.GetScriptSystem()->SetScriptErrorCallback([&ErrorsA](const csp::multiplayer::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
+    EngineB.GetScriptSystem()->SetScriptErrorCallback([&ErrorsB](const csp::multiplayer::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
 
     auto [Entity] = AWAIT(&EngineB, CreateEntity, "EngineBEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
     ASSERT_NE(Entity, nullptr);

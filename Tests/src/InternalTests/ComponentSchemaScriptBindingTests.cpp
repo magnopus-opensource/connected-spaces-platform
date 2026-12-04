@@ -44,8 +44,7 @@ class TestFixture final
 {
 public:
     TestFixture(const csp::common::Array<Schema>& AdditionalComponents)
-        : ScriptSystem(csp::multiplayer::ScriptSystem::MakeInitialised(LogSystem))
-        , Engine(LogSystem, *ScriptSystem, AdditionalComponents)
+        : Engine(LogSystem, AdditionalComponents)
     {
         LogSystem.SetSystemLevel(csp::common::LogLevel::VeryVerbose);
         LogSystem.SetLogCallback([](auto, const auto& Message) { std::cerr << Message.c_str() << std::endl; });
@@ -165,7 +164,7 @@ public:
 
         auto Assertions = std::vector<ScriptResult::Assertion>();
 
-        auto& Module = *static_cast<qjs::Context::Module*>(ScriptSystem->GetModule(Entity.Ref.GetId(), "CSPTest"));
+        auto& Module = *static_cast<qjs::Context::Module*>(Engine.GetScriptSystem()->GetModule(Entity.Ref.GetId(), "CSPTest"));
         Module.function("assert", [&](bool Passed, std::string Explanation) { Assertions.push_back({ Passed, std::move(Explanation) }); });
 
         const auto Succeeded = Entity.Ref.GetScript().Invoke();
@@ -178,7 +177,6 @@ public:
 
 private:
     csp::common::LogSystem LogSystem;
-    std::shared_ptr<csp::multiplayer::ScriptSystem> ScriptSystem;
     csp::multiplayer::OfflineRealtimeEngine Engine;
 };
 

@@ -24,6 +24,7 @@
 
 namespace csp::multiplayer
 {
+class ScriptSystem;
 class SpaceTransform;
 class SpaceEntity;
 class SpaceEntityStatePatcher;
@@ -65,7 +66,6 @@ typedef std::function<void()> EntityFetchStartedCallback;
 typedef std::function<void(uint32_t)> EntityFetchCompleteCallback;
 
 class LoginState;
-class IJSScriptRunner;
 
 // This, frustratingly, cannot be an in-class type due to the code generator.
 /// @brief Enum of concrete types of RealtimeEngines.
@@ -108,7 +108,7 @@ public:
     /// @brief Returns the concrete type of the instantiation of the abstract IRealtimeEngine.
     virtual RealtimeEngineType GetRealtimeEngineType() const = 0;
 
-    virtual IJSScriptRunner* GetScriptSystem() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    virtual csp::multiplayer::ScriptSystem* GetScriptSystem() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
 
     /***** ENTITY MANAGEMENT *************************************************/
 
