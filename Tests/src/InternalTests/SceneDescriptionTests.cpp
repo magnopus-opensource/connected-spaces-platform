@@ -616,6 +616,12 @@ TEST_P(SceneDescriptionPropertyValidation, SceneDescriptionPropertyValidationTes
     {
         // Components with an invalid property or an unknown type aren't created.
         ASSERT_EQ(Entities[0]->GetComponent(0), nullptr);
+
+        // We havn't made a component, but let's make sure that the ID was reserved, as not making a component that exists in the upstream data source
+        // should reserve the ID. If the ID wasn't reserved, it'd still be assigning 0.
+        const auto* NewComponent = Entities[0]->AddComponent(ComponentType::StaticModel);
+        ASSERT_NE(NewComponent, nullptr);
+        EXPECT_NE(NewComponent->GetId(), 0);
         return;
     }
 
