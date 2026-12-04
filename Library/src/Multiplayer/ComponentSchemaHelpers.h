@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include "CSP/Common/ReplicatedValue.h"
 #include "Common/Result.h"
 #include "Multiplayer/ComponentSchema.h"
 
@@ -22,12 +23,24 @@
 #include <fmt/ranges.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <type_traits>
 #include <unordered_map>
 #include <variant>
 #include <vector>
+
+namespace csp::common
+{
+class LogSystem;
+}
+
+namespace csp::multiplayer::mcs
+{
+class ItemComponentData;
+}
 
 namespace csp::multiplayer::schema
 {
@@ -333,5 +346,13 @@ inline bool IsScriptable(const ComponentSchema& Schema)
 
     return IsScriptable(Schema.Name) && Schema.IsScriptable.value_or(true) && HasScriptableProperties(Schema.Properties);
 }
+
+/*
+ * Validate the properties of a component received from MCS against our known schema.
+ * Returns false if any property has an invalid value (the wrong type, out of range or not one of the options).
+ * Properties that aren't in the schema only log a warning, as they may have been written by a newer client.
+ */
+bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
+    const std::map<uint16_t, mcs::ItemComponentData>& ComponentData, csp::common::LogSystem* LogSystem);
 
 } // namespace csp::multiplayer::schema
