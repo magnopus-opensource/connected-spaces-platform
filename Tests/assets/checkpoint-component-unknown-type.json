@@ -1,0 +1,36 @@
+{
+    "checkpointVersion": 1,
+    "data": {
+        "objectMessages": [
+            {
+                "id": 1,
+                "prefabId": 2,
+                "isTransferable": true,
+                "isPersistent": true,
+                "components": {
+                    "64511": {
+                        "$type": "ComponentData[[String]]",
+                        "item": "TestEntity"
+                    },
+                    "0": {
+                        "$type": "ComponentData[[Dictionary[[UInt16],[ComponentData]]]]",
+                        "item": {
+                            "0": {
+                                "$type": "ComponentData[[String]]",
+                                "item": "SomeValue"
+                            },
+                            "64511": {
+                                "$type": "ComponentData[[String]]",
+                                "item": "MyComponent"
+                            },
+                            "64516": {
+                                "$type": "ComponentData[[UInt64]]",
+                                "item": 999999
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

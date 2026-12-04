@@ -47,6 +47,7 @@
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/OnlineRealtimeEngine.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
+#include "Multiplayer/ComponentSchemaHelpers.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
 #include "Multiplayer/MCS/MCSTypes.h"
 #include "Multiplayer/MCSComponentPacker.h"
@@ -489,11 +490,11 @@ uint16_t SpaceEntity::GenerateComponentId()
     // We want to also account for dirty components. If we're in a context that has them (online, patching), account for them, otherwise we can just
     // use an empty container (ie, ignore it)
     const auto& DirtyComponents
-        = StatePatcher != nullptr ? StatePatcher->GetDirtyComponents() : std::unordered_map<uint16_t, SpaceEntityStatePatcher::DirtyComponent> {};
+        = StatePatcher != nullptr ? StatePatcher->GetDirtyComponents() : std::unordered_map<uint16_t, SpaceEntityStatePatcher::DirtyComponent> { };
 
     for (;;)
     {
-        if (!Components.HasKey(NextId) && !(DirtyComponents.count(NextId) > 0))
+        if (!Components.HasKey(NextId) && !(DirtyComponents.count(NextId) > 0) && (!DiscardedComponentIds.contains(NextId)))
         {
             NextComponentId = NextId + 1;
 
@@ -532,7 +533,11 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
         {
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Warning, fmt::format("Unknown Component TypeId: {}", TypeId).c_str());
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Unknown component type in entity {}, component {}: type {} is not in the schema. It may have been added by a newer "
+                                "client. The component has not been created.",
+                        Id, InstantiateId, TypeId)
+                        .c_str());
             }
             return nullptr;
         }
@@ -626,8 +631,11 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
     {
         if (LogSystem != nullptr)
         {
-            LogSystem->LogMsg(
-                csp::common::LogLevel::Warning, fmt::format("Unknown Component type of value: {}", static_cast<uint32_t>(InstantiateType)).c_str());
+            LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                fmt::format("Unsupported component type in entity {}, component {}: type {} can't be instantiated. This is probably a deprecated "
+                            "component type. The component has not been created.",
+                    Id, InstantiateId, TypeId)
+                    .c_str());
         }
         return nullptr;
     }
@@ -949,29 +957,58 @@ void SpaceEntity::AddComponentFromItemComponentData(uint16_t ComponentId, const 
     auto ComponentDataMap = std::get<std::map<uint16_t, mcs::ItemComponentData>>(ComponentData.GetValue());
     const auto TypeId = std::get<uint64_t>(ComponentDataMap[COMPONENT_KEY_COMPONENTTYPE].GetValue());
 
+    // If we are a known type
     if (TypeId != static_cast<uint64_t>(ComponentType::Invalid))
     {
+        // Technically, we may not have a schema registry (Would be nice if this was an invariant, not sure why it's a nullable pointer)
+        const auto* ComponentSchema = SchemaRegistry ? SchemaRegistry->Find(TypeId) : nullptr;
+
+        /*
+         * If the component is null (ie, we don't know about the component type) or the properties
+         * of the component are inconsistent with the schema, do not instantiate it.
+         *
+         * This still feels sort of inconsistent, we're fine with unknown but not-invalid properties, but not fine with unknown but not-invalid
+         * component types. We're safe from blowing away data, so long as we make sure not to reuse the discarded component ID (remember, the
+         * component exists on the server/data source, we just don't know what it is), but it might be to actually just instantiate an "unknown
+         * component" regardless, so we can bring this unknown data into the system and treat it the same as everything else.
+         */
+
+        // Validate properties first, might seem backwards, but don't want to instantiate a component pointlessly
+        if (ComponentSchema != nullptr && !ValidateComponentProperties(Id, ComponentId, *ComponentSchema, ComponentDataMap, LogSystem))
+        {
+            DiscardedComponentIds.insert(ComponentId);
+            return;
+        }
+
+        // May return null, if the component type is unknown to us. Does not allocate when returning null, although having the validation and the
+        // allocation together like this is a bit of a smell, means we have to duplicate the DiscardedComponentIds insert (or else perform a deletion
+        // if the property validation fails)
         auto* Component = InstantiateComponent(ComponentId, TypeId);
 
-        // if Component == nullptr component has not been instantiated, so is skipped.
-        if (Component != nullptr)
+        // Unknown component type, do not instantiate
+        if (Component == nullptr)
         {
-            for (const auto& PatchComponentPair : ComponentDataMap)
-            {
-                if (PatchComponentPair.first == COMPONENT_KEY_COMPONENTTYPE)
-                {
-                    // We don't store the type inside our component properties
-                    continue;
-                }
-
-                csp::common::ReplicatedValue Property = ToReplicatedValue(PatchComponentPair.second);
-
-                Component->Properties[PatchComponentPair.first] = Property;
-                Component->OnCreated();
-            }
-            std::scoped_lock ComponentsLocker(ComponentsLock);
-            Components[ComponentId] = Component;
+            DiscardedComponentIds.insert(ComponentId);
+            return;
         }
+
+        // At this point, we're definitely instantiating a component on this entity.
+        for (const auto& PatchComponentPair : ComponentDataMap)
+        {
+            if (PatchComponentPair.first == COMPONENT_KEY_COMPONENTTYPE)
+            {
+                // We don't store the type inside our component properties
+                continue;
+            }
+
+            csp::common::ReplicatedValue Property = ToReplicatedValue(PatchComponentPair.second);
+
+            Component->Properties[PatchComponentPair.first] = Property;
+            Component->OnCreated(); // TODO, i think this is a bug, should be outside the loop, this is dispatching per-property
+        }
+
+        std::scoped_lock ComponentsLocker(ComponentsLock);
+        Components[ComponentId] = Component;
     }
 }
 
@@ -1017,6 +1054,14 @@ ComponentUpdateInfo SpaceEntity::AddComponentFromItemComponentDataPatch(uint16_t
     }
     case ComponentUpdateType::Add:
     {
+        const auto* ComponentSchema = SchemaRegistry ? SchemaRegistry->Find(PatchComponentType) : nullptr;
+
+        if (ComponentSchema != nullptr && !ValidateComponentProperties(Id, ComponentId, *ComponentSchema, ComponentDataMap, LogSystem))
+        {
+            DiscardedComponentIds.insert(ComponentId);
+            break;
+        }
+
         auto* Component = InstantiateComponent(ComponentId, PatchComponentType);
         // if Component != nullptr component has not been Instantiate, so is skipped.
         if (Component != nullptr)
@@ -1037,6 +1082,11 @@ ComponentUpdateInfo SpaceEntity::AddComponentFromItemComponentDataPatch(uint16_t
 
             AddComponentDirect(ComponentId, Component, false);
             Component->OnCreated();
+        }
+        else
+        {
+            /* Adding an unknown component type in a patch, we do nothing, but make sure to record the ID so we don't reuse it and blow away data */
+            DiscardedComponentIds.insert(ComponentId);
         }
         break;
     }

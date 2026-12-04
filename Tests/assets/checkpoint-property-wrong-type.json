@@ -1,0 +1,36 @@
+{
+    "checkpointVersion": 1,
+    "data": {
+        "objectMessages": [
+            {
+                "id": 1,
+                "prefabId": 2,
+                "isTransferable": true,
+                "isPersistent": true,
+                "components": {
+                    "64511": {
+                        "$type": "ComponentData[[String]]",
+                        "item": "TestEntity"
+                    },
+                    "0": {
+                        "$type": "ComponentData[[Dictionary[[UInt16],[ComponentData]]]]",
+                        "item": {
+                            "8": {
+                                "$type": "ComponentData[[String]]",
+                                "item": "Loud"
+                            },
+                            "64511": {
+                                "$type": "ComponentData[[String]]",
+                                "item": "MyAudio"
+                            },
+                            "64516": {
+                                "$type": "ComponentData[[UInt64]]",
+                                "item": 17
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
