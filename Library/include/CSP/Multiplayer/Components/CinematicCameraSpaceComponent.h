@@ -46,6 +46,7 @@ enum class CinematicCameraPropertyKeys : uint16_t
     ThirdPartyComponentRef,
     FocusDistance,
     DepthOfFieldEnabled,
+    IsVisible,
     Num
 };
 
@@ -191,6 +192,14 @@ public:
     /// Note: reserved for future use, do not implement on clients
     /// @param Value boolean : IsViewerCamera Flag
     void SetIsViewerCamera(bool Value);
+
+    /// @brief Checks if the component is visible when in default mode.
+    /// @return True if the component is visible, false otherwise.
+    bool GetIsVisible() const;
+
+    /// @brief Sets if the component is visible when in default mode.
+    /// @param InValue True if the component is visible, false otherwise.
+    void SetIsVisible(bool InValue);
 
     /// \addtogroup IEnableableComponent
     /// @{

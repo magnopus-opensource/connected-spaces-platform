@@ -89,6 +89,7 @@ CSP_PUBLIC_TEST(CSPEngine, CinematicCameraTests, CinematicCameraComponentTest)
     EXPECT_FLOAT_EQ(CinematicCamera->GetFocusDistance(), 5.0f);
     EXPECT_FALSE(CinematicCamera->GetDepthOfFieldEnabled());
     EXPECT_FALSE(CinematicCamera->GetIsViewerCamera());
+    EXPECT_TRUE(CinematicCamera->GetIsVisible());
 
     // Set the new values
     CinematicCamera->SetFocalLength(2.0f);
@@ -104,6 +105,7 @@ CSP_PUBLIC_TEST(CSPEngine, CinematicCameraTests, CinematicCameraComponentTest)
     CinematicCamera->SetFocusDistance(1.0f);
     CinematicCamera->SetDepthOfFieldEnabled(true);
     CinematicCamera->SetIsViewerCamera(true);
+    CinematicCamera->SetIsVisible(false);
 
     EXPECT_FLOAT_EQ(CinematicCamera->GetFocalLength(), 2.0f);
     EXPECT_EQ(CinematicCamera->GetPosition(), csp::common::Vector3(3, 2, 1));
@@ -118,6 +120,7 @@ CSP_PUBLIC_TEST(CSPEngine, CinematicCameraTests, CinematicCameraComponentTest)
     EXPECT_FLOAT_EQ(CinematicCamera->GetFocusDistance(), 1.0f);
     EXPECT_TRUE(CinematicCamera->GetDepthOfFieldEnabled());
     EXPECT_TRUE(CinematicCamera->GetIsViewerCamera());
+    EXPECT_FALSE(CinematicCamera->GetIsVisible());
 
     auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
 
@@ -247,6 +250,7 @@ CSP_PUBLIC_TEST(CSPEngine, CinematicCameraTests, CinematicCameraScriptInterfaceT
         cinematicCamera.isEnabled = false;
         cinematicCamera.focusDistance = 10.0;
         cinematicCamera.depthOfFieldEnabled = true;
+        cinematicCamera.isVisible = false;
     )xx";
 
     CreatedObject->GetScript().SetScriptSource(CinematicCameraScriptText.c_str());
@@ -268,6 +272,7 @@ CSP_PUBLIC_TEST(CSPEngine, CinematicCameraTests, CinematicCameraScriptInterfaceT
     EXPECT_FALSE(CinematicCamera->GetIsEnabled());
     EXPECT_FLOAT_EQ(CinematicCamera->GetFocusDistance(), 10.0f);
     EXPECT_TRUE(CinematicCamera->GetDepthOfFieldEnabled());
+    EXPECT_FALSE(CinematicCamera->GetIsVisible());
 
     auto [ExitSpaceResult] = AWAIT_PRE(SpaceSystem, ExitSpace, RequestPredicate);
 
