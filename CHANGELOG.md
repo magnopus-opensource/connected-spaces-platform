@@ -2,12 +2,14 @@
 
 All notable changes to this project will be documented in this file. For compiled binaries, deployment packages, and version-specific artifacts, please visit our [GitHub Releases](https://github.com/magnopus-opensource/connected-spaces-platform/releases).
 
-## [7.4.0]
+## [7.5.0]
 
 ### 🍰 🙌 New Features
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
+
+## [7.4.0]
 
 ### 💫 💥 Code Refactors
 
