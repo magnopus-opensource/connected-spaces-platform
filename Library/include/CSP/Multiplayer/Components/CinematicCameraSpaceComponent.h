@@ -195,11 +195,11 @@ public:
 
     /// @brief Checks if the component is visible when in default mode.
     /// @return True if the component is visible, false otherwise.
-    virtual bool GetIsVisible() const;
+    bool GetIsVisible() const;
 
     /// @brief Sets if the component is visible when in default mode.
     /// @param InValue True if the component is visible, false otherwise.
-    virtual void SetIsVisible(bool InValue);
+    void SetIsVisible(bool InValue);
 
     /// \addtogroup IEnableableComponent
     /// @{
