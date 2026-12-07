@@ -21,6 +21,16 @@ All notable changes to this project will be documented in this file. For compile
 
 ### 🍰 🙌 New Features
 
+- [OF-1781] feat: Codify reactions to invalid or unexpected component data by @MAG-ElliotMorris 
+  CSP will now error or warn much more descriptively when recieving component data that is either not in, or incompatible with, the provided schema.
+  This change preserves and codifies much of the pre-existing behaviour with tests and logs, but does not imply that this is the way things should
+  be long term, there is an argument that our reactions are inconsistent.
+  When we recieve a component that is not in the schema, we do not instantiate the component (this behaviour is unchanged)
+  When we recieve property data on a known component that is incompatible with the schema, we do not instantiate the component (new behaviour)
+  When we recieve property data on a known component that is unknown to us, we instantiate the component, as it may merely be a new client version.
+  Logs are given in all of these cases telling the user what has happened.
+  In addition, when we do not instantiate a component for whatever reason, we now exclude that component ID from subsequent component instantiations, preventing us from reusing an ID that exists on an upstream data source, preventing a situation where we could accidentally overwrite unknown data.
+
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
   
