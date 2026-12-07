@@ -225,7 +225,7 @@ public:
     void __CauseFailure();
 
 private:
-    MultiplayerConnection(const MultiplayerConnection& InBoundConnection);
+    MultiplayerConnection(const MultiplayerConnection&) = delete;
 
     typedef std::function<void(std::exception_ptr)> ExceptionCallbackHandler;
 

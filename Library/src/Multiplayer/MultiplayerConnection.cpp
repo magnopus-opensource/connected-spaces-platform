@@ -181,20 +181,6 @@ csp::multiplayer::OnlineRealtimeEngine* MultiplayerConnection::GetOnlineRealtime
 
 void MultiplayerConnection::__CauseFailure() { WebSocketClient->__CauseFailure(); }
 
-MultiplayerConnection::MultiplayerConnection(const MultiplayerConnection& InBoundConnection)
-    : LogSystem(InBoundConnection.LogSystem)
-{
-    Connection = InBoundConnection.Connection;
-    WebSocketClient = InBoundConnection.WebSocketClient;
-    NetworkEventManager = InBoundConnection.NetworkEventManager;
-    ClientId = InBoundConnection.ClientId;
-    DisconnectionCallback = InBoundConnection.DisconnectionCallback;
-    ConnectionCallback = InBoundConnection.ConnectionCallback;
-    NetworkInterruptionCallback = InBoundConnection.NetworkInterruptionCallback;
-    EventBus = InBoundConnection.EventBus;
-    Connected = (InBoundConnection.Connected) ? true : false;
-}
-
 namespace
 {
     void RegisterNetworkInterruptedCallback(csp::multiplayer::ISignalRConnection* Connection, csp::common::LogSystem& LogSystem,
