@@ -75,17 +75,13 @@ public:
 
     /// @brief A factory function to construct and initialise in a single step.
     ///
-    /// At the CSP library level, all access to our `System` classes is through
-    /// the `SystemsManager` singleton, which creates and ultimately owns them.
-    /// As a general rule, there is only a single instance of each `System` in
-    /// the library, all centralised via that manager. As such, currently there
-    /// is a pattern to enforce that only the `SystemsManager` can instantiate
-    /// each `System` class via private constructors and friendship.
+    /// The `ScriptSystem` is not owned by the `SystemsManager`. Each realtime
+    /// engine (`OnlineRealtimeEngine` and `OfflineRealtimeEngine`) creates its own
+    /// instance through this function and owns it for the engine's lifetime.
+    /// Clients access it through `IRealtimeEngine::GetScriptSystem`.
     ///
-    /// However, this isn't strictly necessary, and makes testing in isolation difficult.
-    /// So, expose a public factory function which at the moment is mainly for
-    /// use in tests, but could just as well be used to instantiate the instance
-    /// in the `SystemsManager`.
+    /// The constructor is private, so this is the only way to create an instance.
+    /// It is also used by tests that need a `ScriptSystem` without a realtime engine.
     CSP_NO_EXPORT static std::unique_ptr<ScriptSystem> MakeInitialised(csp::common::LogSystem& LogSystem);
 
     /// @brief Attempts to execute a script in a given context.
