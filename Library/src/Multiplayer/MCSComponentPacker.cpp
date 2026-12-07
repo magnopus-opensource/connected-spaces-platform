@@ -75,7 +75,7 @@ csp::common::ReplicatedValue ToReplicatedValue(const std::vector<float>& Value)
     }
     else
     {
-        throw std::runtime_error("Unsupported float array size.");
+        throw std::runtime_error("Unsupported float array size");
     }
 }
 

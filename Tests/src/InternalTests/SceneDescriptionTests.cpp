@@ -649,6 +649,12 @@ INSTANTIATE_TEST_SUITE_P(SceneDescriptionTests, SceneDescriptionPropertyValidati
         std::make_tuple("assets/checkpoint-component-deprecated-type.json", "", 0u, std::optional<csp::common::ReplicatedValue> { },
             csp::common::LogLevel::Warning,
             "Unsupported component type in entity 1, component 0. Type 2 can't be instantiated. This is probably a deprecated component type. The "
-            "component has not been created.")));
+            "component has not been created."),
+        // A value that can't be converted to a ReplicatedValue at all: position is a Vector3, sent as a 5 element float array (only 2, 3 or 4
+        // convert, to Vector2/3/4).
+        std::make_tuple("assets/checkpoint-property-unsupported-array-size.json", "", static_cast<uint32_t>(AudioPropertyKeys::Position),
+            std::optional<csp::common::ReplicatedValue> { }, csp::common::LogLevel::Error,
+            "Incompatible property in entity 1, component 0 'Audio', property 0 'position'. Data Conversion Error: Unsupported float array "
+            "size. The component has not been created.")));
 
 }

@@ -853,10 +853,33 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
         }
 
         /*
+         * If we get something that can't be supported at the type level, like expecting a differently sized array, etc,
+         * then we error out as Incompatible.
+         */
+        csp::common::ReplicatedValue ConvertedValue = { };
+        try
+        {
+            ConvertedValue = csp::multiplayer::ToReplicatedValue(Data);
+        }
+        catch (const std::exception& ConversionError)
+        {
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Error,
+                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Data Conversion Error: {}. The component "
+                                "has not been created.",
+                        EntityId, ComponentId, Schema.Name.c_str(), Key, PropertySchema->Name.c_str(), ConversionError.what())
+                        .c_str());
+            }
+
+            return false;
+        }
+
+        /*
          * This is a bit more severe. We know about the property, but it does not agree with us. Maybe the type has changed.
          * This could lead to data corruption, and is not allowed, reject.
          */
-        if (const auto Result = schema::Validate(*PropertySchema, csp::multiplayer::ToReplicatedValue(Data)); !Result)
+        if (const auto Result = schema::Validate(*PropertySchema, ConvertedValue); !Result)
         {
 
             if (LogSystem != nullptr)
