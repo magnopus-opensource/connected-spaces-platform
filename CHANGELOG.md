@@ -8,6 +8,11 @@ All notable changes to this project will be documented in this file. For compile
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
+  
+### 💫 💥 Code Refactors
+
+- [NT-0] refac: Convert fake wrapper gen interfaces to real abstract interfaces by @MAG-ElliotMorris. 
+  Previously, we had faked abstract interfaces due to wrapper generator limitations, which are no longer a problem.
 
 ## [7.4.0]
 
