@@ -32,12 +32,12 @@ All notable changes to this project will be documented in this file. For compile
 
   The following breaking changes have been made:
   - `SystemsManager::GetScriptSystem()` has been removed. Use `IRealtimeEngine::GetScriptSystem()` instead, which returns
-    the engine's `csp::multiplayer::ScriptSystem*`. The returned pointer is only valid for the lifetime of the engine.
+    a reference to the engine's `csp::multiplayer::ScriptSystem`. The reference is only valid for the lifetime of the engine.
   - `csp::systems::ScriptSystem` is now `csp::multiplayer::ScriptSystem` (`CSP/Multiplayer/Script/ScriptSystem.h`).
   - The `IJSScriptRunner` interface has been removed.
   - The `OnlineRealtimeEngine` and `OfflineRealtimeEngine` constructors no longer take an `IJSScriptRunner&`.
   - The `SpaceEntity(IRealtimeEngine*, IJSScriptRunner&, LogSystem*)` constructor now takes a `ScriptSystem&`. Pass
-    `*RealtimeEngine->GetScriptSystem()`.
+    `RealtimeEngine->GetScriptSystem()`.
   - `ScriptErrorData` and `ScriptErrorCallbackHandler` have moved from `csp::systems` to `csp::multiplayer`, alongside `ScriptSystem`.
   - Script error callbacks, module sources and script contexts now exist on the engines.
 

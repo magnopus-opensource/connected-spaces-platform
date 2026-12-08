@@ -144,7 +144,7 @@ public:
     /// @brief Returns the concrete type of the instantiation of the abstract IRealtimeEngine.
     virtual csp::common::RealtimeEngineType GetRealtimeEngineType() const override;
 
-    virtual ScriptSystem* GetScriptSystem() const override;
+    virtual ScriptSystem& GetScriptSystem() const override;
 
     /***** ENTITY MANAGEMENT *************************************************/
 

@@ -1110,19 +1110,17 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEnginesHaveSeparate
     OfflineRealtimeEngine EngineA { LogSystem };
     OfflineRealtimeEngine EngineB { LogSystem };
 
-    ScriptSystem* RunnerA = EngineA.GetScriptSystem();
-    ScriptSystem* RunnerB = EngineB.GetScriptSystem();
+    ScriptSystem& RunnerA = EngineA.GetScriptSystem();
+    ScriptSystem& RunnerB = EngineB.GetScriptSystem();
 
-    ASSERT_NE(RunnerA, nullptr);
-    ASSERT_NE(RunnerB, nullptr);
-    EXPECT_NE(RunnerA, RunnerB);
+    EXPECT_NE(&RunnerA, &RunnerB);
 
     constexpr int64_t SharedContextId = 42;
-    EXPECT_TRUE(RunnerA->CreateContext(SharedContextId, nullptr));
-    EXPECT_TRUE(RunnerB->CreateContext(SharedContextId, nullptr));
+    EXPECT_TRUE(RunnerA.CreateContext(SharedContextId, nullptr));
+    EXPECT_TRUE(RunnerB.CreateContext(SharedContextId, nullptr));
 
-    RunnerA->DestroyContext(SharedContextId);
-    RunnerB->DestroyContext(SharedContextId);
+    RunnerA.DestroyContext(SharedContextId);
+    RunnerB.DestroyContext(SharedContextId);
 }
 
 CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerEngine)
@@ -1134,8 +1132,8 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerE
 
     std::vector<csp::multiplayer::ScriptErrorData> ErrorsA;
     std::vector<csp::multiplayer::ScriptErrorData> ErrorsB;
-    EngineA.GetScriptSystem()->SetScriptErrorCallback([&ErrorsA](const csp::multiplayer::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
-    EngineB.GetScriptSystem()->SetScriptErrorCallback([&ErrorsB](const csp::multiplayer::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
+    EngineA.GetScriptSystem().SetScriptErrorCallback([&ErrorsA](const csp::multiplayer::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
+    EngineB.GetScriptSystem().SetScriptErrorCallback([&ErrorsB](const csp::multiplayer::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
 
     auto [Entity] = AWAIT(&EngineB, CreateEntity, "EngineBEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
     ASSERT_NE(Entity, nullptr);
@@ -1162,7 +1160,6 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, OwningEngineLoadsSceneDes
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
     OfflineRealtimeEngine Engine { SceneDescription, LogSystem };
 
-    EXPECT_NE(Engine.GetScriptSystem(), nullptr);
     EXPECT_EQ(Engine.GetNumEntities(), 1u);
 }
 
@@ -1173,7 +1170,5 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, HelperMadeEnginesOwnSepar
     std::unique_ptr<OfflineRealtimeEngine> OfflineEngine { SystemsManager.MakeOfflineRealtimeEngine() };
     std::unique_ptr<OnlineRealtimeEngine> OnlineEngine { SystemsManager.MakeOnlineRealtimeEngine() };
 
-    ASSERT_NE(OfflineEngine->GetScriptSystem(), nullptr);
-    ASSERT_NE(OnlineEngine->GetScriptSystem(), nullptr);
-    EXPECT_NE(OfflineEngine->GetScriptSystem(), OnlineEngine->GetScriptSystem());
+    EXPECT_NE(&OfflineEngine->GetScriptSystem(), &OnlineEngine->GetScriptSystem());
 }

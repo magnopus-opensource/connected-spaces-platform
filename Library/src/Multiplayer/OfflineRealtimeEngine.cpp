@@ -67,7 +67,7 @@ void OfflineSpaceEntityEventHandler::OnEvent(const csp::events::Event& InEvent)
     }
 }
 
-ScriptSystem* OfflineRealtimeEngine::GetScriptSystem() const { return ScriptRunner.get(); }
+ScriptSystem& OfflineRealtimeEngine::GetScriptSystem() const { return *ScriptRunner; }
 
 csp::common::RealtimeEngineType OfflineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Offline; }
 

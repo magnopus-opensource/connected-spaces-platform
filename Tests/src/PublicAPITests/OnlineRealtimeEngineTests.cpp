@@ -470,7 +470,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, DestroyEntitySe
                     const auto ExceptionPtr = std::exception_ptr { nullptr };
 
                     // Create a space entity patch
-                    SpaceEntity Entity { RealtimeEngine.get(), *RealtimeEngine->GetScriptSystem(),
+                    SpaceEntity Entity { RealtimeEngine.get(), RealtimeEngine->GetScriptSystem(),
                         csp::systems::SystemsManager::Get().GetLogSystem() };
                     csp::multiplayer::mcs::ObjectPatch Patch = Entity.GetStatePatcher()->CreateObjectPatch();
                     csp::multiplayer::SignalRSerializer Serializer;

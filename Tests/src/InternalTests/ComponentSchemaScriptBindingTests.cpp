@@ -164,7 +164,7 @@ public:
 
         auto Assertions = std::vector<ScriptResult::Assertion>();
 
-        auto& Module = *static_cast<qjs::Context::Module*>(Engine.GetScriptSystem()->GetModule(Entity.Ref.GetId(), "CSPTest"));
+        auto& Module = *static_cast<qjs::Context::Module*>(Engine.GetScriptSystem().GetModule(Entity.Ref.GetId(), "CSPTest"));
         Module.function("assert", [&](bool Passed, std::string Explanation) { Assertions.push_back({ Passed, std::move(Explanation) }); });
 
         const auto Succeeded = Entity.Ref.GetScript().Invoke();

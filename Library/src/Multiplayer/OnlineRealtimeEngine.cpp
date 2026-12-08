@@ -245,7 +245,7 @@ std::deque<csp::multiplayer::SpaceEntity*>* OnlineRealtimeEngine::GetPendingAdds
 
 MultiplayerConnection* OnlineRealtimeEngine::GetMultiplayerConnectionInstance() const { return MultiplayerConnectionInst; }
 
-ScriptSystem* OnlineRealtimeEngine::GetScriptSystem() const { return ScriptRunner.get(); }
+ScriptSystem& OnlineRealtimeEngine::GetScriptSystem() const { return *ScriptRunner; }
 
 csp::common::RealtimeEngineType OnlineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Online; }
 
