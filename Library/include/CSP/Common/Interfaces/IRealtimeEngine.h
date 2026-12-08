@@ -17,7 +17,6 @@
 #pragma once
 
 #include "CSP/CSPCommon.h"
-#include "CSP/Common/Interfaces/InvalidInterfaceUserError.h"
 #include "CSP/Common/List.h"
 #include "CSP/Common/Optional.h"
 #include "CSP/Common/SharedEnums.h"
@@ -83,9 +82,9 @@ enum class RealtimeEngineType
  * of a connected space, primarily by responding to user input and managing updates
  * to entities within the space.
  *
- * Most users will use the OnlineMultiUserRealtimeEngine implementation to support online
+ * Most users will use the OnlineRealtimeEngine implementation to support online
  * experiences. However, other implementations exist for alternate use cases, such as
- * OnlineSingleUserRealtimeEngine for single-user flows inside an online space.
+ * OfflineRealtimeEngine for single-user flows.
  *
  * A RealtimeEngine should be created before entering a space, and provided to the EnterSpace
  * call. Users are responsible for deleting RealtimeEngines, CSP does not claim ownership.
@@ -98,8 +97,6 @@ enum class RealtimeEngineType
  * - @b Avatar: A specialization of Entity representing an avatar. Defined by whether the entity contains an AvatarSpaceComponent.
  * - @b Object: An entity that is not an avatar. Defined by that entity not containing an AvatarSpaceComponent.
  *
- * @important This type is not a true interface, instead throwing default implementations.
- *            This is due to wrapper generator constraints, hopefully temporary ones.
  */
 class CSP_API IRealtimeEngine
 {
@@ -108,7 +105,7 @@ public:
     virtual ~IRealtimeEngine() = default;
 
     /// @brief Returns the concrete type of the instantiation of the abstract IRealtimeEngine.
-    virtual RealtimeEngineType GetRealtimeEngineType() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    virtual RealtimeEngineType GetRealtimeEngineType() const = 0;
 
     /***** ENTITY MANAGEMENT *************************************************/
 
@@ -127,23 +124,7 @@ public:
     CSP_ASYNC_RESULT virtual void CreateAvatar(const csp::common::String& Name, const csp::common::String& UserId,
         const csp::multiplayer::SpaceTransform& SpaceTransform, bool IsVisible, csp::multiplayer::AvatarState AvatarState,
         const csp::common::String& AvatarId, csp::multiplayer::AvatarPlayMode AvatarPlayMode, csp::multiplayer::LocomotionModel LocomotionModel,
-        csp::multiplayer::EntityCreatedCallback Callback)
-    {
-        // Marking parameters as unused by casting them to void to suppress warnings.
-        // however this method is exported and the wrapper generator does not support that approach.
-        // C++ 17 adds support for the [[maybe_unused]] attribute, but again the wrapper generator does not support it.
-        (void)Name;
-        (void)UserId;
-        (void)SpaceTransform;
-        (void)IsVisible;
-        (void)AvatarState;
-        (void)AvatarId;
-        (void)AvatarPlayMode;
-        (void)LocomotionModel;
-        (void)Callback;
-
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+        csp::multiplayer::EntityCreatedCallback Callback) = 0;
 
     /// @brief Create and add a SpaceEntity, with relevant default values.
     /// @param Name csp::common::String : The name of the newly created SpaceEntity.
@@ -153,52 +134,24 @@ public:
     /// @param Callback csp::multiplayer::EntityCreatedCallback : A callback that executes when the creation is complete,
     /// which will provide a non-owning pointer to the new SpaceEntity so that it can be used on the local client.
     CSP_ASYNC_RESULT virtual void CreateEntity(const csp::common::String& Name, const csp::multiplayer::SpaceTransform& SpaceTransform,
-        const csp::common::Optional<uint64_t>& ParentID, csp::multiplayer::EntityCreatedCallback Callback)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Name;
-        (void)SpaceTransform;
-        (void)ParentID;
-        (void)Callback;
-    }
+        const csp::common::Optional<uint64_t>& ParentID, csp::multiplayer::EntityCreatedCallback Callback) = 0;
 
     /// @brief Destroy the specified entity.
     /// @param Entity csp::multiplayer::SpaceEntity : A non-owning pointer to the entity to be destroyed.
     /// @param Callback csp::multiplayer::CallbackHandler : A callback that executes when the entity destruction is complete.
-    CSP_ASYNC_RESULT virtual void DestroyEntity(csp::multiplayer::SpaceEntity* Entity, csp::multiplayer::CallbackHandler Callback)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Entity;
-        (void)Callback;
-    }
+    CSP_ASYNC_RESULT virtual void DestroyEntity(csp::multiplayer::SpaceEntity* Entity, csp::multiplayer::CallbackHandler Callback) = 0;
 
     /// @brief Adds an entity to the set of selected entities
     /// @param Entity csp::multiplayer::SpaceEntity* Entity to set as selected
     /// @return True if the entity was succesfully added, false otherwise. Refer to your specific IRealtimeEngine instantiation for specific failure
     /// cases.
-    CSP_NO_EXPORT virtual bool AddEntityToSelectedEntities(csp::multiplayer::SpaceEntity* Entity)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Entity;
-    }
+    CSP_NO_EXPORT virtual bool AddEntityToSelectedEntities(csp::multiplayer::SpaceEntity* Entity) = 0;
 
     /// @brief Removes an entity to the set of selected entities
     /// @param Entity csp::multiplayer::SpaceEntity* Entity to set as selected
     /// @return True if the entity was succesfully removed, false otherwise. Refer to your specific IRealtimeEngine instantiation for specific failure
     /// cases.
-    CSP_NO_EXPORT virtual bool RemoveEntityFromSelectedEntities(csp::multiplayer::SpaceEntity* Entity)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Entity;
-    }
+    CSP_NO_EXPORT virtual bool RemoveEntityFromSelectedEntities(csp::multiplayer::SpaceEntity* Entity) = 0;
 
     /**
      * @brief Fetch space entities from the RealtimeEngine data source and perform initial setup to populate internal buffers
@@ -213,133 +166,73 @@ public:
      * been called, or an async job started with an intent to call it once fetch is complete.
      */
     CSP_NO_EXPORT virtual void FetchAllEntitiesAndPopulateBuffers(const csp::common::String& SpaceId, EntityFetchStartedCallback FetchStartedCallback)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)SpaceId;
-        (void)FetchStartedCallback;
-    }
+        = 0;
 
     /***** ENTITY ACCESS *****************************************************/
 
     /// @brief Finds the first found SpaceEntity of a matching Name.
     /// @param Name csp::common::String : The name to search.
     /// @return A non-owning pointer to the first found matching SpaceEntity.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceEntity(const csp::common::String& Name)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Name;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceEntity(const csp::common::String& Name) = 0;
 
     /// @brief Finds the first found SpaceEntity that has the ID EntityId.
     /// @param EntityId uint64_t : The Id to look for.
     /// @return A non-owning pointer to the first found matching SpaceEntity.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceEntityById(uint64_t EntityId)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)EntityId;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceEntityById(uint64_t EntityId) = 0;
 
     /// @brief Finds the first found SpaceEntity of a matching Name. The found SpaceEntity will contain an AvatarSpaceComponent.
     /// @param Name The name to search for.
     /// @return A pointer to the first found matching SpaceEntity.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceAvatar(const csp::common::String& Name)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Name;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceAvatar(const csp::common::String& Name) = 0;
 
     /// @brief Finds the first found SpaceEntity of a matching Name. The found SpaceEntity will not contain an AvatarSpaceComponent.
     /// @param Name The name to search for.
     /// @return A pointer to the first found matching SpaceEntity.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceObject(const csp::common::String& Name)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Name;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* FindSpaceObject(const csp::common::String& Name) = 0;
 
     /// @brief Get an Entity by its index.
     ///
     /// @param EntityIndex size_t : The index of the entity to get.
     /// @return A non-owning pointer to the entity at the given index.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* GetEntityByIndex(size_t EntityIndex)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)EntityIndex;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* GetEntityByIndex(size_t EntityIndex) = 0;
 
     /// @brief Get an Avatar by its index. The returned pointer will be an entity that contains an AvatarSpaceComponent.
     ///
     /// @param AvatarIndex size_t : The index of the avatar entity to get.
     /// @return A non-owning pointer to the avatar entity with the given index.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* GetAvatarByIndex(size_t AvatarIndex)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)AvatarIndex;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* GetAvatarByIndex(size_t AvatarIndex) = 0;
 
     /// @brief Get an Object by its index. The returned pointer will be an entity that does not contain an AvatarSpaceComponent.
     ///
     /// @param ObjectIndex size_t : The index of the object entity to get.
     /// @return A non-owning pointer to the object entity with the given index.
-    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* GetObjectByIndex(size_t ObjectIndex)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)ObjectIndex;
-    }
+    [[nodiscard]] virtual csp::multiplayer::SpaceEntity* GetObjectByIndex(size_t ObjectIndex) = 0;
 
     /// @brief Return all the entities currently known to the realtime engine.
     /// @warning This list may be extremely large.
     /// @return A non-owning pointer to a List of non-owning pointers to all entities.
-    [[nodiscard]] virtual const csp::common::List<csp::multiplayer::SpaceEntity*>* GetAllEntities() const
-    {
-        throw InvalidInterfaceUseError("Illegal user of \"abstract\" type.");
-    }
+    [[nodiscard]] virtual const csp::common::List<csp::multiplayer::SpaceEntity*>* GetAllEntities() const = 0;
 
     /// @brief Get the number of total entities in the system.
     /// @return The total number of entities.
-    virtual size_t GetNumEntities() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    virtual size_t GetNumEntities() const = 0;
 
     /// @brief Get the number of total Avatars in the system. Avatars are entities that contain AvatarSpaceComponents.
     /// @return The total number of Avatar entities.
-    virtual size_t GetNumAvatars() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    virtual size_t GetNumAvatars() const = 0;
 
     /// @brief Get the number of total Objects in the system. Objects are entities that do not contain AvatarSpaceComponents.
     /// @return The total number of object entities.
-    virtual size_t GetNumObjects() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    virtual size_t GetNumObjects() const = 0;
 
     /// @brief Retrieves all entities that exist at the root level (do not have a parent entity).
     /// @return A list of root entities containing non-owning pointers to entities.
-    [[nodiscard]] virtual const csp::common::List<csp::multiplayer::SpaceEntity*>* GetRootHierarchyEntities() const
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    [[nodiscard]] virtual const csp::common::List<csp::multiplayer::SpaceEntity*>* GetRootHierarchyEntities() const = 0;
 
     /// @brief "Resolves" the entity heirarchy for the given entity, setting all internal parent/child buffers correctly.
     /// This method is called whenever parent/child relationships are changed for a given entity, including when one is first created.
     /// @param Entity csp::multiplayer::SpaceEntity* : The Entity to resolve
-    CSP_NO_EXPORT virtual void ResolveEntityHierarchy(csp::multiplayer::SpaceEntity* Entity)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)Entity;
-    }
+    CSP_NO_EXPORT virtual void ResolveEntityHierarchy(csp::multiplayer::SpaceEntity* Entity) = 0;
 
     /// @brief Set Callback that notifies when the OnlineRealtimeEngine is in a valid state
     /// after entering a space, and entity mutation can begin. Users should not mutate entities before receiving this callback.
@@ -356,26 +249,20 @@ public:
 
     /// @brief Lock a mutex that guards against any changes to the entity list.
     /// If the mutex is already locked, will wait until it is able to acquire the lock. May cause deadlocks.
-    CSP_NO_EXPORT virtual void LockEntityUpdate() { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    CSP_NO_EXPORT virtual void LockEntityUpdate() = 0;
 
     /// @brief Attempt to lock a mutex that guards against any changes to the entity list.
     /// @return Whether the mutex successfully locked. The mutex should fail to lock if already locked in order to avoid deadlocks.
-    CSP_NO_EXPORT virtual bool TryLockEntityUpdate() { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    CSP_NO_EXPORT virtual bool TryLockEntityUpdate() = 0;
 
     /// @brief Unlock a mutex that guards against any changes to the entity list.
-    CSP_NO_EXPORT virtual void UnlockEntityUpdate() { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    CSP_NO_EXPORT virtual void UnlockEntityUpdate() = 0;
 
     /// @brief Create the state patcher to use for space entities created with this engine
     /// If your engine does not require a patch workflow, return null.
     /// @param SpaceEntity cs::multiplayer::SpaceEntity The SpaceEntity to create the patcher for.
     /// @return A pointer to a statepatcher, or null. Pointer ownership is transferred to the caller.
-    CSP_NO_EXPORT virtual csp::multiplayer::SpaceEntityStatePatcher* MakeStatePatcher(csp::multiplayer::SpaceEntity& SpaceEntity) const
-    {
-        throw InvalidInterfaceUseError("Illegal user of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)SpaceEntity;
-    }
+    CSP_NO_EXPORT virtual csp::multiplayer::SpaceEntityStatePatcher* MakeStatePatcher(csp::multiplayer::SpaceEntity& SpaceEntity) const = 0;
 
     /// @brief Checks if the given entity can be modified by this client.
     /// @details Modification in this context can mean any of the following:
@@ -387,13 +274,7 @@ public:
     /// @param SpaceEntity const csp::multiplayer::SpaceEntity* : The entity we are checking can be modified.
     /// @return csp::common::ModifiableStatus : The result of this operation signifying if the entity can be modified.
     /// Will return ModifiableStatus::Modifiable if the entity can be modified.
-    virtual csp::multiplayer::ModifiableStatus IsEntityModifiable(const csp::multiplayer::SpaceEntity* SpaceEntity) const
-    {
-        throw InvalidInterfaceUseError("Illegal user of \"abstract\" type.");
-
-        // Avoiding unused params, see comment in top method
-        (void)SpaceEntity;
-    }
+    virtual csp::multiplayer::ModifiableStatus IsEntityModifiable(const csp::multiplayer::SpaceEntity* SpaceEntity) const = 0;
 
 protected:
     // We want copies and moves and such to be possible for derived types, but they need to be sure to explicitly implement the behaviour.
