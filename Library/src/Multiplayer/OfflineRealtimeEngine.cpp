@@ -67,7 +67,7 @@ void OfflineSpaceEntityEventHandler::OnEvent(const csp::events::Event& InEvent)
     }
 }
 
-ScriptSystem& OfflineRealtimeEngine::GetScriptSystem() const { return *ScriptRunner; }
+ScriptSystem& OfflineRealtimeEngine::GetScriptSystem() const { return *ScriptSystem; }
 
 csp::common::RealtimeEngineType OfflineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Offline; }
 
@@ -115,7 +115,7 @@ void OfflineRealtimeEngine::PopulateFromSceneDescription(const CSPSceneDescripti
 {
     std::scoped_lock EntitiesLocker(EntitiesLock);
 
-    auto DeserializedEntities = SceneDescription.CreateEntities(*this, *ComponentRegistry, *LogSystem, *ScriptRunner);
+    auto DeserializedEntities = SceneDescription.CreateEntities(*this, *ComponentRegistry, *LogSystem, *ScriptSystem);
 
     for (size_t i = 0; i < DeserializedEntities.Size(); ++i)
     {
@@ -133,11 +133,11 @@ void OfflineRealtimeEngine::PopulateFromSceneDescription(const CSPSceneDescripti
 
 OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, const csp::common::Array<ComponentSchema>& AdditionalComponents)
     : LogSystem { &LogSystem }
-    , ScriptRunner { ScriptSystem::MakeInitialised(LogSystem) }
+    , ScriptSystem { ScriptSystem::MakeInitialised(LogSystem) }
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
     ScriptBinding = std::unique_ptr<EntityScriptBinding>(
-        EntityScriptBinding::BindEntitySystem(this, *ComponentRegistry, *this->LogSystem, *this->ScriptRunner));
+        EntityScriptBinding::BindEntitySystem(this, *ComponentRegistry, *this->LogSystem, *this->ScriptSystem));
 
     // Is this undefined behaviour? Probably only if we actually use the pointer during construction
     EventHandler = std::make_unique<csp::multiplayer::OfflineSpaceEntityEventHandler>(this);
@@ -147,7 +147,7 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, 
 
 OfflineRealtimeEngine::~OfflineRealtimeEngine()
 {
-    ScriptRunner->UnregisterScriptBinding(ScriptBinding.get());
+    ScriptSystem->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler.get());
 }
@@ -160,7 +160,7 @@ void csp::multiplayer::OfflineRealtimeEngine::CreateAvatar(const csp::common::St
     // Some of our interfaces use int64_t ... real bugs here.
     const uint64_t Id = NextId();
 
-    auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptRunner, *LogSystem, Id, Name, Transform, IsVisible,
+    auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptSystem, *LogSystem, Id, Name, Transform, IsVisible,
         0, false, false, AvatarId, State, AvatarPlayMode, LocomotionModel);
 
     std::scoped_lock EntitiesLocker(EntitiesLock);
@@ -177,7 +177,7 @@ void OfflineRealtimeEngine::CreateEntity(const csp::common::String& Name, const 
     // Some of our interfaces use int64_t ... real bugs here.
     uint64_t Id = NextId();
 
-    auto* NewEntity = new SpaceEntity { this, *ComponentRegistry, *ScriptRunner, LogSystem, SpaceEntityType::Object, Id, Name, Transform,
+    auto* NewEntity = new SpaceEntity { this, *ComponentRegistry, *ScriptSystem, LogSystem, SpaceEntityType::Object, Id, Name, Transform,
         OfflineRealtimeEngine::LocalClientId(), ParentID, false, false };
 
     std::scoped_lock EntitiesLocker { EntitiesLock };
