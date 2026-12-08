@@ -121,8 +121,7 @@ public:
     SpaceEntity();
 
     /// @brief Creates a SpaceEntity instance using the space entity system provided.
-    CSP_NO_EXPORT SpaceEntity(
-        csp::common::IRealtimeEngine* InEntitySystem, csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem);
+    SpaceEntity(csp::common::IRealtimeEngine* InEntitySystem, csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem);
 
     /// Internal constructor to explicitly create a SpaceEntity in a specified state.
     /// Initially implemented for use in OnlineRealtimeEngine::CreateAvatar
