@@ -136,9 +136,9 @@ public:
     /// @brief Get the TypeId of the component.
     /// @return A unique integer ID representing the component type.
     ///
-    /// @note This method is conceptually similar to GetComponentType(), but handles an 
-    ///       open set of IDs. For built-in, statically defined components, this ID is 
-    ///       guaranteed to be the exact integer cast of its ComponentType enum value. 
+    /// @note This method is conceptually similar to GetComponentType(), but handles an
+    ///       open set of IDs. For built-in, statically defined components, this ID is
+    ///       guaranteed to be the exact integer cast of its ComponentType enum value.
     ///       For dynamically registered components, it returns the ID specified by its schema.
     ///
     /// @see GetComponentType()

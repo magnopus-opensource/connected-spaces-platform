@@ -26,8 +26,8 @@ EventId::EventId(const char* InEventNamespace, const char* InEventName)
     STRNCPY(EventNameDebug, sizeof(EventNameDebug), InEventName, sizeof(EventNameDebug));
 #endif
 
-    EventNamespace = std::hash<std::string> {}(InEventNamespace);
-    EventName = std::hash<std::string> {}(InEventName);
+    EventNamespace = std::hash<std::string> { }(InEventNamespace);
+    EventName = std::hash<std::string> { }(InEventName);
 }
 
 bool EventId::operator==(const EventId& other) const { return (EventName == other.EventName && EventNamespace == other.EventNamespace); }

@@ -57,7 +57,10 @@ csp::common::ReplicatedValue ToReplicatedValue(const std::string& Value)
     return csp::common::ReplicatedValue { csp::common::String { Value.c_str() } };
 }
 
-csp::common::ReplicatedValue ToReplicatedValue(const std::vector<std::string>&) { throw std::runtime_error("std::vector<std::string> Not yet implemented"); }
+csp::common::ReplicatedValue ToReplicatedValue(const std::vector<std::string>&)
+{
+    throw std::runtime_error("std::vector<std::string> Not yet implemented");
+}
 
 csp::common::ReplicatedValue ToReplicatedValue(const std::vector<float>& Value)
 {
@@ -79,14 +82,20 @@ csp::common::ReplicatedValue ToReplicatedValue(const std::vector<float>& Value)
     }
 }
 
-csp::common::ReplicatedValue ToReplicatedValue(const std::optional<std::vector<float>>&) { throw std::runtime_error("std::optional<std::vector<float>> Not yet implemented"); }
+csp::common::ReplicatedValue ToReplicatedValue(const std::optional<std::vector<float>>&)
+{
+    throw std::runtime_error("std::optional<std::vector<float>> Not yet implemented");
+}
 
 csp::common::ReplicatedValue ToReplicatedValue(const mcs::ItemComponentData& Value)
 {
     return std::visit([](const auto& ValueType) { return ToReplicatedValue(ValueType); }, Value.GetValue());
 }
 
-csp::common::ReplicatedValue ToReplicatedValue(const std::map<uint16_t, mcs::ItemComponentData>&) { throw std::runtime_error("std::map<uint16_t, mcs::ItemComponentData> Not yet implemented"); }
+csp::common::ReplicatedValue ToReplicatedValue(const std::map<uint16_t, mcs::ItemComponentData>&)
+{
+    throw std::runtime_error("std::map<uint16_t, mcs::ItemComponentData> Not yet implemented");
+}
 
 csp::common::ReplicatedValue ToReplicatedValue(const std::map<std::string, mcs::ItemComponentData>& Value)
 {

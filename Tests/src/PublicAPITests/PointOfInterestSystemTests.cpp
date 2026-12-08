@@ -305,12 +305,12 @@ CSP_PUBLIC_TEST(CSPEngine, PointOfInterestSystemTests, GetPOIInsideCircularAreaE
     // This is calculated by inverting the latitude and adding or subtracting 180 degrees from the longitude.
     csp::systems::GeoLocation OutsidePOILocation;
     OutsidePOILocation.Latitude = -SearchLocationOrigin.Latitude;
-    OutsidePOILocation.Longitude = SearchLocationOrigin.Longitude >= 0.0 ? SearchLocationOrigin.Longitude - 180.0
-                                                                         : SearchLocationOrigin.Longitude + 180.0;
+    OutsidePOILocation.Longitude
+        = SearchLocationOrigin.Longitude >= 0.0 ? SearchLocationOrigin.Longitude - 180.0 : SearchLocationOrigin.Longitude + 180.0;
 
     csp::systems::PointOfInterest OutsidePointOfInterest;
     CreatePointOfInterest(POISystem, nullptr, OutsidePOILocation, nullptr, OutsidePointOfInterest);
-    
+
     // Search radius in meters: 130000m == 130km.
     // Half the earth's circumference, which is the maximum distance to an antipodal point, is 20,000,000m (20,000km).
     const double SearchRadiusMeters = 130000;

@@ -623,7 +623,7 @@ void EntityScriptBinding::Bind(int64_t ContextId, csp::multiplayer::ScriptSystem
     Context->global()["TheEntitySystem"] = new EntitySystemScriptInterface(EntitySystem);
     Context->global()["ThisEntity"] = new EntityScriptInterface(EntitySystem->FindSpaceEntityById(ContextId));
 
-	// Evaluates Source as a module. If it throws, logs the exception and clears it from the runtime.
+    // Evaluates Source as a module. If it throws, logs the exception and clears it from the runtime.
     const auto EvalAndLogOnError = [&](const std::string& Source, std::string_view Description)
     {
         qjs::Value Result = Context->eval(Source, "<import>", JS_EVAL_TYPE_MODULE);

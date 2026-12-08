@@ -376,7 +376,10 @@ void VideoPlayerSpaceComponent::SetStereoVideoType(StereoVideoType Value)
     SetPropertyDirect(static_cast<uint32_t>(VideoPlayerPropertyKeys::StereoVideoType), static_cast<int64_t>(Value));
 }
 
-bool VideoPlayerSpaceComponent::GetIsStereoFlipped() const { return GetBooleanProperty(static_cast<uint32_t>(VideoPlayerPropertyKeys::IsStereoFlipped)); }
+bool VideoPlayerSpaceComponent::GetIsStereoFlipped() const
+{
+    return GetBooleanProperty(static_cast<uint32_t>(VideoPlayerPropertyKeys::IsStereoFlipped));
+}
 
 void VideoPlayerSpaceComponent::SetIsStereoFlipped(bool Value)
 {

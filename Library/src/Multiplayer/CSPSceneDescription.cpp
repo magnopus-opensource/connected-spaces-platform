@@ -32,7 +32,7 @@ CSPSceneDescription::CSPSceneDescription(const csp::common::List<csp::common::St
     // The reason this JSON is packed into a list _at all_ is merely a wrapper generator workaround,
     // csp::common::Strings cannot be passed as heap objects, and these SceneDescriptions can be large
     // enough to blow the stack
-    this->SceneDescriptionJson = std::accumulate(SceneDescriptionJson.begin(), SceneDescriptionJson.end(), csp::common::String {});
+    this->SceneDescriptionJson = std::accumulate(SceneDescriptionJson.begin(), SceneDescriptionJson.end(), csp::common::String { });
 }
 
 csp::common::Array<csp::multiplayer::SpaceEntity*> CSPSceneDescription::CreateEntities(csp::common::IRealtimeEngine& RealtimeEngine,

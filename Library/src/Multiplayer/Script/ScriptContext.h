@@ -18,9 +18,9 @@
 #include "CSP/Common/String.h"
 #include "quickjspp.hpp"
 
+#include <functional>
 #include <map>
 #include <string>
-#include <functional>
 
 namespace csp::common
 {

@@ -82,7 +82,7 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionW
 
 CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionWithInvalidDataTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Error);
 
     auto const Endpoints = csp::CSPFoundation::GetEndpoints();
@@ -92,7 +92,7 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionW
     EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, ErrorMsg)).Times(1);
 
     // Create a dummy response for ServicesDeploymentStatus containing the invalid information
-    auto ServicesDeploymentStatus = CreateServicesDeploymentStatus("", {});
+    auto ServicesDeploymentStatus = CreateServicesDeploymentStatus("", { });
 
     auto const result = Endpoints.UserService.CheckPrerequisites(ServicesDeploymentStatus, *csp::systems::SystemsManager::Get().GetLogSystem());
     EXPECT_FALSE(result);
@@ -100,7 +100,7 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionW
 
 CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionWithDeprecatedDataTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Fatal);
 
     auto const Endpoints = csp::CSPFoundation::GetEndpoints();
@@ -121,7 +121,7 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionW
 
 CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionWithRetiredDataTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Warning);
 
     auto const Endpoints = csp::CSPFoundation::GetEndpoints();
@@ -143,7 +143,7 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionW
 
 CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveServiceDefinitionWithNewVersionAvailableDataTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
     auto const Endpoints = csp::CSPFoundation::GetEndpoints();
@@ -177,7 +177,7 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveMultiplayerHubMeth
 
 CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveMultiplayerHubMethodWithInvalidDataTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Fatal);
 
     // Validate that the failure to find the multiplayer hub methods code path has been triggered and populated through the log system
@@ -185,14 +185,14 @@ CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveMultiplayerHubMeth
     EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Fatal, testing::HasSubstr(ErrorMsg))).Times(1);
 
     auto const MultiplayerHubMethodMap = csp::multiplayer::MultiplayerHubMethodMap();
-    auto const Methods = Array<String> {};
+    auto const Methods = Array<String> { };
     auto const result = MultiplayerHubMethodMap.CheckPrerequisites(Methods, *csp::systems::SystemsManager::Get().GetLogSystem());
     EXPECT_FALSE(result);
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MCSExternalDependencyTests, ResolveMultiplayerHubMethodWithIncompleteDataTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Fatal);
 
     // Validate that the failure to find the multiplayer hub methods code path has been triggered and populated through the log system

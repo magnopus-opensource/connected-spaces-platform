@@ -71,8 +71,8 @@ RunnerSettings ProcessCLI(int argc, const char* const* argv)
 {
     // Build the CLI
     constexpr const char* AppDescription = "The multiplayer test runner is a CSP test application designed to be spawned and managed cross-process. "
-                                     "Multiple instances of the multiplayer test runner may be launched "
-                                     "in order to simulate multiple users interacting with a space simultaneously.";
+                                           "Multiple instances of the multiplayer test runner may be launched "
+                                           "in order to simulate multiple users interacting with a space simultaneously.";
     CLI::App App(AppDescription);
     App.description(AppDescription);
 

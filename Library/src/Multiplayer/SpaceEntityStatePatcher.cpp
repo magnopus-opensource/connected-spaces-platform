@@ -174,7 +174,7 @@ std::pair<SpaceEntityUpdateFlags, csp::common::Array<ComponentUpdateInfo>> Space
     {
         SpaceEntity.SetParentIdDirect(*NewParentId, false);
         UpdateFlags = static_cast<SpaceEntityUpdateFlags>(UpdateFlags | UPDATE_FLAGS_PARENT);
-        NewParentId = csp::common::Optional<csp::common::Optional<uint64_t>> {}; // Reset, as we've just set it
+        NewParentId = csp::common::Optional<csp::common::Optional<uint64_t>> { }; // Reset, as we've just set it
     }
 
     // Component Deletes
@@ -336,7 +336,7 @@ std::unique_ptr<csp::multiplayer::SpaceEntity> SpaceEntityStatePatcher::NewFromO
     const std::optional<std::map<uint16_t, mcs::ItemComponentData>>& MessageComponents = Message.GetComponents();
 
     std::unique_ptr<csp::multiplayer::SpaceEntity> Entity(new csp::multiplayer::SpaceEntity(
-        &RealtimeEngine, Registry, ScriptRunner, &LogSystem, Type, Id, "", SpaceTransform {}, OwnerId, ParentId, IsTransferable, IsPersistent));
+        &RealtimeEngine, Registry, ScriptRunner, &LogSystem, Type, Id, "", SpaceTransform { }, OwnerId, ParentId, IsTransferable, IsPersistent));
 
     if (MessageComponents.has_value())
     {

@@ -31,7 +31,6 @@ public:
     LoginRAIITest()
         : SystemsManager { csp::systems::SystemsManager::Get() }
     {
-       
     }
 
 protected:

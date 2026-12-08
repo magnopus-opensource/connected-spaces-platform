@@ -30,8 +30,8 @@ void RunTest(csp::systems::SystemsManager& SystemsManager)
     SystemsManager.GetEventBus()->ListenCustomNetworkEvent("Receiver", "EventPingRequest",
         [SystemsManager = &SystemsManager](const csp::common::NetworkEventData& NetworkEventData)
         {
-           SystemsManager->GetEventBus()->SendNetworkEventToClient(
-                "EventPingResponse", {}, NetworkEventData.SenderClientId, [](csp::multiplayer::ErrorCode) {});
+            SystemsManager->GetEventBus()->SendNetworkEventToClient(
+                "EventPingResponse", { }, NetworkEventData.SenderClientId, [](csp::multiplayer::ErrorCode) { });
         });
 }
 } // namespace CreateAvatar

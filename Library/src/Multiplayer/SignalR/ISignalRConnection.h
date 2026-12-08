@@ -56,10 +56,9 @@ public:
     virtual bool On(const std::string& EventName, const MethodInvokedHandler& Handler, csp::common::LogSystem& LogSystem) = 0;
     virtual async::task<std::tuple<signalr::value, std::exception_ptr>> Invoke(
         const std::string& MethodName, const signalr::value& Arguments,
-        std::function<void(const signalr::value&, std::exception_ptr)> Callback = [](const signalr::value&, std::exception_ptr) {})
-        = 0;
+        std::function<void(const signalr::value&, std::exception_ptr)> Callback = [](const signalr::value&, std::exception_ptr) { }) = 0;
     virtual void Send(
-        const std::string& MethodName, const signalr::value& Arguments, std::function<void(std::exception_ptr)> Callback = [](std::exception_ptr) {})
+        const std::string& MethodName, const signalr::value& Arguments, std::function<void(std::exception_ptr)> Callback = [](std::exception_ptr) { })
         = 0;
     virtual const std::map<std::string, std::string>& HTTPHeaders() const = 0;
 };

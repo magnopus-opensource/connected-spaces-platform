@@ -225,7 +225,7 @@ void SettingsSystem::GetRecentlyVisitedSpaces(StringArrayResultCallback Callback
 
             if (RecentSpacesString.IsEmpty())
             {
-                InternalResult.SetValue({});
+                InternalResult.SetValue({ });
             }
             else
             {
@@ -337,7 +337,7 @@ void SettingsSystem::GetBlockedSpaces(StringArrayResultCallback Callback)
 
             if (BlockedSpacesString.IsEmpty())
             {
-                InternalResult.SetValue({});
+                InternalResult.SetValue({ });
             }
             else
             {

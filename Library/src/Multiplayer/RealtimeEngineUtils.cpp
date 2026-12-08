@@ -97,7 +97,7 @@ std::unique_ptr<csp::multiplayer::SpaceEntity> BuildNewAvatar(const csp::common:
     csp::multiplayer::AvatarState AvatarState, csp::multiplayer::AvatarPlayMode AvatarPlayMode, csp::multiplayer::LocomotionModel LocomotionModel)
 {
     auto NewAvatar = std::unique_ptr<csp::multiplayer::SpaceEntity>(new csp::multiplayer::SpaceEntity(&RealtimeEngine, Registry, ScriptRunner,
-        &LogSystem, SpaceEntityType::Avatar, NetworkId, Name, Transform, OwnerId, {}, IsTransferable, IsPersistent));
+        &LogSystem, SpaceEntityType::Avatar, NetworkId, Name, Transform, OwnerId, { }, IsTransferable, IsPersistent));
 
     auto* AvatarComponent = static_cast<AvatarSpaceComponent*>(NewAvatar->AddComponent(ComponentType::AvatarData));
     AvatarComponent->SetAvatarId(AvatarId);

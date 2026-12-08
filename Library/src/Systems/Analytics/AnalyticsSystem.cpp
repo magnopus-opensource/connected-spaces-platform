@@ -35,8 +35,9 @@ namespace chs = csp::services::generated::userservice;
 namespace
 {
 
-std::shared_ptr<chs::AnalyticsRecord> CreateAnalyticsRecord(const csp::ClientUserAgent* UserAgentInfo, std::string_view Tenant, const String& ProductContextSection, const String& Category, const String& InteractionType,
-    const Optional<String>& SubCategory, const Optional<Map<String, String>>& Metadata)
+std::shared_ptr<chs::AnalyticsRecord> CreateAnalyticsRecord(const csp::ClientUserAgent* UserAgentInfo, std::string_view Tenant,
+    const String& ProductContextSection, const String& Category, const String& InteractionType, const Optional<String>& SubCategory,
+    const Optional<Map<String, String>>& Metadata)
 {
     // Construct an AnalyticsRecord object
     auto Record = std::make_shared<chs::AnalyticsRecord>();
@@ -56,7 +57,7 @@ std::shared_ptr<chs::AnalyticsRecord> CreateAnalyticsRecord(const csp::ClientUse
         = fmt::format("{}/{}({})", UserAgentInfo->ClientSKU.c_str(), UserAgentInfo->ClientVersion.c_str(), UserAgentInfo->ClientEnvironment.c_str())
               .c_str();
     String CSPVersion = fmt::format("CSP/{}({})", CSP_FOUNDATION_COMMIT_ID, CSP_FOUNDATION_BUILD_TYPE).c_str();
-    
+
     std::vector<String> VersionsMatrix { ClientVersion, CSPVersion };
     Record->SetVersionMatrix(VersionsMatrix);
 
@@ -151,8 +152,7 @@ void AnalyticsSystem::SendAnalyticsEvent(const String& ProductContextSection, co
         return;
     }
 
-    auto Record
-        = CreateAnalyticsRecord(UserAgentInfo, Tenant, ProductContextSection, Category, InteractionType, SubCategory, Metadata);
+    auto Record = CreateAnalyticsRecord(UserAgentInfo, Tenant, ProductContextSection, Category, InteractionType, SubCategory, Metadata);
 
     std::vector<std::shared_ptr<chs::AnalyticsRecord>> Records;
     Records.push_back(Record);
@@ -192,8 +192,7 @@ void AnalyticsSystem::QueueAnalyticsEvent(const String& ProductContextSection, c
         return;
     }
 
-    auto Record
-        = CreateAnalyticsRecord(UserAgentInfo, Tenant, ProductContextSection, Category, InteractionType, SubCategory, Metadata);
+    auto Record = CreateAnalyticsRecord(UserAgentInfo, Tenant, ProductContextSection, Category, InteractionType, SubCategory, Metadata);
 
     std::scoped_lock AnalyticsQueueLocker(AnalyticsQueueLock);
     AnalyticsRecordQueue.emplace_back(Record);

@@ -251,7 +251,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RegisterStopAll)
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     const char* ReceiverId = "TestReceiverId";
     const char* EventName = "TestEventName";
@@ -311,7 +311,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectNullReceiverIdForEventRegistrati
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -332,7 +332,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectNullCallback)
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -354,7 +354,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectNullCallbackAsyncCallCompleted)
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -378,7 +378,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectNoOperationNameAsyncCallComplete
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -400,7 +400,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectDuplicateRegistration)
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -441,7 +441,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectDuplicateRegistrationAsyncCallCo
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -489,7 +489,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectUnknownDeregistration)
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -517,7 +517,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, RejectUnknownDeregistrationAsyncCallCo
 {
     using namespace csp::multiplayer;
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -894,7 +894,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, TestNoConnectionRegistration)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     const csp::common::String NoConnectionError = "Error : Multiplayer connection is unavailable, NetworkEventBus cannot start listening to events.";
     EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, NoConnectionError)).Times(1);
@@ -970,7 +970,7 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, EventBusTests, TestMulticastEventToAllClient
         });
 
     // Send the ping event to all clients
-    SystemsManager.GetEventBus()->SendNetworkEvent(PintRequestEventName, {}, [](ErrorCode Error) { ASSERT_EQ(Error, ErrorCode::None); });
+    SystemsManager.GetEventBus()->SendNetworkEvent(PintRequestEventName, { }, [](ErrorCode Error) { ASSERT_EQ(Error, ErrorCode::None); });
 
     // Expect to have had two responses
     auto Status = TwoPingsResponseFuture.wait_for(30s);
@@ -983,7 +983,7 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, EventDispatchReplicatedValueException)
     auto* UserSystem = SystemsManager.GetUserSystem();
     auto* Connection = SystemsManager.GetMultiplayerConnection();
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     // Ensure the MockLogger will ignore all logs except the one we care about
     EXPECT_CALL(MockLogger.MockLogCallback, Call(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
 

@@ -263,10 +263,7 @@ void CinematicCameraSpaceComponent::SetDepthOfFieldEnabled(bool Value)
     SetPropertyDirect(static_cast<uint32_t>(CinematicCameraPropertyKeys::DepthOfFieldEnabled), Value);
 }
 
-bool CinematicCameraSpaceComponent::GetIsVisible() const 
-{
-    return GetBooleanProperty(static_cast<uint32_t>(CinematicCameraPropertyKeys::IsVisible));
-}
+bool CinematicCameraSpaceComponent::GetIsVisible() const { return GetBooleanProperty(static_cast<uint32_t>(CinematicCameraPropertyKeys::IsVisible)); }
 
 void CinematicCameraSpaceComponent::SetIsVisible(bool InValue)
 {

@@ -170,7 +170,7 @@ class ApiResponseHandler : public ApiResponseHandlerBase
 {
 public:
     ApiResponseHandler(const CallbackType& InCallback, ResponseDependType* InDepend, csp::common::LogSystem& InLogSystem,
-        csp::web::EResponseCodes InValidResponse, async::event_task<ResponseType> InOnResponseEventTask = async::event_task<ResponseType> {})
+        csp::web::EResponseCodes InValidResponse, async::event_task<ResponseType> InOnResponseEventTask = async::event_task<ResponseType> { })
         : ApiResp(InLogSystem)
         , ResponseObject(InDepend)
         , ResponseObjectPtr(&ResponseObject)
@@ -236,7 +236,7 @@ public:
     template <typename CallbackType, typename ResponseType, typename ResponseDependType, typename DtoType>
     ResponseHandlerPtr CreateHandler(const CallbackType& InCallback, ResponseDependType* InDepend, csp::common::LogSystem& LogSystem,
         csp::web::EResponseCodes InValidResponseCode = csp::web::EResponseCodes::ResponseOK,
-        async::event_task<ResponseType> InOnResponseEventTask = async::event_task<ResponseType> {})
+        async::event_task<ResponseType> InOnResponseEventTask = async::event_task<ResponseType> { })
     {
         // This gets owned by the HttpRequest and gets deleted in it's destructor once the request is complete
         ResponseHandlerPtr Handler = new ApiResponseHandler<CallbackType, ResponseType, ResponseDependType, DtoType>(

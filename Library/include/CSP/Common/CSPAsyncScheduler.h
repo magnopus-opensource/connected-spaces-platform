@@ -42,7 +42,7 @@ inline CSPAsyncScheduler& default_scheduler();
 #define LIBASYNC_CUSTOM_DEFAULT_SCHEDULER
 #endif
 
-#if defined( _MSC_VER)
+#if defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable : 4702)
 #endif
@@ -52,7 +52,7 @@ inline CSPAsyncScheduler& default_scheduler();
 // then async++.h directly.
 #include <async++.h>
 
-#if defined( _MSC_VER)
+#if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 

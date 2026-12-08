@@ -31,7 +31,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesLargeComponentTyp
 {
     constexpr auto LargeTypeId = std::numeric_limits<uint64_t>::max();
 
-    auto LogSystem = csp::common::LogSystem {};
+    auto LogSystem = csp::common::LogSystem { };
     auto Engine = csp::multiplayer::OfflineRealtimeEngine {
         LogSystem,
         {
@@ -49,14 +49,14 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesLargeComponentTyp
         },
     };
 
-    auto [Entity] = AWAIT(&Engine, CreateEntity, "Test Entity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "Test Entity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Entity, nullptr);
 
     auto* Component = Entity->AddComponentByTypeId(LargeTypeId);
     ASSERT_NE(Component, nullptr);
     Component->SetProperty(0, "hello");
 
-    auto Packer = MCSComponentPacker {};
+    auto Packer = MCSComponentPacker { };
     Packer.WriteValue(Component->GetId(), Component);
 
     const auto Expected = std::map<uint16_t, mcs::ItemComponentData> {
@@ -65,7 +65,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesLargeComponentTyp
             mcs::ItemComponentData {
                 std::map<uint16_t, mcs::ItemComponentData> {
                     { COMPONENT_KEY_COMPONENTTYPE, mcs::ItemComponentData { LargeTypeId } },
-                    { static_cast<uint16_t>(SpaceEntityComponentKey::Name), mcs::ItemComponentData { std::string {} } },
+                    { static_cast<uint16_t>(SpaceEntityComponentKey::Name), mcs::ItemComponentData { std::string { } } },
                     { uint16_t { 0 }, mcs::ItemComponentData { std::string { "hello" } } },
                 },
             },
@@ -81,7 +81,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesDoublePrecision)
     const auto TestValue = 1.0 + std::numeric_limits<double>::epsilon();
     const auto DoubleValue = csp::common::ReplicatedValue { TestValue };
 
-    auto Packer = MCSComponentPacker {};
+    auto Packer = MCSComponentPacker { };
     Packer.WriteValue(Key, DoubleValue);
 
     const auto Packed = Packer.GetComponents();
@@ -94,7 +94,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ComponentPackerPreservesDoublePrecision)
 
     const auto Unpacker = MCSComponentUnpacker { Packed };
 
-    auto Unpacked = csp::common::ReplicatedValue {};
+    auto Unpacked = csp::common::ReplicatedValue { };
     EXPECT_TRUE(Unpacker.TryReadValue(Key, Unpacked));
 
     EXPECT_EQ(Unpacked, DoubleValue);
@@ -165,7 +165,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ObjectMessageSerializeTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ObjectMessage DeserializedObject { 0, 0, false, false, 0, 0, {} };
+    mcs::ObjectMessage DeserializedObject { 0, 0, false, false, 0, 0, { } };
     Deserializer.ReadValue(DeserializedObject);
 
     EXPECT_EQ(DeserializedObject, Object);
@@ -191,7 +191,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ObjectPatchSerializeTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ObjectPatch DeserializedObject { 0, 0, false, false, 0, {} };
+    mcs::ObjectPatch DeserializedObject { 0, 0, false, false, 0, { } };
     Deserializer.ReadValue(DeserializedObject);
 
     EXPECT_EQ(DeserializedObject, Object);
@@ -215,7 +215,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeBoolTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -233,7 +233,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeInt64Test)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -251,7 +251,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeUint64Test)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -269,7 +269,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeDoubleTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -287,7 +287,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeFloatTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -305,7 +305,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeStringTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -323,7 +323,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeFloatVectorTest
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -342,7 +342,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeStringMapTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -361,7 +361,7 @@ CSP_INTERNAL_TEST(CSPEngine, MCSTests, ItemComponentDataSerializeUIntMapTest)
 
     SignalRDeserializer Deserializer { SerializedValue };
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     Deserializer.ReadValue(DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);

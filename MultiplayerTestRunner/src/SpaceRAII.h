@@ -16,8 +16,8 @@
 
 #pragma once
 
-#include "CSP/Systems/SystemsManager.h"
 #include "CSP/Systems/Spaces/SpaceSystem.h"
+#include "CSP/Systems/SystemsManager.h"
 
 #include <memory>
 #include <optional>

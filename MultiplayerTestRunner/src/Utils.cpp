@@ -38,8 +38,7 @@ std::string GetUniqueString()
 
 /* Create a new user. Return the profile on success */
 csp::systems::Profile CreateTestUser(csp::systems::UserSystem& UserSystem, bool AgeVerified /* = true */,
-    csp::systems::EResultCode /*ExpectedResultCode*/ /* = Success */,
-    csp::systems::ERequestFailureReason /*ExpectedResultFailureCode*/ /* = None */)
+    csp::systems::EResultCode /*ExpectedResultCode*/ /* = Success */, csp::systems::ERequestFailureReason /*ExpectedResultFailureCode*/ /* = None */)
 {
     std::promise<csp::systems::ProfileResult> ResultPromise;
     std::future<csp::systems::ProfileResult> ResultFuture = ResultPromise.get_future();

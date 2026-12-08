@@ -19,7 +19,6 @@
 #include "CSP/Common/LoginState.h"
 #include "CSP/Systems/Users/Authentication.h"
 
-
 namespace csp::systems
 {
 
