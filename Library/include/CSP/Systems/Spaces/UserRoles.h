@@ -110,10 +110,10 @@ public:
     const csp::common::Array<UserRoleInfo>& GetUsersRoles() const;
 
 private:
-    UserRoleCollectionResult(void*) {};
+    UserRoleCollectionResult(void*) { };
     UserRoleCollectionResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
-    UserRoleCollectionResult() {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
+    UserRoleCollectionResult() { };
 
     void FillUsersRoles(const Space& Space, const csp::common::Array<csp::common::String> RequestedUserIds, csp::common::LogSystem& LogSystem);
 

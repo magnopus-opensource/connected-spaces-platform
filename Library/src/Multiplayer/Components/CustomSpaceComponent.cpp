@@ -77,7 +77,7 @@ uint32_t CustomSpaceComponent::GetCustomPropertySubscriptionKey(const csp::commo
 {
     // attempt to ensure no hash clashes with existing keys, but not bulletproof
     return static_cast<uint32_t>(
-        static_cast<uint16_t>(std::hash<std::string> {}(Key.c_str())) + static_cast<uint16_t>(CustomComponentPropertyKeys::Num));
+        static_cast<uint16_t>(std::hash<std::string> { }(Key.c_str())) + static_cast<uint16_t>(CustomComponentPropertyKeys::Num));
 }
 
 bool CustomSpaceComponent::HasCustomProperty(const csp::common::String& Key) const

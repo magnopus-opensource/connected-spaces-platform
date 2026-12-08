@@ -304,7 +304,7 @@ std::enable_if_t<IsUnsignedIntegerV<K> && IsSupportedSignalRType<T>::value> Sign
         throw std::runtime_error("Invalid call: Serializer was not in a uint map");
     }
 
-    Stack.push(std::pair<uint64_t, signalr::value> {});
+    Stack.push(std::pair<uint64_t, signalr::value> { });
     std::get<std::pair<uint64_t, signalr::value>>(Stack.top()).first = static_cast<uint64_t>(Key);
 
     WriteValue(Value);
@@ -325,7 +325,7 @@ template <typename T> std::enable_if_t<IsSupportedSignalRType<T>::value> SignalR
         throw std::runtime_error("Invalid call: Serializer was not in a string map");
     }
 
-    Stack.push(std::pair<std::string, signalr::value> {});
+    Stack.push(std::pair<std::string, signalr::value> { });
     std::get<std::pair<std::string, signalr::value>>(Stack.top()).first = Key;
 
     WriteValue(Value);
@@ -534,7 +534,7 @@ template <typename T> inline void SignalRDeserializer::ReadValueFromObjectIntern
     }
     else
     {
-        OutVal = T {};
+        OutVal = T { };
         ReadValueFromObject(Object, *OutVal);
     }
 }

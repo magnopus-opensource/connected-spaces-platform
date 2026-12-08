@@ -89,8 +89,7 @@ void NetworkEventManagerImpl::SendNetworkEvent(const csp::common::String& EventN
         EventTargetClientId = TargetClientId;
     }
 
-    mcs::EventMessage Event { EventName.c_str(), MultiplayerConnectionInst->GetClientId(), EventTargetClientId,
-        ComponentPacker.GetComponents() };
+    mcs::EventMessage Event { EventName.c_str(), MultiplayerConnectionInst->GetClientId(), EventTargetClientId, ComponentPacker.GetComponents() };
 
     SignalRSerializer Serializer;
     Event.Serialize(Serializer);

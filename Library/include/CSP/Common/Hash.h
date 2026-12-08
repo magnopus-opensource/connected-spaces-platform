@@ -79,7 +79,7 @@ template <typename T> struct hash<csp::common::Array<T>>
         size_t h = 0;
         for (size_t i = 0; i < a.Size(); ++i)
         {
-            h ^= std::hash<T> {}(a[i]) << 1;
+            h ^= std::hash<T> { }(a[i]) << 1;
         }
         return h;
     }
@@ -92,7 +92,7 @@ template <typename T> struct hash<csp::common::List<T>>
         size_t h = 0;
         for (size_t i = 0; i < l.Size(); ++i)
         {
-            h ^= std::hash<T> {}(l[i]) << 1;
+            h ^= std::hash<T> { }(l[i]) << 1;
         }
         return h;
     }
@@ -105,7 +105,7 @@ template <typename TKey, typename TValue> struct hash<csp::common::Map<TKey, TVa
         size_t h = 0;
         for (const auto& pair : m)
         {
-            h ^= std::hash<TKey> {}(pair.first) ^ (std::hash<TValue> {}(pair.second) << 1);
+            h ^= std::hash<TKey> { }(pair.first) ^ (std::hash<TValue> { }(pair.second) << 1);
         }
         return h;
     }

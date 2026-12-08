@@ -286,10 +286,7 @@ void UserSystem::SetNetworkEventBus(csp::multiplayer::NetworkEventBus& EventBus)
 
 const csp::common::LoginState& UserSystem::GetLoginState() const { return *CurrentLoginState; }
 
-void UserSystem::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) 
-{
-    Auth.SetNewLoginTokenReceivedCallback(Callback);
-}
+void UserSystem::SetNewLoginTokenReceivedCallback(LoginTokenInfoResultCallback Callback) { Auth.SetNewLoginTokenReceivedCallback(Callback); }
 
 void UserSystem::Login(const csp::common::String& Email, const csp::common::String& Password, bool CreateMultiplayerConnection,
     const csp::common::Optional<bool>& UserHasVerifiedAge, const csp::common::Optional<TokenOptions>& TokenOptions, LoginStateResultCallback Callback)
@@ -583,8 +580,7 @@ void UserSystem::ResetThirdPartyAuthState()
 }
 
 void UserSystem::LoginSocial(
-    const std::shared_ptr<chs_user::LoginSocialRequest>& Request, bool CreateMultiplayerConnection,
-    csp::systems::LoginStateResultCallback Callback)
+    const std::shared_ptr<chs_user::LoginSocialRequest>& Request, bool CreateMultiplayerConnection, csp::systems::LoginStateResultCallback Callback)
 {
     // CurrentLoginState captured by value in callback below. This ensures the shared_ptr stays alive until the callback is executed via the
     // ResponseHandler.
@@ -985,7 +981,7 @@ void UserSystem::Ping(NullResultCallback Callback)
 {
     csp::services::ResponseHandlerPtr PingResponseHandler
         = PingAPI->CreateHandler<NullResultCallback, NullResult, void, csp::services::NullDto>(Callback, nullptr, LogSystem);
-    static_cast<chs_user::PingApi*>(PingAPI)->pingGet({}, PingResponseHandler);
+    static_cast<chs_user::PingApi*>(PingAPI)->pingGet({ }, PingResponseHandler);
 }
 
 void UserSystem::ResendVerificationEmail(
@@ -1041,9 +1037,6 @@ void UserSystem::OnAccessControlChangedEvent(const csp::common::AccessControlCha
 
 csp::common::IAuthContext& UserSystem::GetAuthContext() { return Auth; }
 
-void UserSystem::SetMultiplayerConnection(csp::multiplayer::MultiplayerConnection& InConnection)
-{ 
-    Connection = &InConnection;
-}
+void UserSystem::SetMultiplayerConnection(csp::multiplayer::MultiplayerConnection& InConnection) { Connection = &InConnection; }
 
 } // namespace csp::systems

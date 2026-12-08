@@ -43,7 +43,7 @@ class ArrayTestClass
 {
 public:
     ArrayTestClass()
-        : SomeField(42) {};
+        : SomeField(42) { };
 
     int SomeField;
 };
@@ -239,8 +239,8 @@ CSP_INTERNAL_TEST(CSPEngine, CommonArrayTests, ArrayToListTest)
 
 CSP_INTERNAL_TEST(CSPEngine, CommonArrayTests, EqualityTest)
 {
-    Array<String> Empty1 = {};
-    Array<String> Empty2 = {};
+    Array<String> Empty1 = { };
+    Array<String> Empty2 = { };
 
     ASSERT_EQ(Empty1, Empty1);
     ASSERT_EQ(Empty1, Empty2);

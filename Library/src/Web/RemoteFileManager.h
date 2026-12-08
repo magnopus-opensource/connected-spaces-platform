@@ -34,8 +34,8 @@ public:
     RemoteFileManager(csp::web::WebClient* InWebClient, const csp::common::IAuthContext& InAuthContext);
     ~RemoteFileManager();
 
-    void GetFile(const csp::common::String& FileUrl, csp::services::ResponseHandlerPtr ResponseHandler,
-        csp::common::CancellationToken& CancellationToken);
+    void GetFile(
+        const csp::common::String& FileUrl, csp::services::ResponseHandlerPtr ResponseHandler, csp::common::CancellationToken& CancellationToken);
     void GetResponseHeaders(const csp::common::String& Url, csp::services::ResponseHandlerPtr ResponseHandler);
 
 private:

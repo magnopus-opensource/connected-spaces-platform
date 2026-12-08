@@ -1199,7 +1199,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UploadAssetAsFileTest)
     auto* FileData = new unsigned char[FileSize];
     size_t ElementCount = fread(FileData, FileSize, 1, File);
     EXPECT_EQ(ElementCount, 1);
-    
+
     fclose(File);
 
     EXPECT_EQ(DownloadedAssetDataSize, FileSize);
@@ -1745,7 +1745,7 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, UpdateAssetDataAsBufferTest)
     auto* UpdateFileData = new unsigned char[UpdateFileSize];
     size_t ElementCount = fread(UpdateFileData, UpdateFileSize, 1, UpdateFile);
     EXPECT_EQ(ElementCount, 1);
-    
+
     fclose(UpdateFile);
 
     csp::systems::BufferAssetDataSource BufferSource;
@@ -2003,12 +2003,12 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessedCallbackTest)
         SpaceSystem, UniqueSpaceName, TestSpaceDescription, csp::systems::SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, Space);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    
+
     std::promise<void> EntityFetchCompletePromise;
     std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
     RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });
 
-    RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) {});
+    RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) { });
 
     // Enter space
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
@@ -2094,8 +2094,8 @@ CSP_PUBLIC_TEST(CSPEngine, AssetSystemTests, AssetProcessGracefulFailureCallback
         SpaceSystem, UniqueSpaceName, TestSpaceDescription, csp::systems::SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, Space);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) {});
-    RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) {});
+    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+    RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) { });
 
     // Enter space
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
@@ -2289,7 +2289,7 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, AssetSystemTests, CopyAssetCollectionTest)
     {
         printf("Validating that we must have at least one asset collection to copy...\n");
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error = "No source asset collections were provided whilst attempting to perform a copy to another space.";
         EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, Error)).Times(1);
 
@@ -2306,7 +2306,7 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, AssetSystemTests, CopyAssetCollectionTest)
 
         csp::systems::AssetCollection NoSpaceIDAssetCollection;
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error
             = "An asset with no space ID was provided whilst attempting to perform a copy to another space. All assets must have a valid space ID.";
         EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, Error)).Times(1);
@@ -2328,7 +2328,7 @@ CSP_PUBLIC_TEST(DISABLED_CSPEngine, AssetSystemTests, CopyAssetCollectionTest)
         csp::systems::AssetCollection SecondSpaceAssetCollection;
         SecondSpaceAssetCollection.SpaceId = "456789";
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error = "All asset collections must belong to the same space for a copy operation.";
         EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, Error)).Times(1);
 
@@ -2554,7 +2554,7 @@ TEST_P(AssetCollectionTypeDtoMock, AssetCollectionTypeDtoMockTest)
         = PrototypeServiceMock->CreateHandler<csp::systems::AssetCollectionResultCallback, csp::systems::AssetCollectionResult, void,
             csp::services::generated::prototypeservice::PrototypeDto>(Callback, nullptr, *csp::systems::SystemsManager::Get().GetLogSystem());
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     if (ExpectedLogMessage.IsEmpty() == false)
     {
         EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, testing::HasSubstr(ExpectedLogMessage))).Times(1);

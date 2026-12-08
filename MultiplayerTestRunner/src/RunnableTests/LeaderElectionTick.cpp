@@ -24,8 +24,8 @@
 #include <CSP/Systems/Users/UserSystem.h>
 
 #include <future>
-#include <thread>
 #include <iostream>
+#include <thread>
 
 namespace LeaderElectionTick
 {

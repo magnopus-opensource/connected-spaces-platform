@@ -60,8 +60,8 @@ TEST(CLITest, LoginEmailRequired)
 {
     using namespace MultiplayerTestRunner::TestIdentifiers;
     std::string TestID = TestIdentifierToString(TestIdentifier::CREATE_AVATAR);
-    std::vector<const char*> args = { "MultiplayerTestRunner", "--test", TestID.data(), "--password", "password123", "--space", "space-id-123", "--timeout",
-        "60", "--endpoint", "https://example.com" };
+    std::vector<const char*> args = { "MultiplayerTestRunner", "--test", TestID.data(), "--password", "password123", "--space", "space-id-123",
+        "--timeout", "60", "--endpoint", "https://example.com" };
 
     try
     {
@@ -82,8 +82,8 @@ TEST(CLITest, PasswordRequired)
 {
     using namespace MultiplayerTestRunner::TestIdentifiers;
     std::string TestID = TestIdentifierToString(TestIdentifier::CREATE_AVATAR);
-    std::vector<const char*> args = { "MultiplayerTestRunner", "--test", TestID.data(), "--email", "test@example.com", "--password", "ergeqrheh", "--space",
-        "space-id-123", "--timeout", "60", "--endpoint", "https://example.com" };
+    std::vector<const char*> args = { "MultiplayerTestRunner", "--test", TestID.data(), "--email", "test@example.com", "--password", "ergeqrheh",
+        "--space", "space-id-123", "--timeout", "60", "--endpoint", "https://example.com" };
 
     try
     {

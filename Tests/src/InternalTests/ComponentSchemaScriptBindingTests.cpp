@@ -78,7 +78,7 @@ public:
         {
             // ownership: The engine is supposed to own these, but it seems OfflineRealtimeEngine is currently leaking them.
             auto* Entity
-                = std::get<0>(AWAIT(&Fixture.Engine, CreateEntity, Name, csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {}));
+                = std::get<0>(AWAIT(&Fixture.Engine, CreateEntity, Name, csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { }));
 
             auto SchemaComponents = std::vector<Component>();
 
@@ -449,12 +449,12 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaScriptBindingTests, SchemaWithBothSc
                 {
                     1,
                     "mapProperty",
-                    PlainValue<std::unordered_map<std::string, std::string>> {},
+                    PlainValue<std::unordered_map<std::string, std::string>> { },
                 },
                 {
                     2,
-                    {}, // Note: No property name
-                    PlainValue<std::unordered_map<std::string, std::string>> {},
+                    { }, // Note: No property name
+                    PlainValue<std::unordered_map<std::string, std::string>> { },
                 },
                 {
                     3,
@@ -588,7 +588,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaScriptBindingTests, CoercesOrThrowsW
             return MaybeValue->GetReplicatedValueType();
         }
 
-        return {};
+        return { };
     };
 
     const auto& Component = Entity.SchemaComponents.front();
@@ -951,11 +951,11 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaScriptBindingTests, MultipleSchemaCo
     auto Fixture = TestFixture({
         Schema {
             Schema::TypeIdType { 123 },
-            {}, // Note: Non scriptable
+            { }, // Note: Non scriptable
             {
                 {
                     0,
-                    {}, // Note: Non scriptable
+                    { }, // Note: Non scriptable
                     PlainValue<std::string> { "Non Scriptable" },
                 },
             },
@@ -1061,7 +1061,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaScriptBindingTests, BindingsRegister
         },
     });
 
-    auto Entity = Fixture.MakeEntity("Test Entity", {});
+    auto Entity = Fixture.MakeEntity("Test Entity", { });
 
     constexpr auto ScriptText = R"(
         import { assert } from "CSPTest";

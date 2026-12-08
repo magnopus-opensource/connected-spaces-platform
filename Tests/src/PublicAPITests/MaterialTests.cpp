@@ -150,7 +150,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, CreateGLTFMaterialTest)
 
     // Create a standard material associated with the Space
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
 // Guarding use of dynamic_cast to avoid having to enable RTTI for WASM.
 #if defined CSP_WINDOWS
     GLTFMaterial* CreatedGLTFMaterial = dynamic_cast<GLTFMaterial*>(CreatedMaterial);
@@ -183,7 +183,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, CreateAlphaVideoMaterialTest)
 
     // Create a alpha video material associated with the Space
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::AlphaVideo, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::AlphaVideo, Space.Id, { }, { }, &CreatedMaterial);
 // Guarding use of dynamic_cast to avoid having to enable RTTI for WASM.
 #if defined CSP_WINDOWS
     AlphaVideoMaterial* CreatedAlphaVideoMaterial = dynamic_cast<AlphaVideoMaterial*>(CreatedMaterial);
@@ -218,7 +218,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, CreateIncorrectMaterialTypeTest)
 
     // Attempt to create a material with an incorrect type
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", IncorrectShaderType, Space.Id, {}, {}, &CreatedMaterial, csp::systems::EResultCode::Failed);
+    CreateMaterial(AssetSystem, "TestMaterial", IncorrectShaderType, Space.Id, { }, { }, &CreatedMaterial, csp::systems::EResultCode::Failed);
 
     EXPECT_EQ(CreatedMaterial, nullptr);
 
@@ -245,7 +245,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, UpdateGLTFMaterialTest)
 
     // Create a standard material associated with the space
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
     GLTFMaterial* CreatedGLTFMaterial = static_cast<GLTFMaterial*>(CreatedMaterial);
 
     // Ensure the material can be updated
@@ -290,7 +290,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, UpdateAlphaVideoMaterialTest)
 
     // Create a alpha video material associated with the space
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::AlphaVideo, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::AlphaVideo, Space.Id, { }, { }, &CreatedMaterial);
     AlphaVideoMaterial* CreatedAlphaVideoMaterial = static_cast<AlphaVideoMaterial*>(CreatedMaterial);
 
     // Ensure the material can be updated
@@ -365,19 +365,19 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, GetMultipleMaterialsTest)
     // Create 4 materials associated with the space - 2 alpha video, 2 standard
     constexpr const char* TestAlphaVideoMaterialName1 = "TestAlphaVideoMaterial1";
     Material* CreatedMaterial1 = nullptr;
-    CreateMaterial(AssetSystem, TestAlphaVideoMaterialName1, csp::systems::EShaderType::AlphaVideo, Space.Id, {}, {}, &CreatedMaterial1);
+    CreateMaterial(AssetSystem, TestAlphaVideoMaterialName1, csp::systems::EShaderType::AlphaVideo, Space.Id, { }, { }, &CreatedMaterial1);
 
     constexpr const char* TestStandardMaterialName1 = "TestStandardMaterial1";
     Material* CreatedMaterial2 = nullptr;
-    CreateMaterial(AssetSystem, TestStandardMaterialName1, csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial2);
+    CreateMaterial(AssetSystem, TestStandardMaterialName1, csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial2);
 
     constexpr const char* TestAlphaVideoMaterialName2 = "TestAlphaVideoMaterial2";
     Material* CreatedMaterial3 = nullptr;
-    CreateMaterial(AssetSystem, TestAlphaVideoMaterialName2, csp::systems::EShaderType::AlphaVideo, Space.Id, {}, {}, &CreatedMaterial3);
+    CreateMaterial(AssetSystem, TestAlphaVideoMaterialName2, csp::systems::EShaderType::AlphaVideo, Space.Id, { }, { }, &CreatedMaterial3);
 
     constexpr const char* TestStandardMaterialName2 = "TestStandardMaterial2";
     Material* CreatedMaterial4 = nullptr;
-    CreateMaterial(AssetSystem, TestStandardMaterialName2, csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial4);
+    CreateMaterial(AssetSystem, TestStandardMaterialName2, csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial4);
 
     // Attempt to find the 4 materials that have been created
     csp::common::Array<Material*> FoundMaterials;
@@ -1097,7 +1097,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, GetGLTFMaterialTest)
     CreateDefaultTestSpace(SpaceSystem, Space);
 
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
 
     // Get the material
     Material* FoundMaterial = nullptr;
@@ -1138,7 +1138,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, GetAlphaVideoMaterialTest)
     CreateDefaultTestSpace(SpaceSystem, Space);
 
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::AlphaVideo, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::AlphaVideo, Space.Id, { }, { }, &CreatedMaterial);
 
     // Get the material
     Material* FoundMaterial = nullptr;
@@ -1179,7 +1179,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, GetMaterialWithIncorrectShaderTypeTest
     CreateDefaultTestSpace(SpaceSystem, Space);
 
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
 
     auto [Result1] = AWAIT_PRE(AssetSystem, GetAssetCollectionById, RequestPredicate, CreatedMaterial->GetMaterialCollectionId());
     EXPECT_EQ(Result1.GetResultCode(), csp::systems::EResultCode::Success);
@@ -1225,7 +1225,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, GetMaterialsWithIncorrectShaderTypeTes
     CreateDefaultTestSpace(SpaceSystem, Space);
 
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
 
     auto [Result1] = AWAIT_PRE(AssetSystem, GetAssetCollectionById, RequestPredicate, CreatedMaterial->GetMaterialCollectionId());
     EXPECT_EQ(Result1.GetResultCode(), csp::systems::EResultCode::Success);
@@ -1271,7 +1271,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, GetInvalidMaterialTest)
 
     // Create a material so we have one in this space
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, "TestMaterial", csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
 
     // Attempt to get an invalid material
     Material* FoundMaterial = nullptr;
@@ -1304,11 +1304,11 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, DeleteMaterialTest)
     // Create 2 materials associated with the space
     constexpr const char* TestMaterialName1 = "TestStandardMaterial";
     Material* CreatedMaterial1 = nullptr;
-    CreateMaterial(AssetSystem, TestMaterialName1, csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial1);
+    CreateMaterial(AssetSystem, TestMaterialName1, csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial1);
 
     constexpr const char* TestMaterialName2 = "TestAlphaVideoMaterial";
     Material* CreatedMaterial2 = nullptr;
-    CreateMaterial(AssetSystem, TestMaterialName2, csp::systems::EShaderType::AlphaVideo, Space.Id, {}, {}, &CreatedMaterial2);
+    CreateMaterial(AssetSystem, TestMaterialName2, csp::systems::EShaderType::AlphaVideo, Space.Id, { }, { }, &CreatedMaterial2);
 
     // Delete first material
     DeleteMaterial(AssetSystem, *CreatedMaterial1);
@@ -1380,7 +1380,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, MaterialEventTest)
 
         // Create a material associated with the space
         Material* CreatedMaterial = nullptr;
-        CreateMaterial(AssetSystem, TestMaterialName1, csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+        CreateMaterial(AssetSystem, TestMaterialName1, csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
         CreatedGLTFMaterial = static_cast<GLTFMaterial*>(CreatedMaterial);
 
         WaitForCallback(CallbackCalled);
@@ -1493,7 +1493,7 @@ CSP_PUBLIC_TEST(CSPEngine, MaterialTests, MaterialAssetEventTest)
 
     // Create a material associated with the space
     Material* CreatedMaterial = nullptr;
-    CreateMaterial(AssetSystem, TestMaterialName1, csp::systems::EShaderType::Standard, Space.Id, {}, {}, &CreatedMaterial);
+    CreateMaterial(AssetSystem, TestMaterialName1, csp::systems::EShaderType::Standard, Space.Id, { }, { }, &CreatedMaterial);
     CreatedGLTFMaterial = static_cast<GLTFMaterial*>(CreatedMaterial);
 
     WaitForCallback(CallbackCalled);

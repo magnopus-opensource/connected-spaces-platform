@@ -77,7 +77,7 @@ const auto Schema = ComponentSchema {
         {
             static_cast<ComponentProperty::KeyType>(StaticModelPropertyKeys::MaterialOverrides),
             "materialOverrides",
-            PlainValue<std::unordered_map<std::string, std::string>> {},
+            PlainValue<std::unordered_map<std::string, std::string>> { },
         },
         {
             static_cast<ComponentProperty::KeyType>(StaticModelPropertyKeys::IsVirtualVisible),

@@ -133,7 +133,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInScriptBodyIsRe
 
     csp::common::String EntityName = "ScriptBodyErrorEntity";
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     ASSERT_NE(Entity, nullptr);
 
@@ -164,7 +164,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ThrownErrorInScriptBodyIsRep
 
     const csp::common::String EntityName = "ScriptThrowEntity";
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     ASSERT_NE(Entity, nullptr);
 
@@ -197,7 +197,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, SyntaxErrorInScriptIsReporte
 
     const csp::common::String EntityName = "ScriptSyntaxErrorEntity";
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     ASSERT_NE(Entity, nullptr);
 
@@ -230,7 +230,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RuntimeErrorInMessageHandler
 
     const csp::common::String EntityName = "ScriptHandlerErrorEntity";
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     ASSERT_NE(Entity, nullptr);
 
@@ -269,7 +269,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, GetErrorTextReturnsScriptErr
 
     const csp::common::String EntityName = "ScriptErrorTextEntity";
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     ASSERT_NE(Entity, nullptr);
 
@@ -514,7 +514,7 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptErrorCallbackFiredTest
 
     const csp::common::String EntityName = "ScriptErrorTextEntity";
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     ASSERT_NE(Entity, nullptr);
 

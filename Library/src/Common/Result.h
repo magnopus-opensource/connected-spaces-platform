@@ -54,7 +54,7 @@ public:
     }
 
     /// @brief A successful Result. The default argument is for Result<void>, which has no value to carry.
-    static Result Ok(StoredType Value = {}) { return std::move(Value); }
+    static Result Ok(StoredType Value = { }) { return std::move(Value); }
 
     explicit operator bool() const { return std::holds_alternative<StoredType>(Storage); }
 

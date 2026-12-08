@@ -121,7 +121,7 @@ CSP_PUBLIC_TEST(CSPEngine, ReplicatedValueTests, DoubleConstructorTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ReplicatedValueTests, SetDoubleTest)
 {
-    auto DoubleValue = csp::common::ReplicatedValue {};
+    auto DoubleValue = csp::common::ReplicatedValue { };
     DoubleValue.SetDouble(12345.6789);
 
     EXPECT_EQ(DoubleValue.GetReplicatedValueType(), csp::common::ReplicatedValueType::Double);
@@ -130,7 +130,7 @@ CSP_PUBLIC_TEST(CSPEngine, ReplicatedValueTests, SetDoubleTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ReplicatedValueTests, DoubleAssignmentTest)
 {
-    auto DoubleValue = csp::common::ReplicatedValue {};
+    auto DoubleValue = csp::common::ReplicatedValue { };
     DoubleValue = 12345.6789;
 
     EXPECT_EQ(DoubleValue.GetReplicatedValueType(), csp::common::ReplicatedValueType::Double);

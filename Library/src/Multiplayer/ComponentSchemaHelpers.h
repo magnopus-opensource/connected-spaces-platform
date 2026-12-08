@@ -175,7 +175,7 @@ inline csp::common::ReplicatedValue ToReplicatedValue(const PropertyValue& Value
             }
             else if constexpr (std::is_same_v<T, std::unordered_map<std::string, std::string>>)
             {
-                auto Entries = csp::common::Map<csp::common::String, csp::common::ReplicatedValue> {};
+                auto Entries = csp::common::Map<csp::common::String, csp::common::ReplicatedValue> { };
 
                 for (const auto& [Key, Entry] : V.Default)
                 {

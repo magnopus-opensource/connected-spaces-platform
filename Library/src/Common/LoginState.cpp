@@ -56,7 +56,7 @@ void LoginState::SetLoginStateDataThreadSafe(const csp::common::LoginStateData& 
 
         return;
     }
-    
+
     *Data = NewData;
 }
 

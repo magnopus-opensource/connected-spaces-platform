@@ -95,7 +95,7 @@ csp::common::Vector3 SplineSpaceComponent::GetLocationAlongSpline(float Normalis
 
         constexpr size_t Dimension = 3;
 
-        tsStatus Status {};
+        tsStatus Status { };
         TsSpline Spline;
 
         tsError Err = ts_bspline_interpolate_cubic_natural(InternalPoints.data(), InternalPoints.size() / Dimension, Dimension, &Spline.s, &Status);
@@ -108,7 +108,7 @@ csp::common::Vector3 SplineSpaceComponent::GetLocationAlongSpline(float Normalis
                     fmt::format("SplineSpaceComponent::GetLocationAlongSpline spline error: {}", Status.message).c_str());
             }
 
-            return {};
+            return { };
         }
 
         TsNet Net;
@@ -122,7 +122,7 @@ csp::common::Vector3 SplineSpaceComponent::GetLocationAlongSpline(float Normalis
                     fmt::format("SplineSpaceComponent::GetLocationAlongSpline spline error: {}", Status.message).c_str());
             }
 
-            return {};
+            return { };
         }
 
         const tsReal* ptr = ts_deboornet_result_ptr(&Net.n);
@@ -137,7 +137,7 @@ csp::common::Vector3 SplineSpaceComponent::GetLocationAlongSpline(float Normalis
             LogSystem->LogMsg(csp::common::LogLevel::Error, "Waypoints not Set.");
         }
 
-        return {};
+        return { };
     }
 };
 

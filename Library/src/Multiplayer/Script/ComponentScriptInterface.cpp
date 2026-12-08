@@ -91,7 +91,7 @@ std::optional<ComponentScriptInterface::Value> ComponentScriptInterface::GetProp
 {
     if (!Component)
     {
-        return {};
+        return { };
     }
 
     const auto& MaybeValue = Component->GetPropertyDirect(Key);
@@ -102,45 +102,21 @@ std::optional<ComponentScriptInterface::Value> ComponentScriptInterface::GetProp
 
     struct Visitor final
     {
-        std::optional<Value> operator()(bool Value) const
-        {
-            return Value;
-        }
+        std::optional<Value> operator()(bool Value) const { return Value; }
 
-        std::optional<Value> operator()(float Value) const
-        {
-            return Value;
-        }
+        std::optional<Value> operator()(float Value) const { return Value; }
 
-        std::optional<Value> operator()(double Value) const
-        {
-            return Value;
-        }
+        std::optional<Value> operator()(double Value) const { return Value; }
 
-        std::optional<Value> operator()(int64_t Value) const
-        {
-            return Value;
-        }
+        std::optional<Value> operator()(int64_t Value) const { return Value; }
 
-        std::optional<Value> operator()(const csp::common::String& Value) const
-        {
-            return std::string(Value.c_str());
-        }
+        std::optional<Value> operator()(const csp::common::String& Value) const { return std::string(Value.c_str()); }
 
-        std::optional<Value> operator()(const csp::common::Vector2& Value) const
-        {
-            return std::vector<float>{Value.X, Value.Y};
-        }
+        std::optional<Value> operator()(const csp::common::Vector2& Value) const { return std::vector<float> { Value.X, Value.Y }; }
 
-        std::optional<Value> operator()(const csp::common::Vector3& Value) const
-        {
-            return std::vector<float>{Value.X, Value.Y, Value.Z};
-        }
+        std::optional<Value> operator()(const csp::common::Vector3& Value) const { return std::vector<float> { Value.X, Value.Y, Value.Z }; }
 
-        std::optional<Value> operator()(const csp::common::Vector4& Value) const
-        {
-            return std::vector<float>{Value.X, Value.Y, Value.Z, Value.W};
-        }
+        std::optional<Value> operator()(const csp::common::Vector4& Value) const { return std::vector<float> { Value.X, Value.Y, Value.Z, Value.W }; }
 
         std::optional<Value> operator()(const csp::common::Map<csp::common::String, csp::common::ReplicatedValue>& Value) const
         {
@@ -150,7 +126,7 @@ std::optional<ComponentScriptInterface::Value> ComponentScriptInterface::GetProp
             {
                 if (Entry.GetReplicatedValueType() != csp::common::ReplicatedValueType::String)
                 {
-                    return {};
+                    return { };
                 }
 
                 Mapped.emplace(Key.c_str(), Entry.GetString().c_str());
@@ -160,7 +136,7 @@ std::optional<ComponentScriptInterface::Value> ComponentScriptInterface::GetProp
         }
     };
 
-    return std::visit(Visitor{}, MaybeValue.GetValue());
+    return std::visit(Visitor { }, MaybeValue.GetValue());
 }
 
 void ComponentScriptInterface::SetProperty(uint16_t Key, Value DesiredValue)
@@ -172,49 +148,34 @@ void ComponentScriptInterface::SetProperty(uint16_t Key, Value DesiredValue)
 
     struct Visitor final
     {
-        std::optional<csp::common::ReplicatedValue> operator()(bool Value) const
-        {
-            return Value;
-        }
+        std::optional<csp::common::ReplicatedValue> operator()(bool Value) const { return Value; }
 
-        std::optional<csp::common::ReplicatedValue> operator()(float Value) const
-        {
-            return Value;
-        }
+        std::optional<csp::common::ReplicatedValue> operator()(float Value) const { return Value; }
 
-        std::optional<csp::common::ReplicatedValue> operator()(double Value) const
-        {
-            return Value;
-        }
+        std::optional<csp::common::ReplicatedValue> operator()(double Value) const { return Value; }
 
-        std::optional<csp::common::ReplicatedValue> operator()(int64_t Value) const
-        {
-            return Value;
-        }
+        std::optional<csp::common::ReplicatedValue> operator()(int64_t Value) const { return Value; }
 
-        std::optional<csp::common::ReplicatedValue> operator()(const std::string& Value) const
-        {
-            return csp::common::String(Value.c_str());
-        }
+        std::optional<csp::common::ReplicatedValue> operator()(const std::string& Value) const { return csp::common::String(Value.c_str()); }
 
         std::optional<csp::common::ReplicatedValue> operator()(const std::vector<float>& Value) const
         {
             if (Value.size() == 2)
             {
-                return csp::common::Vector2{Value[0], Value[1]};
+                return csp::common::Vector2 { Value[0], Value[1] };
             }
 
             if (Value.size() == 3)
             {
-                return csp::common::Vector3{Value[0], Value[1], Value[2]};
+                return csp::common::Vector3 { Value[0], Value[1], Value[2] };
             }
 
             if (Value.size() == 4)
             {
-                return csp::common::Vector4{Value[0], Value[1], Value[2], Value[3]};
+                return csp::common::Vector4 { Value[0], Value[1], Value[2], Value[3] };
             }
- 
-            return {};
+
+            return { };
         }
 
         std::optional<csp::common::ReplicatedValue> operator()(const std::unordered_map<std::string, std::string>& Value) const
@@ -230,7 +191,7 @@ void ComponentScriptInterface::SetProperty(uint16_t Key, Value DesiredValue)
         }
     };
 
-    if (auto MaybeMappedValue = std::visit(Visitor{}, std::move(DesiredValue)))
+    if (auto MaybeMappedValue = std::visit(Visitor { }, std::move(DesiredValue)))
     {
         Component->SetProperty(Key, std::move(*MaybeMappedValue));
         SendPropertyUpdate();

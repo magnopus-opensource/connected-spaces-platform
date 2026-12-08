@@ -279,18 +279,18 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ComponentBaseScriptTest)
         SpaceSystem, UniqueSpaceName, TestSpaceDescription, csp::systems::SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, Space);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) {});
+    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
 
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
 
     EXPECT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
 
-    RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) {});
+    RealtimeEngine->SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) { });
 
     // Create object to represent the custom
     csp::common::String ObjectName = "Object 1";
     SpaceTransform ObjectTransform = { csp::common::Vector3::Zero(), csp::common::Vector4::Zero(), csp::common::Vector3::One() };
-    auto [CreatedObject] = AWAIT(RealtimeEngine.get(), CreateEntity, ObjectName, ObjectTransform, csp::common::Optional<uint64_t> {});
+    auto [CreatedObject] = AWAIT(RealtimeEngine.get(), CreateEntity, ObjectName, ObjectTransform, csp::common::Optional<uint64_t> { });
 
     // Create custom component
     auto* CustomComponent = (CustomSpaceComponent*)CreatedObject->AddComponent(ComponentType::Custom);
@@ -347,14 +347,14 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, SchemaComponentRoundtrip)
         },
     };
 
-    auto UserId = csp::common::String {};
+    auto UserId = csp::common::String { };
     const auto TestUser = CreateTestUser();
     ASSERT_FALSE(TestUser.Email.IsEmpty());
 
     LogIn(UserSystem, UserId, TestUser.Email, GeneratedTestAccountPassword);
     ASSERT_FALSE(UserId.IsEmpty());
 
-    auto Space = csp::systems::Space {};
+    auto Space = csp::systems::Space { };
     CreateDefaultTestSpace(SpaceSystem, Space);
     ASSERT_FALSE(Space.Id.IsEmpty());
 
@@ -370,7 +370,7 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, SchemaComponentRoundtrip)
         const auto [EnterResult] = AWAIT(SpaceSystem, EnterSpace, Space.Id, &Engine);
         ASSERT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
 
-        auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+        auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
         ASSERT_NE(Entity, nullptr);
 
         auto* Component = Entity->AddComponentByTypeId(uint64_t { SchemaTypeId });
@@ -397,7 +397,7 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, SchemaComponentRoundtrip)
             ComponentSchemas,
         };
 
-        auto EntitiesFetched = std::promise<void> {};
+        auto EntitiesFetched = std::promise<void> { };
         auto EntitiesFetchedFuture = EntitiesFetched.get_future();
         Engine.SetEntityFetchCompleteCallback([&EntitiesFetched](auto) { EntitiesFetched.set_value(); });
 
@@ -494,7 +494,8 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, UpdatedLegacySchemaExposesExtraProper
         csp::common::Convert(AllUpdated),
     };
 
-    auto* Entity = std::get<0>(AWAIT(&Engine, CreateEntity, "Test Entity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {}));
+    auto* Entity
+        = std::get<0>(AWAIT(&Engine, CreateEntity, "Test Entity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { }));
     ASSERT_NE(Entity, nullptr);
 
     for (const auto& Schema : AllUpdated)

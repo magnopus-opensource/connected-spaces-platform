@@ -17,8 +17,8 @@
 
 #include "ReplicatedValue.h"
 
-#include <stdexcept>
 #include <fmt/format.h>
+#include <stdexcept>
 
 namespace csp::common
 {
@@ -74,4 +74,3 @@ private:
     std::string ExceptionMsg;
 };
 }
-

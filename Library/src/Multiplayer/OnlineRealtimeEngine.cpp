@@ -187,7 +187,7 @@ OnlineRealtimeEngine::OnlineRealtimeEngine()
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(
     MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem, csp::multiplayer::NetworkEventBus& NetworkEventBus)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, csp::common::Array<ComponentSchema> {})
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, csp::common::Array<ComponentSchema> { })
 {
 }
 
@@ -205,10 +205,10 @@ OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerC
     , LogSystem(&LogSystem)
     , EventHandler(new SpaceEntityEventHandler(this))
     , TickEntitiesLock(new std::recursive_mutex)
-    , PendingAdds(new(std::deque<csp::multiplayer::SpaceEntity*>))
-    , PendingRemoves(new(std::deque<csp::multiplayer::SpaceEntity*>))
-    , PendingOutgoingUpdateUniqueSet(new(std::set<csp::multiplayer::SpaceEntity*>))
-    , PendingIncomingUpdates(new(PatchMessageQueue))
+    , PendingAdds(new (std::deque<csp::multiplayer::SpaceEntity*>))
+    , PendingRemoves(new (std::deque<csp::multiplayer::SpaceEntity*>))
+    , PendingOutgoingUpdateUniqueSet(new (std::set<csp::multiplayer::SpaceEntity*>))
+    , PendingIncomingUpdates(new (PatchMessageQueue))
     , EnableEntityTick(false)
     , LastTickTime(std::chrono::system_clock::now())
     , EntityPatchRate(90)
@@ -259,7 +259,7 @@ async::task<uint64_t> OnlineRealtimeEngine::RemoteGenerateNewAvatarId()
 
     return MultiplayerConnectionInst->GetSignalRConnection()
         ->Invoke(MultiplayerConnectionInst->GetMultiplayerHubMethods().Get(MultiplayerHubMethod::GENERATE_OBJECT_IDS), Params,
-            [](const signalr::value&, std::exception_ptr) {})
+            [](const signalr::value&, std::exception_ptr) { })
         .then(multiplayer::continuations::UnwrapSignalRResultOrThrow())
         .then(
             [LogSystem = this->LogSystem](const signalr::value& Result) // Parse the ID from the server and pass it along the chain
@@ -286,7 +286,7 @@ std::function<async::task<uint64_t>(uint64_t)> OnlineRealtimeEngine::SendNewAvat
         // Explicitly specify types when dealing with signalr values, initializer list schenanigans abound.
         return MultiplayerConnectionInst->GetSignalRConnection()
             ->Invoke(MultiplayerConnectionInst->GetMultiplayerHubMethods().Get(MultiplayerHubMethod::SEND_OBJECT_MESSAGE), Serializer.Get(),
-                [](const signalr::value&, std::exception_ptr) {})
+                [](const signalr::value&, std::exception_ptr) { })
             .then(multiplayer::continuations::UnwrapSignalRResultOrThrow())
             .then([NetworkId]() { return NetworkId; });
     };
@@ -448,7 +448,7 @@ void OnlineRealtimeEngine::DestroyEntity(SpaceEntity* Entity, CallbackHandler Ca
             false,
             signalr::value_type::null,
         },
-        {} };
+        { } };
 
     ObjectPatches.push_back(signalr::value { DeletionPatch });
 
@@ -461,7 +461,7 @@ void OnlineRealtimeEngine::DestroyEntity(SpaceEntity* Entity, CallbackHandler Ca
                 true, // Update Parent
                 signalr::value_type::null, // Move to root
             },
-            {} };
+            { } };
 
         ObjectPatches.push_back(signalr::value { ChildParentIdPatch });
     }
@@ -1121,7 +1121,7 @@ void OnlineRealtimeEngine::DisableLeaderElection()
          * This isn't true safety. In threaded destruction contexts, there is still a window where
          * this remains unsynchronized. Doing this guard closes the window significantly however until we
          * can actually sort out our initialization and de-initialization to make them bulletproof
-         * 
+         *
          * We looked at removing this as part of OF-1920 - However, it would be unsafe to do so.
          * Instead we will address this as part of OF-1912
          */

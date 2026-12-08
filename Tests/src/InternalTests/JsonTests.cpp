@@ -17,8 +17,8 @@
 #include "TestHelpers.h"
 #include "gtest/gtest.h"
 
-#include "Json/JsonSerializer.h"
 #include "Json/JsonParseHelper.h"
+#include "Json/JsonSerializer.h"
 #include <CSP/Systems/SystemsManager.h>
 
 using namespace csp::json;
@@ -350,9 +350,8 @@ CSP_INTERNAL_TEST(CSPEngine, JsonTests, ParseWithErrorLogging_LogsFailure)
     rapidjson::ParseResult Result = ParseWithErrorLogging(Doc, InvalidJson, "ParseWithErrorLogging_LogsFailure", LogSystem);
 
     EXPECT_NE(Result, rapidjson::kParseErrorNone);
-    
-    EXPECT_EQ(
-        log_,
+
+    EXPECT_EQ(log_,
         "Error: ParseWithErrorLogging_LogsFailure: JSON parse error: Missing a name for object member. (at offset 2). Context: { invalid json }");
 
     csp::CSPFoundation::Shutdown();

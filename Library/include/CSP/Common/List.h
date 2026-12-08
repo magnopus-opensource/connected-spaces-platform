@@ -60,7 +60,7 @@ template <typename T> class CSP_API List
     // Ensure the type is move assignable due to List::Insert using std::move_backward
     static_assert(std::is_move_assignable_v<T>);
     CSP_END_IGNORE
-    
+
 public:
     using iterator = T*;
     using const_iterator = const T*;
@@ -281,11 +281,7 @@ public:
         }
 
         // Shift elements from the new insertion point 1 index to the right.
-        std::move_backward(
-            ObjectArray + Index,
-            ObjectArray + CurrentSize,
-            ObjectArray + CurrentSize + 1
-        );
+        std::move_backward(ObjectArray + Index, ObjectArray + CurrentSize, ObjectArray + CurrentSize + 1);
 
         // Insert the new item
         ObjectArray[Index] = Item;
