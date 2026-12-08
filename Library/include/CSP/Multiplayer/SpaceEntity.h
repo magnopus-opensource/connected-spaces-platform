@@ -466,7 +466,17 @@ public:
 
 private:
     uint16_t GenerateComponentId();
-    ComponentBase* InstantiateComponent(uint16_t Id, uint64_t TypeId);
+
+    /* Allocate a component if it is a viable component type */
+    ComponentBase* InstantiateComponent(uint16_t Id, uint64_t SchemaTypeId);
+
+    /*
+     * Allocate a component if it is a viable component type that additionally passes schema validation.
+     * This is intended to be called on types that are received on the network as remote adds, as data
+     * coming in this way may be malformed according to our local schema.
+     */
+    ComponentBase* InstantiateComponentWithSchemaValidation(
+        uint16_t ComponentId, uint64_t SchemaTypeId, const std::map<uint16_t, mcs::ItemComponentData>& ComponentDataMap);
 
     void AddChildEntity(SpaceEntity* ChildEntity);
 

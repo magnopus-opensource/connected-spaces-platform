@@ -30,6 +30,8 @@ All notable changes to this project will be documented in this file. For compile
   When we recieve property data on a known component that is unknown to us, we instantiate the component, as it may merely be a new client version.
   Logs are given in all of these cases telling the user what has happened.
   In addition, when we do not instantiate a component for whatever reason, we now exclude that component ID from subsequent component instantiations, preventing us from reusing an ID that exists on an upstream data source, preventing a situation where we could accidentally overwrite unknown data.
+  
+  Also coincidentally fixes an issue where component `OnCreated` callbacks were emitted for each property when recieving initial Entity creation events, rather than only once per component as it should be.
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
