@@ -537,17 +537,17 @@ TEST_P(SceneDescriptionPropertyValidation, SceneDescriptionPropertyValidationTes
 {
     const auto& [CheckpointFile, SchemaFile, PropertyKey, ExpectedValue, ExpectedLogLevel, ExpectedLogMsg] = GetParam();
 
-    std::ifstream Stream { std::filesystem::absolute(CheckpointFile) };
+    std::ifstream CheckpointStream { std::filesystem::absolute(CheckpointFile) };
 
-    if (!Stream)
+    if (!CheckpointStream)
     {
-        FAIL();
+        FAIL() << "Could not open" << CheckpointFile;
     }
 
-    std::stringstream SStream;
-    SStream << Stream.rdbuf();
+    std::stringstream CheckpointSStream;
+    CheckpointSStream << CheckpointStream.rdbuf();
 
-    std::string Json = SStream.str();
+    std::string Json = CheckpointSStream.str();
     std::string Schema = ""; // Maybe empty, will just use the built-in schema.
 
     if (!SchemaFile.empty())
@@ -556,7 +556,7 @@ TEST_P(SceneDescriptionPropertyValidation, SceneDescriptionPropertyValidationTes
 
         if (!SchemaStream)
         {
-            FAIL() << "Could not open" << CheckpointFile;
+            FAIL() << "Could not open " << SchemaFile;
         }
 
         std::stringstream SchemaSStream;
