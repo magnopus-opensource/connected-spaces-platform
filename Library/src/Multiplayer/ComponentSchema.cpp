@@ -835,26 +835,9 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
             Schema.Properties.begin(), Schema.Properties.end(), [Key = Key](const ComponentProperty& Property) { return Property.Key == Key; });
 
         /*
-         * If we couldn't find the property key in the schemas, then this is an unknown property to us.
-         * This is fine! We expect unknown properties, schemas evolve, we don't want to only allow lockstep versions to interoperate.
-         * However, warn the user, they may want to know
-         */
-        if (PropertySchema == Schema.Properties.end())
-        {
-            if (LogSystem != nullptr)
-            {
-                LogSystem->LogMsg(csp::common::LogLevel::Warning,
-                    fmt::format("Unknown property in entity {}, component {} '{}'. Property {} is not in the schema. It may have been "
-                                "written by a newer client, so its value has been kept.",
-                        EntityId, ComponentId, Schema.Name.c_str(), Key)
-                        .c_str());
-            }
-            continue;
-        }
-
-        /*
          * If we get something that can't be supported at the type level, like expecting a differently sized array, etc,
          * then we error out as Incompatible.
+         * Do this first, to make sure any unknown data we might allow into the system can at least be converted into a valid type.
          */
         csp::common::ReplicatedValue ConvertedValue = { };
         try
@@ -873,6 +856,24 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
             }
 
             return false;
+        }
+
+        /*
+         * If we couldn't find the property key in the schemas, then this is an unknown property to us.
+         * This is fine! We expect unknown properties, schemas evolve, we don't want to only allow lockstep versions to interoperate.
+         * However, warn the user, they may want to know
+         */
+        if (PropertySchema == Schema.Properties.end())
+        {
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Unknown property in entity {}, component {} '{}'. Property {} is not in the schema. It may have been "
+                                "written by a newer client, so its value has been kept.",
+                        EntityId, ComponentId, Schema.Name.c_str(), Key)
+                        .c_str());
+            }
+            continue;
         }
 
         /*
