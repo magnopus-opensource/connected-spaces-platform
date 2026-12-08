@@ -32,7 +32,6 @@
 
 #include "signalrclient/signalr_value.h"
 #include "gtest/gtest.h"
-#include <gtest/gtest-spi.h>
 #include <memory>
 
 using namespace csp::multiplayer;
@@ -924,7 +923,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
  * Say that you get a patch from a client that has altered a range (or other) constraint on a type in the schema.
  * Because we don't validate against the schema in patch updates, it's possible to get technically invalid data into the system.
  */
-CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithOutOfRangeUpdateIsNotApplied)
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithOutOfRangeUpdateIsApplied)
 {
     std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
 
@@ -938,7 +937,8 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
 
     const auto* Audio = static_cast<const AudioSpaceComponent*>(Engine->FindSpaceEntityById(1)->GetComponent(0));
     ASSERT_NE(Audio, nullptr);
-    EXPECT_NONFATAL_FAILURE(EXPECT_EQ(Audio->GetVolume(), 0.5f), "");
+    EXPECT_EQ(Audio->GetVolume(), 1.5f); // Technically illegal!
+    // EXPECT_EQ(Audio->GetVolume(), 0.5f); This is what I think it should be, we should reject this patch, or do something fancier with clamping
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeEngineCanBeDestructedAfterSystemsShutdown)
