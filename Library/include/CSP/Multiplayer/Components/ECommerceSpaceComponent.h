@@ -35,7 +35,7 @@ enum class ECommercePropertyKeys : uint16_t
 };
 
 // @ingroup ECommerceSpaceComponent
-/// @brief Can be used alongside CSP's Shopify integration to add e-commerce to your space.
+/// @brief Can be used alongside CSP's Stripe integration to add e-commerce to your space.
 ///
 /// This component is used to represent physical objects that can be purchased as virtual items in the environment.
 class CSP_API ECommerceSpaceComponent : public ComponentBase, public IPositionComponent

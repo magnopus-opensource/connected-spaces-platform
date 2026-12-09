@@ -285,6 +285,17 @@ public:
     CSP_ASYNC_RESULT void ResendVerificationEmail(
         const csp::common::String& InEmail, const csp::common::Optional<csp::common::String>& InRedirectUrl, NullResultCallback Callback);
 
+    /// @brief Get the Customer Portal Url for a user from Stripe
+    /// @param UserId csp::common::String : the id of the user associated with the customer portal
+    /// @param Callback StringResultCallback : callback that contains the customer portal URL of the User
+    CSP_ASYNC_RESULT void GetCustomerPortalUrl(const csp::common::String& UserId, StringResultCallback Callback);
+
+    /// @brief Get the checkout session Url for a user from Stripe
+    /// @param TierName csp::common::String : the tier for the checkout session
+    /// These are the tiers defined by the /tiers endpoint in the backend services
+    /// @param Callback StringResultCallback : callback that contains the checkout session URL of the tier
+    CSP_ASYNC_RESULT void GetCheckoutSessionUrl(const csp::common::String& TierName, StringResultCallback Callback);
+
     // Callback to receive access permission changes Data when a message is sent.
     typedef std::function<void(const csp::common::AccessControlChangedNetworkEventData&)> UserPermissionsChangedCallbackHandler;
 
@@ -328,6 +339,7 @@ private:
     csp::services::ApiBase* AuthenticationAPI;
     csp::services::ApiBase* ProfileAPI;
     csp::services::ApiBase* PingAPI;
+    csp::services::ApiBase* StripeAPI;
 
     csp::common::String MultiplayerConnectionURI;
     std::string DeviceId;

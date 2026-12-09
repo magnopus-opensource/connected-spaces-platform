@@ -262,6 +262,7 @@ UserSystem::UserSystem(csp::web::WebClient* InWebClient, const csp::ServiceDefin
     , AuthenticationAPI { new chs_user::AuthenticationApi(InWebClient, UserServiceDefinition) }
     , ProfileAPI { new chs_user::ProfileApi(InWebClient, UserServiceDefinition) }
     , PingAPI { new chs_user::PingApi(InWebClient, UserServiceDefinition) }
+    , StripeAPI { new chs_user::StripeApi(InWebClient, UserServiceDefinition) }
     , MultiplayerConnectionURI(InMultiplayerConnectionURI)
     , DeviceId { DeviceId }
     , Tenant { Tenant }
@@ -276,6 +277,7 @@ UserSystem::~UserSystem()
     delete (PingAPI);
     delete (ProfileAPI);
     delete (AuthenticationAPI);
+    delete (StripeAPI);
 }
 
 void UserSystem::SetNetworkEventBus(csp::multiplayer::NetworkEventBus& EventBus)
@@ -1012,6 +1014,28 @@ void UserSystem::ResendVerificationEmail(
     static_cast<chs_user::ProfileApi*>(ProfileAPI)
         ->usersEmailsEmailConfirm_emailRe_sendPost({ InEmail, Tenant.c_str(), RedirectUrl }, ResponseHandler);
 }
+
+void UserSystem::GetCustomerPortalUrl(const csp::common::String& UserId, StringResultCallback Callback)
+{
+    csp::services::ResponseHandlerPtr ResponseHandler
+        = StripeAPI->CreateHandler<StringResultCallback, CustomerPortalUrlResult, void, chs_user::StripeCustomerPortalDto>(
+            Callback, nullptr, LogSystem);
+
+    static_cast<chs_user::StripeApi*>(StripeAPI)->vendorsStripeCustomer_portalsUserIdGet({ UserId }, ResponseHandler);
+};
+
+void UserSystem::GetCheckoutSessionUrl(const csp::common::String& TierName, StringResultCallback Callback)
+{
+    auto CheckoutSessionInfo = std::make_shared<chs_user::StripeCheckoutRequest>();
+
+    CheckoutSessionInfo->SetLookupKey(TierName);
+
+    csp::services::ResponseHandlerPtr ResponseHandler
+        = StripeAPI->CreateHandler<StringResultCallback, CheckoutSessionUrlResult, void, chs_user::StripeCheckoutSessionDto>(
+            Callback, nullptr, LogSystem);
+
+    static_cast<chs_user::StripeApi*>(StripeAPI)->vendorsStripeCheckout_sessionsPost({ CheckoutSessionInfo }, ResponseHandler);
+};
 
 void UserSystem::SetUserPermissionsChangedCallback(UserPermissionsChangedCallbackHandler Callback)
 {
