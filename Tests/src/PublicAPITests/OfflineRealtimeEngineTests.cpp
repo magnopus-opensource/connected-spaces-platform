@@ -1172,3 +1172,26 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, HelperMadeEnginesOwnSepar
 
     EXPECT_NE(&OfflineEngine->GetScriptSystem(), &OnlineEngine->GetScriptSystem());
 }
+
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, DestroyingEngineWithScriptedEntitiesIsSafe)
+{
+    auto& LogSystem = *csp::systems::SystemsManager::Get().GetLogSystem();
+
+    auto Engine = std::make_unique<OfflineRealtimeEngine>(LogSystem);
+
+    auto [Parent] = AWAIT(Engine.get(), CreateEntity, "ParentEntity", SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    ASSERT_NE(Parent, nullptr);
+
+    auto [Child] = AWAIT(Engine.get(), CreateEntity, "ChildEntity", SpaceTransform {}, csp::common::Optional<uint64_t> { Parent->GetId() });
+    ASSERT_NE(Child, nullptr);
+    ASSERT_EQ(Child->GetParent(), Parent);
+
+    Parent->GetScript().SetScriptSource("const ParentValue = 1;");
+    Child->GetScript().SetScriptSource("const ChildValue = 2;");
+    EXPECT_TRUE(Parent->GetScript().Invoke());
+    EXPECT_TRUE(Child->GetScript().Invoke());
+
+    ASSERT_EQ(Engine->GetNumEntities(), 2u);
+
+    Engine.reset();
+}

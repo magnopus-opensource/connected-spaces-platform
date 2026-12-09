@@ -147,6 +147,21 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, 
 
 OfflineRealtimeEngine::~OfflineRealtimeEngine()
 {
+    {
+        std::scoped_lock EntitiesLocker(EntitiesLock);
+
+        for (size_t i = 0; i < Entities.Size(); ++i)
+        {
+            delete (Entities[i]);
+        }
+
+        Entities.Clear();
+        Avatars.Clear();
+        Objects.Clear();
+        SelectedEntities.Clear();
+        RootHierarchyEntities.Clear();
+    }
+
     ScriptSystem->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler.get());
