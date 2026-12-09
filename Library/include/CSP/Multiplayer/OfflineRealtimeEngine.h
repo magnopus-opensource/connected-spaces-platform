@@ -112,6 +112,8 @@ public:
     /// @brief Returns the concrete type of the instantiation of the abstract IRealtimeEngine.
     virtual csp::common::RealtimeEngineType GetRealtimeEngineType() const override;
 
+    /// @brief Returns the script system owned by this realtime engine.
+    /// @return The engine's script system. The reference is only valid for the lifetime of the engine.
     virtual csp::multiplayer::ScriptSystem& GetScriptSystem() const override;
 
     /***** ENTITY MANAGEMENT *************************************************/
