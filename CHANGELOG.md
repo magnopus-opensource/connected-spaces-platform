@@ -39,7 +39,7 @@ All notable changes to this project will be documented in this file. For compile
   - The `SpaceEntity(IRealtimeEngine*, IJSScriptRunner&, LogSystem*)` constructor now takes a `ScriptSystem&`. Pass
     `RealtimeEngine->GetScriptSystem()`.
   - `ScriptErrorData` and `ScriptErrorCallbackHandler` have moved from `csp::systems` to `csp::multiplayer`, alongside `ScriptSystem`.
-  - Script error callbacks, module sources and script contexts now exist on the engines.
+  - Script error callbacks, module sources and script contexts have now been moved to multiplayer module/namespace.
 
 ### 💫 💥 Code Refactors
 
