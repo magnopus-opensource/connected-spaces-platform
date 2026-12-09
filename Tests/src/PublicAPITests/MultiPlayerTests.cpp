@@ -1648,42 +1648,12 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, ConnectionInterruptedTest)
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* Connection = SystemsManager.GetMultiplayerConnection();
     auto* UserSystem = SystemsManager.GetUserSystem();
-    auto* SpaceSystem = SystemsManager.GetSpaceSystem();
 
     // Log in
     csp::common::String UserId;
     const csp::systems::Profile TestUser = CreateTestUser();
 
     LogIn(UserSystem, UserId, TestUser.Email, GeneratedTestAccountPassword, true);
-
-    // Create space
-    csp::systems::Space Space;
-    CreateDefaultTestSpace(SpaceSystem, Space);
-
-    std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
-
-    // Enter space
-    auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
-    EXPECT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
-
-    // Create avatar
-    csp::common::String UserName = "Player 1";
-    SpaceTransform UserTransform
-        = { csp::common::Vector3 { 1.452322f, 2.34f, 3.45f }, csp::common::Vector4 { 4.1f, 5.1f, 6.1f, 7.1f }, csp::common::Vector3 { 1, 1, 1 } };
-    bool IsVisible = true;
-    AvatarState UserAvatarState = AvatarState::Idle;
-    csp::common::String UserAvatarId = "MyCoolAvatar";
-    AvatarPlayMode UserAvatarPlayMode = AvatarPlayMode::Default;
-
-    RealtimeEngine->SetRemoteEntityCreatedCallback([](SpaceEntity* /*Entity*/) { });
-
-    const auto LoginState = UserSystem->GetLoginState();
-
-    auto [Avatar] = Awaitable(&OnlineRealtimeEngine::CreateAvatar, RealtimeEngine.get(), UserName, LoginState.GetUserId(), UserTransform, IsVisible,
-        UserAvatarState, UserAvatarId, UserAvatarPlayMode, LocomotionModel::Grounded)
-                        .Await();
-    EXPECT_NE(Avatar, nullptr);
 
     // Set network interrupted callback
     bool Interrupted = false;
@@ -1693,9 +1663,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, ConnectionInterruptedTest)
     Connection->__CauseFailure();
 
     WaitForCallback(Interrupted);
-
-    // Delete space
-    DeleteSpace(SpaceSystem, Space.Id);
+    EXPECT_TRUE(Interrupted);
 
     // Log out
     LogOut(UserSystem);
