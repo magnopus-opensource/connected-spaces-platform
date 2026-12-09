@@ -1163,54 +1163,6 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, AgeNotVerifiedTest)
     LogOut(UserSystem);
 }
 
-// Currently disabled whilst stripe testing is unavailable for OKO_TESTS
-// This test will be reviewed and reinstated as part of OF-1534.
-CSP_PUBLIC_TEST(DISABLED_CSPEngine, UserSystemTests, GetCustomerPortalUrlTest)
-{
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-
-    csp::common::String UserId;
-
-    // Create test user
-    csp::systems::Profile TestUser = CreateTestUser();
-
-    // False Log in
-    LogIn(UserSystem, UserId, TestUser.Email, GeneratedTestAccountPassword, true, true, csp::systems::TokenOptions(),
-        csp::systems::EResultCode::Success, csp::systems::ERequestFailureReason::None);
-
-    auto [Result] = AWAIT_PRE(UserSystem, GetCustomerPortalUrl, RequestPredicate, UserId);
-
-    EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-    EXPECT_EQ(Result.GetFailureReason(), csp::systems::ERequestFailureReason::None);
-
-    EXPECT_NE(Result.GetValue(), "");
-}
-
-CSP_PUBLIC_TEST(DISABLED_CSPEngine, UserSystemTests, GetCheckoutSessionUrlTest)
-{
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-
-    csp::common::String UserId;
-
-    // Create test user
-    csp::systems::Profile TestUser = CreateTestUser();
-
-    // False Log in
-    LogIn(UserSystem, UserId, TestUser.Email, GeneratedTestAccountPassword, true, true, csp::systems::TokenOptions(),
-        csp::systems::EResultCode::Success, csp::systems::ERequestFailureReason::None);
-
-    auto [Result] = AWAIT_PRE(UserSystem, GetCheckoutSessionUrl, RequestPredicate, "pro");
-
-    EXPECT_EQ(Result.GetResultCode(), csp::systems::EResultCode::Success);
-
-    EXPECT_EQ(Result.GetFailureReason(), csp::systems::ERequestFailureReason::None);
-
-    EXPECT_NE(Result.GetValue(), "");
-}
-
 CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, DefaultApplicationSettingsTest)
 {
     if (std::string(EndpointBaseURI()).find(":8081") != std::string::npos)
