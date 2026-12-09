@@ -138,11 +138,6 @@ public:
     /// @return std::pair<ErrorCode, std::string> First element being the deduced error code, second being the exception message.
     CSP_NO_EXPORT static std::pair<ErrorCode, std::string> ParseMultiplayerError(const std::exception& Exception);
 
-    /// @brief Create a default SignalRConnection configured to the configured MultiplayerServiceURI
-    /// @return ISignalRConnection* Pointer to SignalR connection. The caller should take ownership of the pointer.
-    CSP_NO_EXPORT static ISignalRConnection* MakeSignalRConnection(
-        const csp::common::String& MultiplayerConnectionURI, csp::common::IAuthContext& AuthContext, const csp::common::String& DeviceId);
-
     /// @brief Start the connection and register to start receiving updates from the server.
     /// Connect should be called after LogIn and before EnterSpace.
     /// @param Callback ErrorCodeCallbackHandler : a callback with failure state.
@@ -155,7 +150,7 @@ public:
 
     /// @brief Getter for the signalR connection
     /// @return ISignalRConnection* : pointer to the signalR connection
-    CSP_NO_EXPORT csp::multiplayer::ISignalRConnection* GetSignalRConnection() { return Connection; };
+    CSP_NO_EXPORT csp::multiplayer::ISignalRConnection* GetSignalRConnection() { return Connection.get(); };
 
     /// @brief Getter for the NetworkEventManager
     /// @return NetworkEventManagerImpl* : pointer to the NetworkEventManager
@@ -191,11 +186,19 @@ public:
     /// continuation.
     CSP_NO_EXPORT async::task<std::tuple<signalr::value, std::exception_ptr>> ResetScopes();
 
+    /// @brief MultiplayerConnection constructor, creating a SignalR connection to the multiplayer service.
+    /// @param LogSystem LogSystem injection.
+    /// @param AuthContext Auth context used by the SignalR connection for credentials.
+    /// @param MultiplayerUri The multiplayer service URI to connect to.
+    /// @param DeviceId The device id sent with the connection headers.
+    CSP_NO_EXPORT MultiplayerConnection(csp::common::LogSystem& LogSystem, csp::common::IAuthContext& AuthContext,
+        const csp::common::String& MultiplayerUri, const csp::common::String& DeviceId);
+
     /// @brief MultiplayerConnection constructor
     /// @param LogSystem csp::common::LogSystem& LogSystem injection.
-    /// @param Connection csp::multiplayer::ISignalRConnection& Connection injection. Multiplayer connection allows connection/disconnection, and
+    /// @param Connection Connection injection. Multiplayer connection allows connection/disconnection, and
     /// tracks that with a boolean flag, but the connection object itself is invariant, always set.
-    CSP_NO_EXPORT MultiplayerConnection(csp::common::LogSystem& LogSystem, csp::multiplayer::ISignalRConnection& Connection);
+    CSP_NO_EXPORT MultiplayerConnection(csp::common::LogSystem& LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection> Connection);
 
     /// @brief MultiplayerConnection destructor
     CSP_NO_EXPORT ~MultiplayerConnection();
@@ -259,7 +262,7 @@ private:
     void BindOnVacatedScopeLeaderCallback();
 
     // May not be null
-    class csp::multiplayer::ISignalRConnection* Connection;
+    std::unique_ptr<csp::multiplayer::ISignalRConnection> Connection;
 
     class csp::multiplayer::IWebSocketClient* WebSocketClient;
     class NetworkEventManagerImpl* NetworkEventManager;

@@ -131,15 +131,21 @@ namespace
     constexpr const uint32_t KEEP_ALIVE_INTERVAL = 15;
 }
 
-ISignalRConnection* MultiplayerConnection::MakeSignalRConnection(
+static std::unique_ptr<ISignalRConnection> MakeSignalRConnection(
     const csp::common::String& MultiplayerConnectionURI, csp::common::IAuthContext& AuthContext, const csp::common::String& DeviceId)
 {
-    return new csp::multiplayer::SignalRConnection(
-        MultiplayerConnectionURI.c_str(), KEEP_ALIVE_INTERVAL, std::make_shared<csp::multiplayer::CSPWebsocketClient>(), AuthContext, DeviceId.c_str());
+    return std::make_unique<csp::multiplayer::SignalRConnection>(MultiplayerConnectionURI.c_str(), KEEP_ALIVE_INTERVAL,
+        std::make_shared<csp::multiplayer::CSPWebsocketClient>(), AuthContext, DeviceId.c_str());
 }
 
-MultiplayerConnection::MultiplayerConnection(csp::common::LogSystem& LogSystem, csp::multiplayer::ISignalRConnection& Connection)
-    : Connection(&Connection)
+MultiplayerConnection::MultiplayerConnection(csp::common::LogSystem& LogSystem, csp::common::IAuthContext& AuthContext,
+    const csp::common::String& MultiplayerUri, const csp::common::String& DeviceId)
+    : MultiplayerConnection(LogSystem, MakeSignalRConnection(MultiplayerUri, AuthContext, DeviceId))
+{
+}
+
+MultiplayerConnection::MultiplayerConnection(csp::common::LogSystem& LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection> Connection)
+    : Connection(std::move(Connection))
     , WebSocketClient(nullptr)
     , NetworkEventManager(new NetworkEventManagerImpl(this))
     , LogSystem(LogSystem)
@@ -165,7 +171,7 @@ MultiplayerConnection::~MultiplayerConnection()
             shutdownFuture.wait();
         }
 
-        delete (Connection);
+        Connection.reset();
         delete (WebSocketClient);
         delete (NetworkEventManager);
         delete (EventBus);
@@ -338,7 +344,7 @@ void MultiplayerConnection::Connect(ErrorCodeCallbackHandler Callback, [[maybe_u
     EventBus->StartEventMessageListening();
 
     // We register the network interruption callback as a wrapper because we want to unwrap any signalR exceptions.
-    RegisterNetworkInterruptedCallback(Connection, LogSystem, NetworkInterruptionCallback);
+    RegisterNetworkInterruptedCallback(Connection.get(), LogSystem, NetworkInterruptionCallback);
 
     /*
      * Start() - Start the SignalR socket connection

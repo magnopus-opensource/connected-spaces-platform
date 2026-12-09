@@ -1227,7 +1227,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRStartErrorsThenDisconnec
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // The start function will throw internally
@@ -1251,7 +1251,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeDeleteObjectsError
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1287,7 +1287,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeGetClientIdErrorsT
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1336,7 +1336,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeStartListeningErro
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1390,7 +1390,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenAllSignalRSucceedsThenSuccessCa
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1616,7 +1616,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, TestMultiplayerDisconnectionWhenNew
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Intercept the 'OnRequestToDisconnect' event and dummy expected response for new user login on different client
