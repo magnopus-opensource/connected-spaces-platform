@@ -36,18 +36,20 @@ using namespace signalr;
 namespace csp::multiplayer
 {
 
-csp::multiplayer::IWebSocketClient* CSPWebSocketClientPtr = nullptr;
+CSPWebsocketClient::CSPWebsocketClient(std::unique_ptr<IWebSocketClient> WebSocketClient) noexcept
+    : WebSocketClient(std::move(WebSocketClient))
+{
+    RefreshInitialised = false;
+}
 
-void SetWebSocketClient(IWebSocketClient* InCSPWebSocketClientPtr) { CSPWebSocketClientPtr = InCSPWebSocketClientPtr; }
-
-CSPWebsocketClient::CSPWebsocketClient() noexcept { RefreshInitialised = false; }
+CSPWebsocketClient::~CSPWebsocketClient() = default;
 
 void CSPWebsocketClient::start(const std::string& url, std::function<void(std::exception_ptr)> callback)
 {
     IWebSocketClient::CallbackHandler LocalCallback
         = [callback](bool ok) { ok ? callback(nullptr) : callback(std::make_exception_ptr(std::runtime_error("Socket Start Error"))); };
 
-    CSPWebSocketClientPtr->Start(url, LocalCallback);
+    WebSocketClient->Start(url, LocalCallback);
 }
 
 void CSPWebsocketClient::stop(std::function<void(std::exception_ptr)> callback)
@@ -55,7 +57,7 @@ void CSPWebsocketClient::stop(std::function<void(std::exception_ptr)> callback)
     IWebSocketClient::CallbackHandler LocalCallback
         = [callback](bool ok) { ok ? callback(nullptr) : callback(std::make_exception_ptr(std::runtime_error("Socket Stop Error"))); };
 
-    CSPWebSocketClientPtr->Stop(LocalCallback);
+    WebSocketClient->Stop(LocalCallback);
 }
 
 void CSPWebsocketClient::send(const std::string& payload, signalr::transfer_format /*format*/, std::function<void(std::exception_ptr)> callback)
@@ -63,7 +65,7 @@ void CSPWebsocketClient::send(const std::string& payload, signalr::transfer_form
     IWebSocketClient::CallbackHandler LocalCallback
         = [callback](bool ok) { ok ? callback(nullptr) : callback(std::make_exception_ptr(std::runtime_error("Socket Stop Error"))); };
 
-    CSPWebSocketClientPtr->Send(payload, LocalCallback);
+    WebSocketClient->Send(payload, LocalCallback);
 }
 
 void CSPWebsocketClient::receive(std::function<void(const std::string&, std::exception_ptr)> callback)
@@ -71,7 +73,7 @@ void CSPWebsocketClient::receive(std::function<void(const std::string&, std::exc
     IWebSocketClient::ReceiveHandler LocalCallback = [callback](const std::string& message, bool ok)
     { ok ? callback(message, nullptr) : callback(message, std::make_exception_ptr(std::runtime_error("Socket Receive Error"))); };
 
-    CSPWebSocketClientPtr->Receive(LocalCallback);
+    WebSocketClient->Receive(LocalCallback);
 }
 
 class SignalRResponseWaiter

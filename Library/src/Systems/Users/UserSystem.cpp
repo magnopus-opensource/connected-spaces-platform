@@ -53,16 +53,15 @@ namespace
  *
  * This dependency needs to be broken prior to formal modularization, I suspect by injecting the MultiplayerConnection much like we inject
  * the RealtimeEngine. */
-void StartMultiplayerConnection(csp::multiplayer::MultiplayerConnection& MultiplayerConnection, const csp::common::String& MultiplayerURI,
-    csp::multiplayer::MultiplayerConnection::ErrorCodeCallbackHandler ConnectionCallback, const csp::systems::LoginStateResult& LoginStateRes,
-    csp::common::LogSystem& LogSystem, bool CreateMultiplayerConnection)
+void StartMultiplayerConnection(csp::multiplayer::MultiplayerConnection& MultiplayerConnection,
+    csp::multiplayer::MultiplayerConnection::ErrorCodeCallbackHandler ConnectionCallback, csp::common::LogSystem& LogSystem,
+    bool CreateMultiplayerConnection)
 {
     if (CreateMultiplayerConnection)
     {
         LogSystem.LogMsg(csp::common::LogLevel::Log, "Starting Multiplayer Connection");
 
-        const auto Data = LoginStateRes.GetLoginState().GetSnapshotThreadSafe();
-        MultiplayerConnection.Connect(ConnectionCallback, MultiplayerURI, Data->AccessToken, Data->DeviceId);
+        MultiplayerConnection.Connect(ConnectionCallback);
     }
     else
     {
@@ -357,8 +356,7 @@ void UserSystem::Login(const csp::common::String& Email, const csp::common::Stri
 
             Auth.NotifyRefreshTokenHasChanged();
 
-            StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
-                LogSystem, CreateMultiplayerConnection);
+            StartMultiplayerConnection(*Connection, ConnectionCallback, LogSystem, CreateMultiplayerConnection);
         }
         else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Failed)
         {
@@ -427,9 +425,7 @@ void UserSystem::LoginWithRefreshToken(const csp::common::String& UserId, const 
 
             Auth.NotifyRefreshTokenHasChanged();
 
-            StartMultiplayerConnection(
-                *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
-                LogSystem, CreateMultiplayerConnection);
+            StartMultiplayerConnection(*Connection, ConnectionCallback, LogSystem, CreateMultiplayerConnection);
         }
         else
         {
@@ -494,9 +490,7 @@ void UserSystem::LoginAsGuest(bool CreateMultiplayerConnection, const csp::commo
 
             Auth.NotifyRefreshTokenHasChanged();
 
-            StartMultiplayerConnection(
-                *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes,
-                LogSystem, CreateMultiplayerConnection);
+            StartMultiplayerConnection(*Connection, ConnectionCallback, LogSystem, CreateMultiplayerConnection);
         }
         else
         {
@@ -554,7 +548,7 @@ void UserSystem::LoginAsGuestWithDeferredProfileCreation(const csp::common::Opti
             Auth.NotifyRefreshTokenHasChanged();
 
             // Do not start a multiplayer connection, need to call through this to trigger all the callbacks though.
-            StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, false);
+            StartMultiplayerConnection(*Connection, ConnectionCallback, LogSystem, false);
         }
         else
         {
@@ -613,8 +607,7 @@ void UserSystem::LoginSocial(
 
             Auth.NotifyRefreshTokenHasChanged();
 
-            StartMultiplayerConnection(
-                *Connection, MultiplayerConnectionURI, ConnectionCallback, LoginStateRes, LogSystem, CreateMultiplayerConnection);
+            StartMultiplayerConnection(*Connection, ConnectionCallback, LogSystem, CreateMultiplayerConnection);
         }
         else if (LoginStateRes.GetResultCode() == csp::systems::EResultCode::Failed)
         {
@@ -780,8 +773,7 @@ void UserSystem::FederatedLogin(
         Callback(SuccessResult);
     };
 
-    StartMultiplayerConnection(*Connection, MultiplayerConnectionURI, ConnectionCallback, Result, LogSystem,
-        CreateMultiplayerConnection);
+    StartMultiplayerConnection(*Connection, ConnectionCallback, LogSystem, CreateMultiplayerConnection);
 }
 
 void UserSystem::Logout(NullResultCallback Callback)

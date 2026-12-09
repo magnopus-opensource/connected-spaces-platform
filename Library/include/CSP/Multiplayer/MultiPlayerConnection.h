@@ -61,7 +61,6 @@ namespace csp::multiplayer
 class OnlineRealtimeEngine;
 class ISignalRConnection;
 class NetworkEventManagerImpl;
-class IWebSocketClient;
 class NetworkEventBus;
 
 /// @brief Enum used to specify the current state of the multiplayer connection.
@@ -141,8 +140,7 @@ public:
     /// @brief Start the connection and register to start receiving updates from the server.
     /// Connect should be called after LogIn and before EnterSpace.
     /// @param Callback ErrorCodeCallbackHandler : a callback with failure state.
-    CSP_NO_EXPORT void Connect(ErrorCodeCallbackHandler Callback, [[maybe_unused]] const csp::common::String& MultiplayerUri,
-        const csp::common::String& AccessToken, const csp::common::String& DeviceId);
+    CSP_NO_EXPORT void Connect(ErrorCodeCallbackHandler Callback);
 
     /// @brief Indicates whether the multiplayer connection is established
     /// @return bool : true if connected, false otherwise
@@ -222,11 +220,6 @@ public:
     /// exiting a space.
     csp::multiplayer::OnlineRealtimeEngine* GetOnlineRealtimeEngine() const;
 
-    // This function is used for testing unexpected connection terminations by causing the internal signalr connection to close.
-    // This uses signalrs callback mechanism to send an exception back to its internal connection, signaling it to shutdown.
-    // Calling this function will cause the NetworkInterruptionCallback to fire.
-    void __CauseFailure();
-
 private:
     MultiplayerConnection(const MultiplayerConnection&) = delete;
 
@@ -264,7 +257,6 @@ private:
     // May not be null
     std::unique_ptr<csp::multiplayer::ISignalRConnection> Connection;
 
-    class csp::multiplayer::IWebSocketClient* WebSocketClient;
     class NetworkEventManagerImpl* NetworkEventManager;
     class NetworkEventBus* EventBus;
 

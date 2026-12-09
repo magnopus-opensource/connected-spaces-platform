@@ -28,15 +28,8 @@
 #include "Multiplayer/MultiplayerConstants.h"
 #include "Multiplayer/NetworkEventSerialisation.h"
 #include "Multiplayer/SignalR/ISignalRConnection.h"
-#include "Multiplayer/SignalR/SignalRClient.h"
 #include "Multiplayer/SignalR/SignalRConnection.h"
 #include "NetworkEventManagerImpl.h"
-
-#ifdef CSP_WASM
-#include "Multiplayer/SignalR/EmscriptenSignalRClient/EmscriptenSignalRClient.h"
-#else
-#include "Multiplayer/SignalR/POCOSignalRClient/POCOSignalRClient.h"
-#endif
 
 #include "Common/Web/Uri.h"
 
@@ -131,22 +124,21 @@ namespace
     constexpr const uint32_t KEEP_ALIVE_INTERVAL = 15;
 }
 
-static std::unique_ptr<ISignalRConnection> MakeSignalRConnection(
-    const csp::common::String& MultiplayerConnectionURI, csp::common::IAuthContext& AuthContext, const csp::common::String& DeviceId)
+static std::unique_ptr<ISignalRConnection> MakeSignalRConnection(const csp::common::String& MultiplayerConnectionURI,
+    csp::common::IAuthContext& AuthContext, csp::common::LogSystem& LogSystem, const csp::common::String& DeviceId)
 {
-    return std::make_unique<csp::multiplayer::SignalRConnection>(MultiplayerConnectionURI.c_str(), KEEP_ALIVE_INTERVAL,
-        std::make_shared<csp::multiplayer::CSPWebsocketClient>(), AuthContext, DeviceId.c_str());
+    return std::make_unique<csp::multiplayer::SignalRConnection>(
+        MultiplayerConnectionURI.c_str(), KEEP_ALIVE_INTERVAL, AuthContext, LogSystem, DeviceId.c_str());
 }
 
 MultiplayerConnection::MultiplayerConnection(csp::common::LogSystem& LogSystem, csp::common::IAuthContext& AuthContext,
     const csp::common::String& MultiplayerUri, const csp::common::String& DeviceId)
-    : MultiplayerConnection(LogSystem, MakeSignalRConnection(MultiplayerUri, AuthContext, DeviceId))
+    : MultiplayerConnection(LogSystem, MakeSignalRConnection(MultiplayerUri, AuthContext, LogSystem, DeviceId))
 {
 }
 
 MultiplayerConnection::MultiplayerConnection(csp::common::LogSystem& LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection> Connection)
     : Connection(std::move(Connection))
-    , WebSocketClient(nullptr)
     , NetworkEventManager(new NetworkEventManagerImpl(this))
     , LogSystem(LogSystem)
     , ClientId(0)
@@ -172,7 +164,6 @@ MultiplayerConnection::~MultiplayerConnection()
         }
 
         Connection.reset();
-        delete (WebSocketClient);
         delete (NetworkEventManager);
         delete (EventBus);
     }
@@ -184,8 +175,6 @@ void MultiplayerConnection::SetOnlineRealtimeEngine(csp::multiplayer::OnlineReal
 }
 
 csp::multiplayer::OnlineRealtimeEngine* MultiplayerConnection::GetOnlineRealtimeEngine() const { return MultiplayerRealtimeEngine; }
-
-void MultiplayerConnection::__CauseFailure() { WebSocketClient->__CauseFailure(); }
 
 namespace
 {
@@ -312,8 +301,7 @@ async::task<std::tuple<signalr::value, std::exception_ptr>> MultiplayerConnectio
     return Connection->Invoke(MultiplayerHubMethods.Get(MultiplayerHubMethod::START_LISTENING), signalr::value(signalr::value_type::array));
 }
 
-void MultiplayerConnection::Connect(ErrorCodeCallbackHandler Callback, [[maybe_unused]] const csp::common::String& MultiplayerUri,
-    const csp::common::String& AccessToken, const csp::common::String& DeviceId)
+void MultiplayerConnection::Connect(ErrorCodeCallbackHandler Callback)
 {
     if (Connected)
     {
@@ -321,16 +309,6 @@ void MultiplayerConnection::Connect(ErrorCodeCallbackHandler Callback, [[maybe_u
 
         return;
     }
-
-// You will notice that the Emscripten webclient doesn't take the Uri into its constructor.
-// This is because it uses the url passed into its Start function, which gets modified by SignalR.
-// This modified version isn't compatible with our POCO implementation, so we need to directly use the MultiplayerUri.
-#ifdef CSP_WASM
-    WebSocketClient = new csp::multiplayer::CSPWebSocketClientEmscripten(AccessToken.c_str(), DeviceId.c_str());
-#else
-    WebSocketClient = new csp::multiplayer::CSPWebSocketClientPOCO(MultiplayerUri.c_str(), AccessToken.c_str(), DeviceId.c_str(), LogSystem);
-#endif
-    csp::multiplayer::SetWebSocketClient(WebSocketClient);
 
     NetworkEventManager->SetConnection(*Connection);
 

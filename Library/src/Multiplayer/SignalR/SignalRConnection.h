@@ -19,6 +19,8 @@
 
 #include "Multiplayer/SignalR/ISignalRConnection.h"
 #include <atomic>
+#include <functional>
+#include <memory>
 #include <signalrclient/hub_connection_builder.h>
 #include <unordered_set>
 
@@ -34,6 +36,8 @@ class IAuthContext;
 namespace csp::multiplayer
 {
 
+class IWebSocketClient;
+
 class SignalRConnection : public ISignalRConnection
 {
 public:
@@ -43,8 +47,13 @@ public:
 
     typedef std::function<void __cdecl(const signalr::value&)> MethodInvokedHandler;
 
-    SignalRConnection(const std::string& url, const uint32_t KeepAliveSeconds, std::shared_ptr<signalr::websocket_client> WebSocketClient,
-        csp::common::IAuthContext& AuthContext, std::string_view DeviceId);
+    using WebSocketClientFactory = std::function<std::unique_ptr<IWebSocketClient>()>;
+
+    SignalRConnection(const std::string& url, const uint32_t KeepAliveSeconds, csp::common::IAuthContext& AuthContext,
+        csp::common::LogSystem& LogSystem, std::string_view DeviceId);
+
+    SignalRConnection(const std::string& url, const uint32_t KeepAliveSeconds, csp::common::IAuthContext& AuthContext, std::string_view DeviceId,
+        WebSocketClientFactory MakeWebSocketClient);
     virtual ~SignalRConnection();
 
     void Start(std::function<void(std::exception_ptr)> Callback) override;
