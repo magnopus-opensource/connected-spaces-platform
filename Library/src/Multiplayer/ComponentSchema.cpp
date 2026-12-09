@@ -819,7 +819,7 @@ bool IsCompatible(const ComponentSchema& Original, const ComponentSchema& Update
             }));
 }
 
-bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
+void CheckComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
     const std::map<uint16_t, mcs::ItemComponentData>& ComponentData, csp::common::LogSystem* LogSystem)
 {
 
@@ -836,8 +836,10 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
 
         /*
          * If we get something that can't be supported at the type level, like expecting a differently sized array, etc,
-         * then we error out as Incompatible.
+         * then we are incompatible.
          * Do this first, to make sure any unknown data we might allow into the system can at least be converted into a valid type.
+         * This is probably a latent bug if it happens, as it will almost certainly cause a throw out of ReplicatedValue, and in online modes this
+         * will happen in the event loop, terminating the SignalR connection entirely and causing a random seeming disconnect.
          */
         csp::common::ReplicatedValue ConvertedValue = { };
         try
@@ -848,14 +850,14 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
         {
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Error,
-                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Data Conversion Error: {}. The component "
-                                "has not been created.",
-                        EntityId, ComponentId, Schema.Name.c_str(), Key, PropertySchema->Name.c_str(), ConversionError.what())
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Data Conversion Error: {}.", EntityId,
+                        ComponentId, Schema.Name.c_str(), Key,
+                        PropertySchema == Schema.Properties.end() ? "Unknown Property" : PropertySchema->Name.c_str(), ConversionError.what())
                         .c_str());
             }
 
-            return false;
+            continue;
         }
 
         /*
@@ -867,7 +869,7 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
         {
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                LogSystem->LogMsg(csp::common::LogLevel::Log,
                     fmt::format("Unknown property in entity {}, component {} '{}'. Property {} is not in the schema. It may have been "
                                 "written by a newer client, so its value has been kept.",
                         EntityId, ComponentId, Schema.Name.c_str(), Key)
@@ -878,25 +880,23 @@ bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const 
 
         /*
          * This is a bit more severe. We know about the property, but it does not agree with us. Maybe the type has changed.
-         * This could lead to data corruption, and is not allowed, reject.
+         * This could lead to data corruption. We merely warn about this though for now, this was the implicit behavior before we did any validation,
+         * and when we change this, we could "break" very old spaces (ie, cause spaces that were semi-broken to become fully unloadable).
          */
         if (const auto Result = schema::Validate(*PropertySchema, ConvertedValue); !Result)
         {
 
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Error,
-                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Validation Error: {}. The component has "
-                                "not been created.",
-                        EntityId, ComponentId, Schema.Name.c_str(), Key, PropertySchema->Name.c_str(), Result.GetError().Description)
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Validation Error: {}.", EntityId,
+                        ComponentId, Schema.Name.c_str(), Key, PropertySchema->Name.c_str(), Result.GetError().Description)
                         .c_str());
             }
 
-            return false;
+            continue;
         }
     }
-
-    return true;
 }
 
 } // namespace csp::multiplayer::schema

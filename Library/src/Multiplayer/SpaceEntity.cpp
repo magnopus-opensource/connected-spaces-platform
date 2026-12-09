@@ -656,11 +656,11 @@ ComponentBase* SpaceEntity::InstantiateComponentWithSchemaValidation(
     // Technically, we may not have a schema registry (Would be nice if this was an invariant, not sure why it's a nullable pointer)
     const auto* ComponentSchema = SchemaRegistry ? SchemaRegistry->Find(SchemaTypeId) : nullptr;
 
-    // Validate properties first, might seem backwards, but don't want to instantiate a component pointlessly
-    if (ComponentSchema != nullptr && !ValidateComponentProperties(Id, ComponentId, *ComponentSchema, ComponentDataMap, LogSystem))
+    // Notify the user about any incompatible component properties
+    // This should become an actual validation gate of some kind in the future, but for now it just logs.
+    if (ComponentSchema != nullptr)
     {
-        DiscardedComponentIds.insert(ComponentId);
-        return nullptr;
+        CheckComponentProperties(Id, ComponentId, *ComponentSchema, ComponentDataMap, LogSystem);
     }
 
     // Returns null without allocating if the component type is unknown to us.

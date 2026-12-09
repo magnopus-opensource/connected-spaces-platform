@@ -866,11 +866,11 @@ std::map<uint16_t, mcs::ItemComponentData> MakeUnknownComponent()
 
 }
 
-CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemoteEntityWithIncompatiblePropertyDoesNotCreateComponent)
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemoteEntityWithIncompatiblePropertyCreatesComponent)
 {
     RAIIMockLogger MockLogger { };
     EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
-    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, testing::HasSubstr("Incompatible property"))).Times(1);
+    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Warning, testing::HasSubstr("Incompatible property"))).Times(1);
 
     std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
 
@@ -879,7 +879,9 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemoteEntityWit
     Engine->ProcessPendingEntityOperations();
 
     ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
-    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetComponent(0), nullptr);
+    const auto* Component = Engine->FindSpaceEntityById(1)->GetComponent(0);
+    ASSERT_NE(Component, nullptr);
+    EXPECT_EQ((*Component->GetProperties())[static_cast<uint32_t>(AudioPropertyKeys::Volume)], csp::common::ReplicatedValue { "Loud" });
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithUnknownTypeDoesNotCreateComponent)
@@ -900,11 +902,11 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
     EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetComponent(0), nullptr);
 }
 
-CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithIncompatiblePropertyDoesNotCreateComponent)
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithIncompatiblePropertyCreatesComponent)
 {
     RAIIMockLogger MockLogger { };
     EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
-    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Error, testing::HasSubstr("Incompatible property"))).Times(1);
+    EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Warning, testing::HasSubstr("Incompatible property"))).Times(1);
 
     std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
 
@@ -915,7 +917,9 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
     Engine->ProcessPendingEntityOperations();
 
     ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
-    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetComponent(0), nullptr);
+    const auto* Component = Engine->FindSpaceEntityById(1)->GetComponent(0);
+    ASSERT_NE(Component, nullptr);
+    EXPECT_EQ((*Component->GetProperties())[static_cast<uint32_t>(AudioPropertyKeys::Volume)], csp::common::ReplicatedValue { "Loud" });
 }
 
 /*

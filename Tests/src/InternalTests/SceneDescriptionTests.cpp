@@ -522,7 +522,7 @@ namespace CSPEngine
  * Second: The schema file to validate against. If empty we just use the default schema.
  * Third: Property Key we're checking (ie "static_cast<uint32_t>(AudioPropertyKeys::Volume)")
  * Fourth: The expected value of the property at that property key (ie "csp::common::ReplicatedValue { 100 }").
- *         std::nullopt if the component is expected not to be created due to an invalid property, or is an unknown/deprecated component type.
+ *         std::nullopt if the component is expected not to be created.
  * Fifth: The expected log level, some will just warn (ie, we don't understand this data, but we're not going to say it's wrong per se)
  * Sixth: The error message we expect when trying to load the checkpoint file
  */
@@ -595,7 +595,7 @@ TEST_P(SceneDescriptionPropertyValidation, SceneDescriptionPropertyValidationTes
 
     if (!ExpectedValue.has_value())
     {
-        // Components with an invalid property or an unknown type aren't created.
+        // Components with an unknown type aren't created.
         ASSERT_EQ(Entities[0]->GetComponent(0), nullptr);
 
         // We havn't made a component, but let's make sure that the ID was reserved, as not making a component that exists in the upstream data source
@@ -612,31 +612,30 @@ TEST_P(SceneDescriptionPropertyValidation, SceneDescriptionPropertyValidationTes
 
 INSTANTIATE_TEST_SUITE_P(SceneDescriptionTests, SceneDescriptionPropertyValidation,
     testing::Values(
-        // A value of the wrong type. The component isn't created.
+        // A value of the wrong type.
         std::make_tuple("assets/checkpoint-property-wrong-type.json", "", static_cast<uint32_t>(AudioPropertyKeys::Volume),
-            std::optional<csp::common::ReplicatedValue> { }, csp::common::LogLevel::Error,
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { "Loud" } }, csp::common::LogLevel::Warning,
             "Incompatible property in entity 1, component 0 'Audio', property 8 'volume'. Validation Error: expected ReplicatedValueType::Float, "
-            "got ReplicatedValueType::String. The component has not been created."),
-        // A value outside the schema's range. The component isn't created.
+            "got ReplicatedValueType::String."),
+        // A value outside the schema's range.
         std::make_tuple("assets/checkpoint-property-out-of-range.json", "", static_cast<uint32_t>(AudioPropertyKeys::Volume),
-            std::optional<csp::common::ReplicatedValue> { }, csp::common::LogLevel::Error,
-            "Incompatible property in entity 1, component 0 'Audio', property 8 'volume'. Validation Error: value 5 is outside the range [0, 1]. The "
-            "component has not been created."),
-        // A value that isn't one of the schema's options. The component isn't created.
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { 5.0f } }, csp::common::LogLevel::Warning,
+            "Incompatible property in entity 1, component 0 'Audio', property 8 'volume'. Validation Error: value 5 is outside the range [0, 1]."),
+        // A value that isn't one of the schema's options.
         std::make_tuple("assets/checkpoint-property-not-in-options.json", "", static_cast<uint32_t>(AudioPropertyKeys::PlaybackState),
-            std::optional<csp::common::ReplicatedValue> { }, csp::common::LogLevel::Error,
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { int64_t { 99 } } }, csp::common::LogLevel::Warning,
             "Incompatible property in entity 1, component 0 'Audio', property 1 'playbackState'. Validation Error: value 99 is not one of the "
-            "options [0, 1, 2]. The component has not been created."),
+            "options [0, 1, 2]."),
         // A key the schema doesn't have. This is a warning, as it may have been written by a newer client, and the value is kept.
         std::make_tuple("assets/checkpoint-property-unknown-key.json", "", 200u,
             std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { "FromANewerClient" } }, csp::common::LogLevel::Warning,
             "Unknown property in entity 1, component 0 'Audio'. Property 200 is not in the schema. It may have been written by a newer "
             "client, so its value has been kept."),
-        // A value of the wrong type, on a component defined only by an injected schema. The component isn't created.
+        // A value of the wrong type, on a component defined only by an injected schema.
         std::make_tuple("assets/checkpoint-injected-schema-property-wrong-type.json", "assets/schemas-example-string-property.json", 0u,
-            std::optional<csp::common::ReplicatedValue> { }, csp::common::LogLevel::Error,
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { int64_t { 42 } } }, csp::common::LogLevel::Warning,
             "Incompatible property in entity 1, component 0 'Example', property 0 'stringProperty'. Validation Error: expected "
-            "ReplicatedValueType::String, got ReplicatedValueType::Integer. The component has not been created."),
+            "ReplicatedValueType::String, got ReplicatedValueType::Integer."),
         // Missing properties, as older data will have, get their schema defaults.
         std::make_tuple("assets/checkpoint-property-missing.json", "", static_cast<uint32_t>(AudioPropertyKeys::Volume),
             std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { 1.0f } }, csp::common::LogLevel::NoLogging, ""),
@@ -649,12 +648,40 @@ INSTANTIATE_TEST_SUITE_P(SceneDescriptionTests, SceneDescriptionPropertyValidati
         std::make_tuple("assets/checkpoint-component-deprecated-type.json", "", 0u, std::optional<csp::common::ReplicatedValue> { },
             csp::common::LogLevel::Warning,
             "Unsupported component type in entity 1, component 0. Type 2 can't be instantiated. This is probably a deprecated component type. The "
-            "component has not been created."),
-        // A value that can't be converted to a ReplicatedValue at all: position is a Vector3, sent as a 5 element float array (only 2, 3 or 4
-        // convert, to Vector2/3/4).
-        std::make_tuple("assets/checkpoint-property-unsupported-array-size.json", "", static_cast<uint32_t>(AudioPropertyKeys::Position),
-            std::optional<csp::common::ReplicatedValue> { }, csp::common::LogLevel::Error,
-            "Incompatible property in entity 1, component 0 'Audio', property 0 'position'. Data Conversion Error: Unsupported float array "
-            "size. The component has not been created.")));
+            "component has not been created.")));
 
+}
+
+// This is a rather gnarly edge case for bad data, but anything's possible when getting stuff over a wire from alternate schema versions
+CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionUnconvertiblePropertyThrowsTest)
+{
+    // A value that can't be converted to a ReplicatedValue at all: position is a Vector3, sent as a 5 element float array (only 2, 3 or 4
+    // convert, to Vector2/3/4).
+    std::ifstream CheckpointStream { std::filesystem::absolute("assets/checkpoint-property-unsupported-array-size.json") };
+
+    if (!CheckpointStream)
+    {
+        FAIL() << "Could not open assets/checkpoint-property-unsupported-array-size.json";
+    }
+
+    std::stringstream CheckpointSStream;
+    CheckpointSStream << CheckpointStream.rdbuf();
+    const std::string Json = CheckpointSStream.str();
+
+    ::testing::MockFunction<void(csp::common::LogLevel, const csp::common::String&)> MockLogCallback;
+    csp::common::LogSystem LogSystem;
+    LogSystem.SetLogCallback(MockLogCallback.AsStdFunction());
+
+    // The property check warns about the bad property, but doesn't stop the component being created.
+    EXPECT_CALL(MockLogCallback, Call(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
+    EXPECT_CALL(MockLogCallback,
+        Call(csp::common::LogLevel::Warning,
+            csp::common::String { "Incompatible property in entity 1, component 0 'Audio', property 0 'position'. Data Conversion Error: "
+                                  "Unsupported float array size." }))
+        .Times(1);
+
+    const CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
+
+    // Creating the component then converts the property, which throws out of the engine's construction.
+    EXPECT_THROW({ csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem); }, std::runtime_error);
 }

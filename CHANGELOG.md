@@ -22,13 +22,17 @@ All notable changes to this project will be documented in this file. For compile
 ### 🍰 🙌 New Features
 
 - [OF-1781] feat: Codify reactions to invalid or unexpected component data by @MAG-ElliotMorris 
-  CSP will now error or warn much more descriptively when recieving component data that is either not in, or incompatible with, the provided schema.
-  This change preserves and codifies much of the pre-existing behaviour with tests and logs, but does not imply that this is the way things should
-  be long term, there is an argument that our reactions are inconsistent.
-  When we recieve a component that is not in the schema, we do not instantiate the component (this behaviour is unchanged)
-  When we recieve property data on a known component that is incompatible with the schema, we do not instantiate the component (new behaviour)
-  When we recieve property data on a known component that is unknown to us, we instantiate the component, as it may merely be a new client version.
-  Logs are given in all of these cases telling the user what has happened.
+  CSP will now warn much more descriptively when recieving component data that is either not in, or incompatible with, the provided schema.
+  This change preserves and codifies the pre-existing behaviour with tests and logs, but does not imply that this is the way things should
+  be long term. Particularly, we suspect the pattern of not instantiating unknown components at all is not something we want to do long term.
+  
+  These cases are : 
+  
+  - When we recieve a component that is not in the schema, we now warn, and do not instantiate the component (this behaviour is unchanged)
+  - When we recieve a component that is known, but invalid (ie, usually a legacy deprecated component), we now warn more descriptively
+  - When we recieve property data on a known component that is incompatible with the schema, we now warn, but still instantiate the component
+  - When we recieve property data on a known component that is unknown to us, we now warn, but still instantiate the component, as it may merely be a new client version.
+  
   In addition, when we do not instantiate a component for whatever reason, we now exclude that component ID from subsequent component instantiations, preventing us from reusing an ID that exists on an upstream data source, preventing a situation where we could accidentally overwrite unknown data.
   
   Also coincidentally fixes an issue where component `OnCreated` callbacks were emitted for each property when recieving initial Entity creation events, rather than only once per component as it should be.

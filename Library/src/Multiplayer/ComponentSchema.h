@@ -98,15 +98,16 @@ bool IsCompatible(const ComponentSchema& Original, const ComponentSchema& Update
 
 ///
 /// @brief Validate the properties of a component received from our MCS formatted data source against our known schema.
-/// Returns false if any property has an invalid value (the wrong type, out of range, value is not one of the options, etc).
 /// Properties that aren't in the schema only log a warning, as they may have been written by an newer/experimenting/not-fully-conforming client.
+/// This method presently only logs, but we should go to the effort of making this an actual validation gate, the categories are decently well formed
+/// now.
 /// @param EntityId ID of the entity in question, only used for error message construction
 /// @param ComponentId ID of the component in question, only used for error message construction
 /// @param Schema The schema of the component we expect this component to be
 /// @param ComponentData The component data that we are checking in MCS format.
 /// @param LogSystem For Logging the error messages
 ///
-bool ValidateComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
+void CheckComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
     const std::map<uint16_t, mcs::ItemComponentData>& ComponentData, csp::common::LogSystem* LogSystem);
 
 } // namespace csp::multiplayer::schema
