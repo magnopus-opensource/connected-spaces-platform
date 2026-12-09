@@ -1029,6 +1029,12 @@ ComponentUpdateInfo SpaceEntity::AddComponentFromItemComponentDataPatch(uint16_t
     {
         auto* Component = Components[ComponentId];
 
+        // Notify the user about any incompatible component properties in the update
+        if (const auto* ComponentSchema = SchemaRegistry ? SchemaRegistry->Find(PatchComponentType) : nullptr; ComponentSchema != nullptr)
+        {
+            CheckComponentProperties(Id, ComponentId, *ComponentSchema, ComponentDataMap, LogSystem);
+        }
+
         for (const auto& PatchComponentPair : ComponentDataMap)
         {
             if (PatchComponentPair.first == COMPONENT_KEY_COMPONENTTYPE)

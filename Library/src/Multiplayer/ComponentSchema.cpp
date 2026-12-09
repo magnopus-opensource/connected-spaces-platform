@@ -869,7 +869,7 @@ void CheckComponentProperties(uint64_t EntityId, uint16_t ComponentId, const Com
         {
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Log,
+                LogSystem->LogMsg(csp::common::LogLevel::Verbose,
                     fmt::format("Unknown property in entity {}, component {} '{}'. Property {} is not in the schema. It may have been "
                                 "written by a newer client, so its value has been kept.",
                         EntityId, ComponentId, Schema.Name.c_str(), Key)

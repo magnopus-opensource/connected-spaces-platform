@@ -919,30 +919,62 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
     ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
     const auto* Component = Engine->FindSpaceEntityById(1)->GetComponent(0);
     ASSERT_NE(Component, nullptr);
-    EXPECT_EQ((*Component->GetProperties())[static_cast<uint32_t>(AudioPropertyKeys::Volume)], csp::common::ReplicatedValue { "Loud" });
+    EXPECT_EQ((*Component->GetProperties()) [static_cast<uint32_t>(AudioPropertyKeys::Volume)], csp::common::ReplicatedValue { "Loud" });
 }
 
-/*
- * Putting this here to demonstrate what I think is a current gap in our validation.
- * Say that you get a patch from a client that has altered a range (or other) constraint on a type in the schema.
- * Because we don't validate against the schema in patch updates, it's possible to get technically invalid data into the system.
- */
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithOutOfRangeUpdateIsApplied)
 {
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    // Only the update is out of range, so only it warns.
+    EXPECT_CALL(MockLogger.MockLogCallback,
+        Call(csp::common::LogLevel::Warning,
+            testing::HasSubstr("Incompatible property in entity 1, component 0 'Audio', property 8 'volume'. Validation Error:")))
+        .Times(1);
+
     std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
 
     Engine->OnObjectMessage(ToServerParams(
         mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, MakeAudioComponentWithVolume(0.5f) }));
     Engine->ProcessPendingEntityOperations();
 
-    // I feel we should probably reject this patch, as it violated schema invariants (volume needs to be within 0 and 1)
     Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 1, 0, false, false, { }, MakeAudioComponentWithVolume(1.5f) }));
     Engine->ProcessPendingEntityOperations();
 
     const auto* Audio = static_cast<const AudioSpaceComponent*>(Engine->FindSpaceEntityById(1)->GetComponent(0));
     ASSERT_NE(Audio, nullptr);
-    EXPECT_EQ(Audio->GetVolume(), 1.5f); // Technically illegal!
-    // EXPECT_EQ(Audio->GetVolume(), 0.5f); This is what I think it should be, we should reject this patch, or do something fancier with clamping
+    EXPECT_EQ(Audio->GetVolume(), 1.5f);
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithUnknownPropertyUpdateIsApplied)
+{
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback,
+        Call(csp::common::LogLevel::Warning,
+            testing::HasSubstr("Unknown property in entity 1, component 0 'Audio'. Property 200 is not in the schema.")))
+        .Times(1);
+
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    Engine->OnObjectMessage(ToServerParams(
+        mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, MakeAudioComponentWithVolume(0.5f) }));
+    Engine->ProcessPendingEntityOperations();
+
+    // 200 isn't an audio property, as if it was written by a newer client.
+    const auto UnknownPropertyUpdate = std::map<uint16_t, mcs::ItemComponentData> {
+        { COMPONENT_KEY_COMPONENTTYPE, mcs::ItemComponentData { static_cast<uint64_t>(ComponentType::Audio) } },
+        { uint16_t { 200 }, mcs::ItemComponentData { std::string { "FromANewerClient" } } },
+    };
+
+    const auto UnknownPropertyComponents = std::map<uint16_t, mcs::ItemComponentData> { { 0, mcs::ItemComponentData { UnknownPropertyUpdate } } };
+
+    Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 1, 0, false, false, { }, UnknownPropertyComponents }));
+    Engine->ProcessPendingEntityOperations();
+
+    const auto* Component = Engine->FindSpaceEntityById(1)->GetComponent(0);
+    ASSERT_NE(Component, nullptr);
+    EXPECT_EQ((*Component->GetProperties())[200u], csp::common::ReplicatedValue { "FromANewerClient" });
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeEngineCanBeDestructedAfterSystemsShutdown)
