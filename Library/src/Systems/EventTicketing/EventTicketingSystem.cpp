@@ -161,7 +161,7 @@ void EventTicketingSystem::GetIsSpaceTicketed(const csp::common::String& SpaceId
 {
 
     csp::services::ResponseHandlerPtr ResponseHandler
-        = EventTicketingAPI->CreateHandler<SpaceIsTicketedResultCallback, SpaceIsTicketedResult, void, csp::services::DtoArray<chs::StringDataPage>>(
+        = EventTicketingAPI->CreateHandler<SpaceIsTicketedResultCallback, SpaceIsTicketedResult, void, csp::services::NullDto>(
             Callback, nullptr, LogSystem, csp::web::EResponseCodes::ResponseCreated);
 
     std::vector<csp::common::String> RequestSpaceId;
