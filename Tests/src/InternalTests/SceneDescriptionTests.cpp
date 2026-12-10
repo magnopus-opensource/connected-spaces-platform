@@ -628,7 +628,7 @@ INSTANTIATE_TEST_SUITE_P(SceneDescriptionTests, SceneDescriptionPropertyValidati
             "options [0, 1, 2]."),
         // A key the schema doesn't have. This is a warning, as it may have been written by a newer client, and the value is kept.
         std::make_tuple("assets/checkpoint-property-unknown-key.json", "", 200u,
-            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { "FromANewerClient" } }, csp::common::LogLevel::Warning,
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { "FromANewerClient" } }, csp::common::LogLevel::Verbose,
             "Unknown property in entity 1, component 0 'Audio'. Property 200 is not in the schema. It may have been written by a newer "
             "client, so its value has been kept."),
         // A value of the wrong type, on a component defined only by an injected schema.

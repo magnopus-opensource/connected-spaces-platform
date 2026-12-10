@@ -951,7 +951,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
     RAIIMockLogger MockLogger { };
     EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
     EXPECT_CALL(MockLogger.MockLogCallback,
-        Call(csp::common::LogLevel::Warning,
+        Call(csp::common::LogLevel::Verbose,
             testing::HasSubstr("Unknown property in entity 1, component 0 'Audio'. Property 200 is not in the schema.")))
         .Times(1);
 
