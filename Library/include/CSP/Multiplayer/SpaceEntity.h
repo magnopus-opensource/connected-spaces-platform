@@ -471,12 +471,21 @@ private:
     ComponentBase* InstantiateComponent(uint16_t Id, uint64_t SchemaTypeId);
 
     /*
-     * Allocate a component if it is a viable component type that additionally passes schema validation.
+     * Allocate a component if it is a viable component type, currently that means that it is known to us,
+     * either as a schema declared component or as a supported built-in component. Unknown components are
+     * not added to entities.
      * This is intended to be called on types that are received on the network as remote adds, as data
      * coming in this way may be malformed according to our local schema.
      */
-    ComponentBase* InstantiateComponentWithSchemaValidation(
-        uint16_t ComponentId, uint64_t SchemaTypeId, const std::map<uint16_t, mcs::ItemComponentData>& ComponentDataMap);
+    ComponentBase* InstantiateComponentIfValid(uint16_t ComponentId, uint64_t SchemaTypeId);
+
+    /*
+     * Apply the properties in the ComponentDataMap, in MCS format, to a component
+     * Performs checking on the component data map against the schema, warning if properties are invalid, unknown, or unsupported.
+     * Optionally allows you to bypass calling the property setter (SkipPatchSideEffects), for tech debt reasons relating to the script system.
+     */
+    void ApplyMCSPropertiesToComponent(ComponentBase& InOutComponent, uint16_t ComponentId, uint64_t SchemaTypeId,
+        const std::map<uint16_t, mcs::ItemComponentData>& ComponentDataMap, bool SkipPatchSideEffects = false) const;
 
     void AddChildEntity(SpaceEntity* ChildEntity);
 
