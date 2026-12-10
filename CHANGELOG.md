@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. For compile
 
 ## [7.5.0]
 
+### 🔥 ❗Breaking Changes
+
+- [OF-1955] chore!: Remove unused stripe methods by @MAG-ElliotMorris.
+  Removes : 
+    - UserSystem::GetCustomerPortalUrl
+    - UserSystem::GetcheckoutSessionUrl
+  and associated support types.
+
 ### 🍰 🙌 New Features
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME

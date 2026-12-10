@@ -136,40 +136,4 @@ void LoginTokenInfoResult::FillLoginTokenInfo(
     TokenInfo.RefreshExpiryTime = RefreshTokenExpiry;
 }
 
-void CheckoutSessionUrlResult::OnResponse(const services::ApiResponseBase* ApiResponse)
-{
-    ResultBase::OnResponse(ApiResponse);
-
-    auto CheckoutSessionResponse = static_cast<chs::StripeCheckoutSessionDto*>(ApiResponse->GetDto());
-    const web::HttpResponse* Response = ApiResponse->GetResponse();
-
-    if (ApiResponse->GetResponseCode() == services::EResponseCode::ResponseSuccess)
-    {
-        CheckoutSessionResponse->FromJson(Response->GetPayload().GetContent(), ApiResponse->GetLogSystem());
-
-        if (CheckoutSessionResponse->HasCheckoutUrl())
-        {
-            SetValue(CheckoutSessionResponse->GetCheckoutUrl());
-        }
-    }
-}
-
-void CustomerPortalUrlResult::OnResponse(const services::ApiResponseBase* ApiResponse)
-{
-    ResultBase::OnResponse(ApiResponse);
-
-    auto CustomerPortalResponse = static_cast<chs::StripeCustomerPortalDto*>(ApiResponse->GetDto());
-    const web::HttpResponse* Response = ApiResponse->GetResponse();
-
-    if (ApiResponse->GetResponseCode() == services::EResponseCode::ResponseSuccess)
-    {
-        CustomerPortalResponse->FromJson(Response->GetPayload().GetContent(), ApiResponse->GetLogSystem());
-
-        if (CustomerPortalResponse->HasCustomerPortalUrl())
-        {
-            SetValue(CustomerPortalResponse->GetCustomerPortalUrl());
-        }
-    }
-}
-
 } // namespace csp::systems

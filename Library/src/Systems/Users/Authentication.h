@@ -42,38 +42,4 @@ private:
     csp::common::LoginState* State;
 };
 
-/// @brief Result url for a tier checkout session request
-class CSP_API CheckoutSessionUrlResult : public StringResult
-{
-    /** @cond DO_NOT_DOCUMENT */
-    CSP_START_IGNORE
-    friend class UserSystem;
-    CSP_END_IGNORE
-    /** @endcond */
-
-public:
-    CheckoutSessionUrlResult() = default;
-    CheckoutSessionUrlResult(void*) {};
-
-private:
-    CSP_NO_EXPORT void OnResponse(const csp::services::ApiResponseBase* ApiResponse) override;
-};
-
-/// @brief Result url for a user customer portal request
-class CSP_API CustomerPortalUrlResult : public StringResult
-{
-    /** @cond DO_NOT_DOCUMENT */
-    CSP_START_IGNORE
-    friend class UserSystem;
-    CSP_END_IGNORE
-    /** @endcond */
-
-public:
-    CustomerPortalUrlResult() = default;
-    CustomerPortalUrlResult(void*) {};
-
-private:
-    CSP_NO_EXPORT void OnResponse(const csp::services::ApiResponseBase* ApiResponse) override;
-};
-
 } // namespace csp::systems
