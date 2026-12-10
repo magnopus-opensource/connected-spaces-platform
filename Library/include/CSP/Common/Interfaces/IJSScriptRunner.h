@@ -16,7 +16,6 @@
 #pragma once
 
 #include "CSP/CSPCommon.h"
-#include "CSP/Common/Interfaces/InvalidInterfaceUserError.h"
 #include "CSP/Common/String.h"
 
 namespace csp::common
@@ -38,8 +37,6 @@ class IScriptBinding;
  * CSP's ScriptSystem fulfils this interface, you may pass it into any methods that
  * require IJSScriptRunner.
  *
- * @important This type is not a true interface, instead having throwing default
- * implementations. This is due to wrapper generator constraints, hopefully temporary ones.
  */
 
 class CSP_API IJSScriptRunner
@@ -56,17 +53,7 @@ public:
      * @param ScriptText String& : The text of the script to be executed by the javascript engine.
      * @return Whether the script was successfully run.
      */
-    virtual bool RunScript(int64_t ContextId, const String& ScriptText)
-    {
-        // Marking parameters as unused by casting them to void to suppress warnings.
-        // All other methods are marked as CSP_NO_EXPORT which means that parameter names can be commented out to suppress warnings,
-        // however this method is exported and the wrapper generator does not support that approach.
-        // C++ 17 adds support for the [[maybe_unused]] attribute, but again the wrapper generator does not support it.
-        (void)ContextId;
-        (void)ScriptText;
-
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    virtual bool RunScript(int64_t ContextId, const String& ScriptText) = 0;
 
     /**
      * @brief Attempts to execute a script in a given context. Will return a formatted error message in the event of a failure.
@@ -76,29 +63,19 @@ public:
      * @param OutError String& : Set to a formatted error message if any exception thrown.
      * @return bool : true if the script ran without error.
      */
-    CSP_NO_EXPORT virtual bool RunScriptWithErrorLog(int64_t /*ContextId*/, const String& /*ScriptText*/, String& /*OutError*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    CSP_NO_EXPORT virtual bool RunScriptWithErrorLog(int64_t /*ContextId*/, const String& /*ScriptText*/, String& /*OutError*/) = 0;
 
     /**
      * @brief Register a binding object with the script runner. The script runner should store this for use.
      * @param ScriptBinding IScriptBinding* : Object capable of binding a script. The binding is eventually used to call back into IJSScriptRunner.
      */
-    CSP_NO_EXPORT virtual void RegisterScriptBinding(IScriptBinding* /*ScriptBinding*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
-
+    CSP_NO_EXPORT virtual void RegisterScriptBinding(IScriptBinding* /*ScriptBinding*/) = 0;
     /**
      * @brief Unregister a binding object with the script runner.
      * @param ScriptBinding IScriptBinding : Object capable of binding a script.
      * @pre ScriptBinding has been registered via RegisterScriptBinding
      */
-    CSP_NO_EXPORT virtual void UnregisterScriptBinding(IScriptBinding* /*ScriptBinding*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    CSP_NO_EXPORT virtual void UnregisterScriptBinding(IScriptBinding* /*ScriptBinding*/) = 0;
 
     /**
      * @brief Perform the script binding on any bindings registered via RegisterScriptBinding.
@@ -106,7 +83,7 @@ public:
      *                  If the provided context does not exist, the script bind will fail.
      * @return Whether the context was successfully bound.
      */
-    CSP_NO_EXPORT virtual bool BindContext(int64_t /*ContextId*/) { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    CSP_NO_EXPORT virtual bool BindContext(int64_t /*ContextId*/) = 0;
 
     /**
      * @brief Reset the script context. This will likely shutdown and re-initialize any modules in the context.
@@ -114,7 +91,7 @@ public:
      *                  If the provided context does not exist, the script reset will fail.
      * @return Whether the context was successfully reset.
      */
-    CSP_NO_EXPORT virtual bool ResetContext(int64_t /*ContextId*/) { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    CSP_NO_EXPORT virtual bool ResetContext(int64_t /*ContextId*/) = 0;
 
     /**
      * @brief Get the script context object.
@@ -122,8 +99,7 @@ public:
      * @return The script context object. This specific type of this is implementation defined. However, if using CSP's ScriptSystem at time of
      * writing, it will be a csp::systems::ScriptContext*, which you should cast to. Returns nullptr if the provided context does not exist.
      */
-    CSP_NO_EXPORT virtual void* GetContext(int64_t /*ContextId*/) { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
-
+    CSP_NO_EXPORT virtual void* GetContext(int64_t /*ContextId*/) = 0;
     /**
      * @brief Get a script module object within a context.
      * @param ContextId int64_t : The Id of the CSP script context in which to run the script.
@@ -132,10 +108,7 @@ public:
      * writing, it will be a csp::systems::ScriptModule*, which you should cast to. Returns nullptr if the specified module does not exist in the
      * context.
      */
-    CSP_NO_EXPORT virtual void* GetModule(int64_t /*ContextId*/, const String& /*ModuleName*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    CSP_NO_EXPORT virtual void* GetModule(int64_t /*ContextId*/, const String& /*ModuleName*/) = 0;
 
     using ScriptNameProvider = std::function<csp::common::String()>;
 
@@ -146,17 +119,14 @@ public:
      * get the name at the point the error has been thrown, which avoids issues with an Entity being renamed.
      * @return Whether the context was created successfully.
      */
-    CSP_NO_EXPORT virtual bool CreateContext(int64_t /*ContextId*/, ScriptNameProvider /*ScriptNameProvider*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    CSP_NO_EXPORT virtual bool CreateContext(int64_t /*ContextId*/, ScriptNameProvider /*ScriptNameProvider*/) = 0;
 
     /**
      * @brief Destroy a pre-existing context with specified ID.
      * @param ContextId int64_t : The Id of the context to destroy.
      * @return Whether the context was destroyed successfully.
      */
-    CSP_NO_EXPORT virtual bool DestroyContext(int64_t /*ContextId*/) { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    CSP_NO_EXPORT virtual bool DestroyContext(int64_t /*ContextId*/) = 0;
 
     /**
      * @brief Set the javascript source code of a particular module
@@ -165,20 +135,14 @@ public:
      * @param Source String: The javascript source code to set.
      * @pre ModuleURL must be unique.
      */
-    CSP_NO_EXPORT virtual void SetModuleSource(csp::common::String /*ModuleUrl*/, csp::common::String /*Source*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    CSP_NO_EXPORT virtual void SetModuleSource(csp::common::String /*ModuleUrl*/, csp::common::String /*Source*/) = 0;
 
     /**
      * @brief Clear the javascript source code of a particular module, leaving it empty.
      * @param ModuleUrl String : The URL of the module to clear.
      * @pre ModuleURL must already exist via setting it with SetModuleSource.
      */
-    CSP_NO_EXPORT virtual void ClearModuleSource(csp::common::String /*ModuleUrl*/)
-    {
-        throw InvalidInterfaceUseError("Illegal use of \"abstract\" type.");
-    }
+    CSP_NO_EXPORT virtual void ClearModuleSource(csp::common::String /*ModuleUrl*/) = 0;
 
 protected:
     IJSScriptRunner() = default;

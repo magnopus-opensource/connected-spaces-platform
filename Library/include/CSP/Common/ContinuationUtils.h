@@ -21,7 +21,6 @@ CSP_START_IGNORE
 #include <optional>
 
 #include "CSP/Common/CSPAsyncScheduler.h"
-#include "CSP/Common/Interfaces/InvalidInterfaceUserError.h"
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Systems/SystemsResult.h"
 #include "CSP/Systems/WebService.h"
@@ -148,12 +147,6 @@ inline auto InvokeIfExceptionInChain(
         {
             ExceptionTask.get();
         }
-        catch (const csp::common::InvalidInterfaceUseError& exception)
-        {
-            // Keep specific custom catches here for other types.
-            LogSystem.LogMsg(LogLevel::Verbose, "Error, CSP expects derived IRealtimeEngine type, but has received a base instantiation.");
-            InvokeIfUnexpectedErrorCallable(std::runtime_error(exception.msg));
-        }
         catch (const ExpectedExceptionBase& ExpectedException)
         {
             LogSystem.LogMsg(LogLevel::Verbose, "Caught expected exception during async++ chain. Invoking callable from InvokeIfExceptionInChain");
@@ -173,7 +166,7 @@ template <typename ExpectedCallable>
 inline auto InvokeIfExceptionInChain(csp::common::LogSystem& LogSystem, ExpectedCallable&& InvokeIfExpectedErrorCallable)
 {
     return InvokeIfExceptionInChain(
-        LogSystem, std::forward<ExpectedCallable>(InvokeIfExpectedErrorCallable), []([[maybe_unused]] const std::exception& exception) {});
+        LogSystem, std::forward<ExpectedCallable>(InvokeIfExpectedErrorCallable), []([[maybe_unused]] const std::exception& exception) { });
 }
 
 /*

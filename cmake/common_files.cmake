@@ -30,7 +30,6 @@ set(CSP_COMMON_PUBLIC_INCLUDES
 
     ${CSP_COMMON_INCLUDE_DIR}/Interfaces/IAuthContext.h
     ${CSP_COMMON_INCLUDE_DIR}/Interfaces/IJSScriptRunner.h
-    ${CSP_COMMON_INCLUDE_DIR}/Interfaces/InvalidInterfaceUserError.h
     ${CSP_COMMON_INCLUDE_DIR}/Interfaces/IRealtimeEngine.h
     ${CSP_COMMON_INCLUDE_DIR}/Interfaces/IScriptBinding.h
 
