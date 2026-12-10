@@ -110,7 +110,7 @@ public:
 
     /// @brief Returns the script system owned by this realtime engine.
     /// @return The engine's script system. The reference is only valid for the lifetime of the engine.
-    virtual csp::multiplayer::ScriptSystem& GetScriptSystem() const { throw InvalidInterfaceUseError("Illegal use of \"abstract\" type."); }
+    virtual csp::multiplayer::ScriptSystem& GetScriptSystem() const = 0;
 
     /***** ENTITY MANAGEMENT *************************************************/
 
