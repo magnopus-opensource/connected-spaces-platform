@@ -19,11 +19,11 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "Common/Convert.h"
 #include "Common/Result.h"
-#include "Json/JsonSerializer.h"
 #include "Multiplayer/ComponentBaseKeys.h"
 #include "Multiplayer/ComponentSchemaHelpers.h"
 #include "Multiplayer/MCS/MCSTypes.h"
 #include "Multiplayer/MCSComponentPacker.h"
+#include "Json/JsonSerializer.h"
 
 #include <fmt/format.h>
 #include <rapidjson/document.h>
@@ -354,7 +354,7 @@ namespace
             return ParseError { "'options' must be a JSON array" };
         }
 
-        auto Options = std::vector<SchemaOption<T>> {};
+        auto Options = std::vector<SchemaOption<T>> { };
         const auto Entries = Value.GetArray();
 
         for (auto Index = rapidjson::SizeType { 0 }; Index < Entries.Size(); ++Index)
@@ -587,7 +587,7 @@ namespace
 
     ParseResult<csp::common::Array<ComponentProperty>> TryParseProperties(rapidjson::Value::ConstArray JsonProperties)
     {
-        auto Properties = std::vector<ComponentProperty> {};
+        auto Properties = std::vector<ComponentProperty> { };
 
         for (auto Index = rapidjson::SizeType { 0 }; Index < JsonProperties.Size(); ++Index)
         {
@@ -706,19 +706,19 @@ csp::common::String ComponentSchema::ToJson(const ComponentSchema& Schema) { ret
 
 csp::common::Optional<ComponentSchema> ComponentSchema::FromJson(const csp::common::String& Json)
 {
-    auto Doc = rapidjson::Document {};
+    auto Doc = rapidjson::Document { };
     Doc.Parse(Json.c_str());
 
     if (Doc.HasParseError())
     {
-        return {};
+        return { };
     }
 
     auto Schema = TryParseSchema(Doc);
 
     if (!Schema)
     {
-        return {};
+        return { };
     }
 
     return std::move(*Schema);
@@ -729,10 +729,10 @@ csp::common::String ComponentSchemasToJson(const csp::common::Array<ComponentSch
     const auto Compact = csp::json::JsonSerializer::Serialize(Schemas);
 
     auto Stream = rapidjson::StringStream { Compact.c_str() };
-    auto Buffer = rapidjson::StringBuffer {};
+    auto Buffer = rapidjson::StringBuffer { };
     auto Writer = rapidjson::PrettyWriter<rapidjson::StringBuffer> { Buffer };
 
-    rapidjson::Reader {}.Parse(Stream, Writer);
+    rapidjson::Reader { }.Parse(Stream, Writer);
 
     return Buffer.GetString();
 }
@@ -740,11 +740,11 @@ csp::common::String ComponentSchemasToJson(const csp::common::Array<ComponentSch
 csp::common::Array<ComponentSchema> ComponentSchemasFromJson(
     const csp::common::List<csp::common::String>& JsonDocuments, csp::common::LogSystem& LogSystem)
 {
-    auto Collected = std::vector<ComponentSchema> {};
+    auto Collected = std::vector<ComponentSchema> { };
 
     for (const auto& JsonDoc : JsonDocuments)
     {
-        auto Doc = rapidjson::Document {};
+        auto Doc = rapidjson::Document { };
         Doc.Parse(JsonDoc.c_str());
 
         if (Doc.HasParseError() || !Doc.IsArray())
@@ -790,7 +790,7 @@ bool IsCompatible(const ComponentSchema& Original, const ComponentSchema& Update
         return false;
     }
 
-    auto UpdatedByKey = std::unordered_map<ComponentProperty::KeyType, ComponentProperty> {};
+    auto UpdatedByKey = std::unordered_map<ComponentProperty::KeyType, ComponentProperty> { };
     for (const auto& Property : Updated.Properties)
     {
         UpdatedByKey.emplace(Property.Key, Property);

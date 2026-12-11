@@ -59,7 +59,11 @@ enum class AudioPropertyKeys : uint16_t
 ///
 /// This component creates immersive soundscapes by playing audio that reacts to the user's position in the space.
 /// Whether it's background music, sound effects, or voiceovers, the AudioSpaceComponent makes sound more engaging by positioning it in 3D space.
-class CSP_API AudioSpaceComponent : public ComponentBase, public IAudioControlComponent, public IEnableableComponent, public IPositionComponent, public IThirdPartyComponentRef
+class CSP_API AudioSpaceComponent : public ComponentBase,
+                                    public IAudioControlComponent,
+                                    public IEnableableComponent,
+                                    public IPositionComponent,
+                                    public IThirdPartyComponentRef
 {
 public:
     CSP_NO_EXPORT static const schema::ComponentSchema& GetSchema();
@@ -143,7 +147,7 @@ public:
     /// @copydoc IAudioControlComponent::SetVolume()
     void SetVolume(float Value) override;
     /// @}
- 
+
     /// \addtogroup IEnableableComponent
     /// @{
     /// @copydoc IEnableableComponent::GetIsEnabled()

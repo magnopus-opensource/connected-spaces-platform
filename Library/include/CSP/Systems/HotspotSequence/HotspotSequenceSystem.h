@@ -104,7 +104,6 @@ public:
     CSP_NO_EXPORT void OnSequenceChangedEvent(const csp::common::SequenceChangedNetworkEventData& NetworkEventData);
 
 private:
-   
     csp::systems::SequenceSystem* SequenceSystem;
     const csp::systems::Space& CurrentSpace;
 

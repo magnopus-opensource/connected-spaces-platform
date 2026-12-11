@@ -59,7 +59,7 @@ namespace
     {
         // It's important we construct the exact type we want to read from our variant,
         // as we want to make sure our variant is populated with the correct type.
-        T DeserializedValue {};
+        T DeserializedValue { };
         Deserializer.ReadValue(DeserializedValue);
         OutVal = DeserializedValue;
     }
@@ -120,7 +120,7 @@ namespace
                 // MCS doesn't support a NULLABLE_STRING type, and in some EventMessages,
                 // string components can sometimes be null, so account for this here by skipping.
                 Deserializer.Skip();
-                OutVal = ItemComponentDataVariant { std::string {} };
+                OutVal = ItemComponentDataVariant { std::string { } };
                 return;
             }
             DeserializeComponentDataInternal<std::string>(Deserializer, OutVal);
@@ -136,7 +136,7 @@ namespace
             if (Deserializer.NextValueIsNull())
             {
                 Deserializer.Skip();
-                OutVal = std::map<uint16_t, ItemComponentData> {};
+                OutVal = std::map<uint16_t, ItemComponentData> { };
             }
             else
             {
@@ -148,7 +148,7 @@ namespace
             if (Deserializer.NextValueIsNull())
             {
                 Deserializer.Skip();
-                OutVal = std::map<std::string, ItemComponentData> {};
+                OutVal = std::map<std::string, ItemComponentData> { };
             }
             else
             {
@@ -164,7 +164,7 @@ namespace
     {
         if (Deserializer.NextValueIsNull() == false)
         {
-            Components = std::map<PropertyKeyType, ItemComponentData> {};
+            Components = std::map<PropertyKeyType, ItemComponentData> { };
 
             size_t ComponentsSize = 0;
             Deserializer.StartReadUintMap(ComponentsSize);

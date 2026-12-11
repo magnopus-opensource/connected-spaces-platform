@@ -42,7 +42,7 @@ using namespace csp::systems;
 
 CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestReportSuccess)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     /* Specific values are irrelevent */
     const csp::common::String SuccessMsg = "Mock Success Msg";
@@ -65,7 +65,7 @@ CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestReportSuccess)
 
 CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestLogErrorAndCancel)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     /* Specific values are irrelevent */
     const csp::common::String ErrorMsg = "Mock Error Msg";
@@ -85,7 +85,7 @@ CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestLogErrorAndCancel)
 
 CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOrErrorFromResultWhenSuccess)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     const csp::common::String ErrorMsg = "Mock Error Msg";
     const csp::common::String SuccessMsg = "Mock Success Msg";
@@ -94,14 +94,14 @@ CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOr
     EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Log, SuccessMsg)).Times(1);
 
     NullResult SuccessResult(EResultCode::Success, 200, ERequestFailureReason::None);
-    ASSERT_EQ(csp::systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(SuccessMsg.c_str(), ErrorMsg.c_str(), {}, {}, {},
+    ASSERT_EQ(csp::systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(SuccessMsg.c_str(), ErrorMsg.c_str(), { }, { }, { },
                   *csp::systems::SystemsManager::Get().GetLogSystem(), csp::common::LogLevel::Log)(SuccessResult),
         SuccessResult);
 }
 
 CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOrErrorFromResultWhenError)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     /* Specific values are irrelevent */
     const csp::common::String ErrorMsg = "Mock Error Msg";
@@ -118,8 +118,8 @@ CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOr
         // Expect that we log the error message
         EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Log, ErrorMsg)).Times(1);
 
-        ASSERT_ANY_THROW(csp::systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(SuccessMsg.c_str(), ErrorMsg.c_str(), {}, {},
-            {}, *csp::systems::SystemsManager::Get().GetLogSystem(), csp::common::LogLevel::Log)(ExpectedFailureResult));
+        ASSERT_ANY_THROW(csp::systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(SuccessMsg.c_str(), ErrorMsg.c_str(), { },
+            { }, { }, *csp::systems::SystemsManager::Get().GetLogSystem(), csp::common::LogLevel::Log)(ExpectedFailureResult));
 
         ::testing::Mock::VerifyAndClearExpectations(&MockLogger.MockLogCallback);
     }
@@ -141,19 +141,19 @@ CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOr
 
 CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOrErrorFromErrorCodeWhenSuccess)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     const csp::common::String SuccessMsg = "Mock Success Msg";
 
     // When we don't provide an error code, we expect to just log a success message, no return or exception
     EXPECT_CALL(MockLogger.MockLogCallback, Call(csp::common::LogLevel::Log, SuccessMsg)).Times(1);
 
     csp::common::continuations::AssertRequestSuccessOrErrorFromMultiplayerErrorCode(
-        SuccessMsg.c_str(), MakeInvalid<NullResult>(), *csp::systems::SystemsManager::Get().GetLogSystem())({});
+        SuccessMsg.c_str(), MakeInvalid<NullResult>(), *csp::systems::SystemsManager::Get().GetLogSystem())({ });
 }
 
 CSP_PUBLIC_TEST(CSPEngine, GeneralContinuationsTests, TestAssertRequestSuccessOrErrorFromErrorCodeWhenError)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     /* Specific values are irrelevent */
     const csp::common::String SuccessMsg = "Mock Success Msg";

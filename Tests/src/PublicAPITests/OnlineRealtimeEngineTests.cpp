@@ -78,8 +78,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestSuccessInRe
                 EXPECT_FALSE(Result.get_exception());
                 EXPECT_EQ(Result.get(), uint64_t(55));
             })
-        .then(async::inline_scheduler(),
-            [](async::task<void> CheckForErrorsTask)
+        .then(async::inline_scheduler(), [](async::task<void> CheckForErrorsTask)
             { EXPECT_FALSE(CheckForErrorsTask.get_exception()); }); // This is to be paranoid and guard against errors in writing the test, as async++
                                                                     // will catch exceptions and convert to a friendly cancel if they occur.
 }
@@ -97,7 +96,8 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestErrorInRemo
     EXPECT_CALL(
         *SignalRMock, Invoke(Connection->GetMultiplayerHubMethods().Get(MultiplayerHubMethod::GENERATE_OBJECT_IDS), ::testing::_, ::testing::_))
         .WillOnce(
-            [](const std::string& /**/, const signalr::value& /**/, std::function<void(const signalr::value&, std::exception_ptr)> /**/) {
+            [](const std::string& /**/, const signalr::value& /**/, std::function<void(const signalr::value&, std::exception_ptr)> /**/)
+            {
                 return async::make_task(
                     std::make_tuple(signalr::value("Irrelevant value"), std::make_exception_ptr(std::runtime_error("mock exception"))));
             });
@@ -116,8 +116,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestErrorInRemo
                     EXPECT_EQ(std::string(error.what()), std::string("Multiplayer Error. mock exception"));
                 }
             })
-        .then(async::inline_scheduler(),
-            [](async::task<void> CheckForErrorsTask)
+        .then(async::inline_scheduler(), [](async::task<void> CheckForErrorsTask)
             { EXPECT_FALSE(CheckForErrorsTask.get_exception()); }); // This is to be paranoid and guard against errors in writing the test, as async++
                                                                     // will catch exceptions and convert to a friendly cancel if they occur.
 }
@@ -155,8 +154,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestSuccessInSe
                 EXPECT_FALSE(Id.get_exception());
                 EXPECT_EQ(Id.get(), 55);
             })
-        .then(async::inline_scheduler(),
-            [](async::task<void> CheckForErrorsTask)
+        .then(async::inline_scheduler(), [](async::task<void> CheckForErrorsTask)
             { EXPECT_FALSE(CheckForErrorsTask.get_exception()); }); // This is to be paranoid and guard against errors in writing the test, as async++
                                                                     // will catch exceptions and convert to a friendly cancel if they occur.
 }
@@ -175,7 +173,8 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestErrorInSend
         *SignalRMock, Invoke(Connection->GetMultiplayerHubMethods().Get(MultiplayerHubMethod::SEND_OBJECT_MESSAGE), ::testing::_, ::testing::_))
         .WillOnce(
             [](const std::string& /**/, const signalr::value& /**/,
-                std::function<void(const signalr::value&, std::exception_ptr)> /**/) -> async::task<std::tuple<signalr::value, std::exception_ptr>> {
+                std::function<void(const signalr::value&, std::exception_ptr)> /**/) -> async::task<std::tuple<signalr::value, std::exception_ptr>>
+            {
                 return async::make_task(
                     std::make_tuple(signalr::value("Irrelevent Value"), std::make_exception_ptr(std::runtime_error("mock exception"))));
             });
@@ -203,8 +202,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestErrorInSend
                     EXPECT_EQ(std::string(error.what()), std::string("Multiplayer Error. mock exception"));
                 }
             })
-        .then(async::inline_scheduler(),
-            [](async::task<void> CheckForErrorsTask)
+        .then(async::inline_scheduler(), [](async::task<void> CheckForErrorsTask)
             { EXPECT_FALSE(CheckForErrorsTask.get_exception()); }); // This is to be paranoid and guard against errors in writing the test, as async++
                                                                     // will catch exceptions and convert to a friendly cancel if they occur.
 }
@@ -254,8 +252,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestSuccessInCr
 
     const auto LoginState = SystemsManager.GetUserSystem()->GetLoginState();
 
-    async::spawn(async::inline_scheduler(),
-        []()
+    async::spawn(async::inline_scheduler(), []()
         { return async::make_task(uint64_t { 55 }); }) // This continuation takes the ID (and another void return from a when_all branch) as its input
         .then(async::inline_scheduler(),
             RealtimeEngine->CreateNewLocalAvatar(Username, LoginState.GetUserId(), UserTransform, IsVisible, AvatarId, AvatarState, AvatarPlayMode,
@@ -264,14 +261,13 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestSuccessInCr
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestErrorLoggedFromWholeCreateAvatarChain)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(csp::common::LogLevel::Log);
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
 
-    
     EXPECT_CALL(*WebClientMock, SendRequest).Times(0);
 
     // SignalR populates an exception
@@ -306,7 +302,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, TestErrorLogged
 // This ensures the callback fires only once, with nullptr if the internal GenerateObjectIds fails.
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateEntityGenerateObjectIdsFailureTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(csp::common::LogLevel::Log);
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
@@ -326,16 +322,16 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateEntityGen
                 if (Method == HubMethods.Get(csp::multiplayer::MultiplayerHubMethod::GENERATE_OBJECT_IDS))
                 {
                     // Fail this method by returning an exception
-                    signalr::value Value {};
-                    const auto ExceptionPtr = std::make_exception_ptr(std::runtime_error{ "fail" });
+                    signalr::value Value { };
+                    const auto ExceptionPtr = std::make_exception_ptr(std::runtime_error { "fail" });
 
-                    Callback(signalr::value {}, ExceptionPtr);
+                    Callback(signalr::value { }, ExceptionPtr);
 
                     return async::make_task(std::make_tuple(Value, ExceptionPtr));
                 }
                 else
                 {
-                    signalr::value Value {};
+                    signalr::value Value { };
                     return async::make_task(std::make_tuple(Value, std::exception_ptr { nullptr }));
                 }
             });
@@ -358,7 +354,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateEntityGen
 // This ensures the callback fires only once, with nullptr if the internal SendObjectMessage fails.
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateEntitySendObjectMessageFailureTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(csp::common::LogLevel::Log);
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
@@ -383,10 +379,10 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateEntitySen
                     SendObjectMessageCalled = true;
 
                     // Fail this method by returning an exception
-                    signalr::value Value {};
+                    signalr::value Value { };
                     const auto ExceptionPtr = std::make_exception_ptr(std::runtime_error { "fail" });
 
-                    Callback(signalr::value {}, ExceptionPtr);
+                    Callback(signalr::value { }, ExceptionPtr);
 
                     return async::make_task(std::make_tuple(Value, ExceptionPtr));
                 }
@@ -424,7 +420,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateEntitySen
 // This ensures the callback fires only once, with false if the internal SendObjectPatches fails.
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, DestroyEntitySendObjectPatchesFailureTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(csp::common::LogLevel::Log);
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
@@ -491,10 +487,10 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, DestroyEntitySe
                     SendObjectPatchesCalled = true;
 
                     // Fail this method by returning an exception
-                    signalr::value Value {};
+                    signalr::value Value { };
                     const auto ExceptionPtr = std::make_exception_ptr(std::runtime_error { "fail" });
 
-                    Callback(signalr::value {}, ExceptionPtr);
+                    Callback(signalr::value { }, ExceptionPtr);
 
                     return async::make_task(std::make_tuple(Value, ExceptionPtr));
                 }
@@ -512,7 +508,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, DestroyEntitySe
 // This ensures the callback fires only once, with nullptr if the internal GenerateObjectIds fails.
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateAvatarGenerateObjectIdsFailureTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(csp::common::LogLevel::Log);
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
@@ -532,7 +528,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateAvatarGen
                 if (Method == HubMethods.Get(csp::multiplayer::MultiplayerHubMethod::GENERATE_OBJECT_IDS))
                 {
                     // Fail this method by returning an exception
-                    signalr::value Value {};
+                    signalr::value Value { };
                     const auto ExceptionPtr
                         = std::make_exception_ptr(csp::common::continuations::ErrorCodeException { csp::multiplayer::ErrorCode::Unknown, "fail" });
 
@@ -541,7 +537,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateAvatarGen
                 }
                 else
                 {
-                    signalr::value Value {};
+                    signalr::value Value { };
                     return async::make_task(std::make_tuple(Value, std::exception_ptr { nullptr }));
                 }
             });
@@ -565,7 +561,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateAvatarGen
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateAvatarSendObjectMessageFailureTest)
 {
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
     csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(csp::common::LogLevel::Log);
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
@@ -590,7 +586,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, CreateAvatarSen
                     SendObjectMessageCalled = true;
 
                     // Fail this method by returning an exception
-                    signalr::value Value {};
+                    signalr::value Value { };
                     const auto ExceptionPtr
                         = std::make_exception_ptr(csp::common::continuations::ErrorCodeException { csp::multiplayer::ErrorCode::Unknown, "fail" });
 
@@ -637,13 +633,13 @@ static auto MakeSingleEntityCreationInvoker(uint64_t ObjectId = 42)
     return [ObjectId](const std::string& Method, const signalr::value& RequestParams,
                std::function<void(const signalr::value&, std::exception_ptr)> Callback)
     {
-        const auto Respond = [&Callback](signalr::value Response, std::exception_ptr Error = {})
+        const auto Respond = [&Callback](signalr::value Response, std::exception_ptr Error = { })
         {
             Callback(Response, Error);
             return async::make_task(std::make_tuple(std::move(Response), std::move(Error)));
         };
 
-        const auto HubMethods = csp::multiplayer::MultiplayerHubMethodMap {};
+        const auto HubMethods = csp::multiplayer::MultiplayerHubMethodMap { };
 
         if (Method == HubMethods.Get(csp::multiplayer::MultiplayerHubMethod::GENERATE_OBJECT_IDS))
         {
@@ -655,20 +651,20 @@ static auto MakeSingleEntityCreationInvoker(uint64_t ObjectId = 42)
             const auto Messages = [&RequestParams]
             {
                 auto Deserializer = csp::multiplayer::SignalRDeserializer { RequestParams };
-                auto Messages = std::vector<mcs::ObjectMessage> {};
+                auto Messages = std::vector<mcs::ObjectMessage> { };
                 Deserializer.ReadValue(Messages);
                 return Messages;
             }();
 
             if (Messages.empty() || Messages.front().GetId() != ObjectId)
             {
-                return Respond({}, std::make_exception_ptr(std::runtime_error { "Mock called with unexpected params." }));
+                return Respond({ }, std::make_exception_ptr(std::runtime_error { "Mock called with unexpected params." }));
             }
 
-            return Respond({});
+            return Respond({ });
         }
 
-        return Respond({}, std::make_exception_ptr(std::runtime_error { "Message type unhandled by mock." }));
+        return Respond({ }, std::make_exception_ptr(std::runtime_error { "Message type unhandled by mock." }));
     };
 }
 
@@ -701,7 +697,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ConstructWithCo
 
     EXPECT_CALL(*SignalRMock, Invoke).WillRepeatedly(MakeSingleEntityCreationInvoker());
 
-    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Entity, nullptr);
 
     EXPECT_NE(Entity->AddComponentByTypeId(ExampleSchemaId), nullptr);
@@ -866,7 +862,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemoteEntityWit
     ASSERT_NE(Engine->FindSpaceEntityById(1), nullptr);
     const auto* Component = Engine->FindSpaceEntityById(1)->GetComponent(0);
     ASSERT_NE(Component, nullptr);
-    EXPECT_EQ((*Component->GetProperties())[static_cast<uint32_t>(AudioPropertyKeys::Volume)], csp::common::ReplicatedValue { "Loud" });
+    EXPECT_EQ((*Component->GetProperties()) [static_cast<uint32_t>(AudioPropertyKeys::Volume)], csp::common::ReplicatedValue { "Loud" });
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithUnknownTypeDoesNotCreateComponent)

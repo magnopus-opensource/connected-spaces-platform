@@ -25,10 +25,10 @@ class CSP_API GeoLocation
 public:
     GeoLocation()
         : Longitude(0.0)
-        , Latitude(0.0) {};
+        , Latitude(0.0) { };
     GeoLocation(double InLongitude, double InLatitude)
         : Longitude(InLongitude)
-        , Latitude(InLatitude) {};
+        , Latitude(InLatitude) { };
 
     double Longitude;
     double Latitude;
@@ -49,12 +49,12 @@ public:
         : X(0.0)
         , Y(0.0)
         , Z(0.0)
-        , W(0.0) {};
+        , W(0.0) { };
     OlyRotation(double InX, double InY, double InZ, double InW)
         : X(InX)
         , Y(InY)
         , Z(InZ)
-        , W(InW) {};
+        , W(InW) { };
 
     double X;
     double Y;

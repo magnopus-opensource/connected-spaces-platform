@@ -1,0 +1,34 @@
+# Fails if any of our source files do not match the .clang-format at the repository root.
+# The clang-format version is pinned so that everyone formats identically. 
+# Formats only .c, .cpp, .h and .hpp files
+# Exclusions (for thirdparty) is managed in-repo with ignore files.
+
+name: EnsureSourceFormatted
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clang-format:
+    name: Check clang-format
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install clang-format
+        run: pipx install clang-format==22.1.5
+
+       # shopt -s enables recursive globs (globstar) and removing patterns that happen not to match anything (nullglob)
+       # This is probably already set in your local environment.
+      - name: Check formatting
+        run: |
+          clang-format --version
+          shopt -s globstar nullglob
+          clang-format --dry-run --Werror --verbose **/*.{c,cpp,h,hpp}

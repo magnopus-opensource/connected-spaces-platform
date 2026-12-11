@@ -76,7 +76,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, CreateSettingsByConte
 
     // Create Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a successful creation of settings by context
@@ -120,7 +120,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, CreateAnonymousSettin
 
     // Create Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a successful creation of settings by context
@@ -178,7 +178,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetSettingsByContextT
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a successful result retrieval of settings by context
@@ -237,7 +237,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetSettingsByContextW
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a successful result retrieval of settings by context
@@ -279,7 +279,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetInvalidSettingsByC
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         const String ResponseMsg = "ApplicationSettingsSystem::GetSettingsByContext successfully retrieved application settings";
@@ -327,7 +327,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetSettingsByContextA
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a successful result retrieval of settings by context
@@ -379,7 +379,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetSettingsByContextA
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a successful result retrieval of settings by context
@@ -413,7 +413,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetInvalidSettingsByC
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a failed result 404 no payload/error message.
@@ -443,7 +443,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemTests, GetInvalidTentantSett
 
     // Get Application Settings
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         csp::systems::SystemsManager::Get().GetLogSystem()->SetSystemLevel(LogLevel::Log);
 
         // Set an expectation that the mock logger will receive message for a failed result 404 no payload/error message.
@@ -562,7 +562,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemMockTests, WhenApplicationSe
         = ApplicationSettingsMock->CreateHandler<ApplicationSettingsResultCallback, ApplicationSettingsResult, void, chs::ApplicationSettingsDto>(
             Callback, nullptr, *csp::systems::SystemsManager::Get().GetLogSystem(), csp::web::EResponseCodes::ResponseCreated);
 
-    auto Params = chs::ApplicationSettingsApiMock::applicationsApplicationNameSettingsContextPutParams { "", "", {} };
+    auto Params = chs::ApplicationSettingsApiMock::applicationsApplicationNameSettingsContextPutParams { "", "", { } };
 
     ApplicationSettingsMock->applicationsApplicationNameSettingsContextPut(Params, ResponseHandler, CancellationToken::Dummy());
 
@@ -613,7 +613,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemMockTests, WhenApplicationSe
             Callback, nullptr, *csp::systems::SystemsManager::Get().GetLogSystem(), csp::web::EResponseCodes::ResponseOK);
 
     auto Params = chs::ApplicationSettingsApiMock::applicationsApplicationNameSettingsContextGetParams { ApplicationSettings.ApplicationName,
-        ApplicationSettings.Context, {} };
+        ApplicationSettings.Context, { } };
 
     ApplicationSettingsMock->applicationsApplicationNameSettingsContextGet(Params, ResponseHandler, CancellationToken::Dummy());
 
@@ -670,7 +670,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemMockTests, WhenApplicationSe
             Callback, nullptr, *csp::systems::SystemsManager::Get().GetLogSystem(), csp::web::EResponseCodes::ResponseOK);
 
     auto Params = chs::ApplicationSettingsApiMock::tenantsTenantApplicationsApplicationNameSettingsContextGetParams { "OKO_TESTS",
-        ApplicationSettings.ApplicationName, ApplicationSettings.Context, {} };
+        ApplicationSettings.ApplicationName, ApplicationSettings.Context, { } };
 
     ApplicationSettingsMock->tenantsTenantApplicationsApplicationNameSettingsContextGet(Params, ResponseHandler, CancellationToken::Dummy());
 
@@ -727,7 +727,7 @@ CSP_PUBLIC_TEST(CSPEngine, ApplicationSettingsSystemMockTests, WhenApplicationSe
             Callback, nullptr, *csp::systems::SystemsManager::Get().GetLogSystem(), csp::web::EResponseCodes::ResponseNotFound);
 
     auto Params = chs::ApplicationSettingsApiMock::tenantsTenantApplicationsApplicationNameSettingsContextGetParams { "OKO_TESTS",
-        ApplicationSettings.ApplicationName, ApplicationSettings.Context, {} };
+        ApplicationSettings.ApplicationName, ApplicationSettings.Context, { } };
 
     ApplicationSettingsMock->tenantsTenantApplicationsApplicationNameSettingsContextGet(Params, ResponseHandler, CancellationToken::Dummy());
 

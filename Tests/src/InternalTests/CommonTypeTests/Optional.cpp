@@ -28,7 +28,7 @@ class OtherTestClass
 {
 public:
     OtherTestClass(const int OtherValue)
-        : OtherField(OtherValue) {};
+        : OtherField(OtherValue) { };
 
     int OtherField;
 };
@@ -37,7 +37,7 @@ class OptionalTestClass
 {
 public:
     OptionalTestClass(const int SomeFieldValue)
-        : SomeField(SomeFieldValue) {};
+        : SomeField(SomeFieldValue) { };
 
     int SomeField;
 

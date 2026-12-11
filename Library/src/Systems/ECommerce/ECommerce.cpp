@@ -15,8 +15,8 @@
  */
 #include "CSP/Systems/ECommerce/ECommerce.h"
 
-#include "Services/ApiBase/ApiBase.h"
 #include "Services/AggregationService/Dto.h"
+#include "Services/ApiBase/ApiBase.h"
 
 #include <regex>
 
@@ -260,7 +260,7 @@ void ProductInfoDtoToProductInfoVariantCollection(const std::vector<chs_aggregat
         if (Dto.HasVariants()) // if there are no variants, we don't process the dto (shouldn't happen)
         {
             for (size_t VariantCount = 0; VariantCount < Dto.GetVariants().size();
-                 VariantCount++) // Loop each variant in the product dto and store the info into the indexed output array
+                VariantCount++) // Loop each variant in the product dto and store the info into the indexed output array
             {
                 auto VariantProductInformation = Dto.GetVariants()[VariantCount];
 

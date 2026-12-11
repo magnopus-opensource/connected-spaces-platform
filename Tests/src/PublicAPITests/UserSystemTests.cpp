@@ -581,7 +581,7 @@ CSP_PUBLIC_TEST(CSPEngine, UserSystemTests, FederatedLoginTestBadJson)
     AuthDetails.SetUserId(UserId.c_str());
     AuthDetails.SetDeviceId(csp::CSPFoundation::GetDeviceId().c_str());
     // Deliberately don't set the access token to trigger a failure
-    //AuthDetails.SetAccessToken(Snapshot->AccessToken.c_str());
+    // AuthDetails.SetAccessToken(Snapshot->AccessToken.c_str());
     AuthDetails.SetAccessTokenExpiresAt(Snapshot->AccessTokenExpiresAt);
     AuthDetails.SetRefreshToken(Snapshot->RefreshToken.c_str());
     AuthDetails.SetRefreshTokenExpiresAt(Snapshot->RefreshTokenExpiresAt.c_str());

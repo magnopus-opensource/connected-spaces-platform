@@ -77,7 +77,7 @@ CSP_PUBLIC_TEST(CSPEngine, AnalyticsSystemTests, SendAnalyticsEventMissingFields
 {
     SetRandSeed();
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* UserSystem = SystemsManager.GetUserSystem();
@@ -120,7 +120,7 @@ CSP_PUBLIC_TEST(CSPEngine, AnalyticsSystemTests, QueueAnalyticsEventQueueSendRat
 {
     SetRandSeed();
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* UserSystem = SystemsManager.GetUserSystem();
@@ -230,7 +230,7 @@ CSP_PUBLIC_TEST(CSPEngine, AnalyticsSystemTests, QueueAnalyticsEventQueueSizeTes
 {
     SetRandSeed();
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* UserSystem = SystemsManager.GetUserSystem();
@@ -350,7 +350,7 @@ CSP_PUBLIC_TEST(CSPEngine, AnalyticsSystemTests, QueueAnalyticsEventMissingField
 {
     SetRandSeed();
 
-    RAIIMockLogger MockLogger {};
+    RAIIMockLogger MockLogger { };
 
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto* UserSystem = SystemsManager.GetUserSystem();
@@ -467,10 +467,7 @@ CSP_PUBLIC_TEST(CSPEngine, AnalyticsSystemTests, FlushEmptyAnalyticsEventsQueueT
     std::promise<NullResult> ResultPromise;
     std::future<NullResult> ResultFuture = ResultPromise.get_future();
 
-    NullResultCallback FlushResultCallback = [&ResultPromise](const NullResult& Result)
-    {
-        ResultPromise.set_value(Result);
-    };
+    NullResultCallback FlushResultCallback = [&ResultPromise](const NullResult& Result) { ResultPromise.set_value(Result); };
 
     // Check that the queue is empty
     EXPECT_TRUE(AnalyticsSystem->GetCurrentQueueSize() == 0);

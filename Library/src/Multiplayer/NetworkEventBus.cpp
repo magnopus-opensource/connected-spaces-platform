@@ -97,8 +97,8 @@ bool TryDeserializeEventData(
     }
     catch (const std::exception& e)
     {
-        LogSystem.LogMsg(csp::common::LogLevel::Error,
-            fmt::format("NetworkEventBus: Error encountered during event deserialisation: {}", e.what()).c_str());
+        LogSystem.LogMsg(
+            csp::common::LogLevel::Error, fmt::format("NetworkEventBus: Error encountered during event deserialisation: {}", e.what()).c_str());
     }
     catch (...)
     {
@@ -143,14 +143,14 @@ bool TryDeserializeEvent(const signalr::value& Result, csp::common::LogSystem& L
     }
     catch (const signalr::signalr_exception& e)
     {
-        LogSystem.LogMsg(
-            csp::common::LogLevel::Error, fmt::format("NetworkEventBus: SignalR error encountered during event deserialisation: {}", e.what()).c_str());
+        LogSystem.LogMsg(csp::common::LogLevel::Error,
+            fmt::format("NetworkEventBus: SignalR error encountered during event deserialisation: {}", e.what()).c_str());
         return false;
     }
     catch (const std::exception& e)
     {
-        LogSystem.LogMsg(csp::common::LogLevel::Error,
-            fmt::format("NetworkEventBus: Error encountered during event deserialisation: {}", e.what()).c_str());
+        LogSystem.LogMsg(
+            csp::common::LogLevel::Error, fmt::format("NetworkEventBus: Error encountered during event deserialisation: {}", e.what()).c_str());
         return false;
     }
     catch (...)
@@ -158,7 +158,6 @@ bool TryDeserializeEvent(const signalr::value& Result, csp::common::LogSystem& L
         LogSystem.LogMsg(csp::common::LogLevel::Error, "NetworkEventBus: Unknown error encountered during event deserialisation.");
         return false;
     }
-
 
     OutEvent = Event;
     return true;
@@ -329,7 +328,7 @@ void NetworkEventBus::StopListenAllNetworkEvents(const csp::common::String& Even
 {
     auto StopListenMatchingEventReceivers = [&](const auto& RegisteredEvents, auto&& StopListenAction) -> size_t
     {
-        std::vector<NetworkEventRegistration> RegistrationsToRemove {};
+        std::vector<NetworkEventRegistration> RegistrationsToRemove { };
 
         for (const auto& [Registration, Callback] : RegisteredEvents)
         {
@@ -585,7 +584,7 @@ bool NetworkEventBus::StartEventMessageListening()
                     try
                     {
                         size_t i = 0;
-                        
+
                         for (const auto& [Key, Value] : Event.GetComponents().value())
                         {
                             EventData.EventValues[i++] = ToReplicatedValue(Value);
@@ -621,8 +620,7 @@ bool NetworkEventBus::StartEventMessageListening()
 
         if (!HasMatchingRegistrations)
         {
-            LogSystem.LogMsg(
-                csp::common::LogLevel::Verbose, fmt::format("Received event {} has no registrations, discarding...", EventName).c_str());
+            LogSystem.LogMsg(csp::common::LogLevel::Verbose, fmt::format("Received event {} has no registrations, discarding...", EventName).c_str());
         }
     };
 

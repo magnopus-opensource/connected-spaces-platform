@@ -32,6 +32,6 @@ public:
     LoginRAII(const std::string& AccountLoginEmail, const std::string& AccountPassword, csp::systems::UserSystem& UserSystem);
     ~LoginRAII();
 
-    private:
-        csp::systems::UserSystem& UserSystem;
+private:
+    csp::systems::UserSystem& UserSystem;
 };

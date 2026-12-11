@@ -63,19 +63,19 @@ class CSP_API NullResult : public csp::systems::ResultBase
 
 public:
     CSP_NO_EXPORT NullResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
     CSP_NO_EXPORT NullResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode, csp::systems::ERequestFailureReason Reason)
-        : csp::systems::ResultBase(ResCode, HttpResCode, Reason) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode, Reason) { };
     CSP_NO_EXPORT NullResult(csp::systems::EResultCode ResCode, csp::web::EResponseCodes HttpResCode)
-        : csp::systems::ResultBase(ResCode, static_cast<std::underlying_type<csp::web::EResponseCodes>::type>(HttpResCode)) {};
+        : csp::systems::ResultBase(ResCode, static_cast<std::underlying_type<csp::web::EResponseCodes>::type>(HttpResCode)) { };
     CSP_NO_EXPORT NullResult(csp::systems::EResultCode ResCode, csp::web::EResponseCodes HttpResCode, csp::systems::ERequestFailureReason Reason)
-        : csp::systems::ResultBase(ResCode, static_cast<std::underlying_type<csp::web::EResponseCodes>::type>(HttpResCode), Reason) {};
+        : csp::systems::ResultBase(ResCode, static_cast<std::underlying_type<csp::web::EResponseCodes>::type>(HttpResCode), Reason) { };
 
 protected:
     CSP_NO_EXPORT NullResult(const csp::systems::ResultBase& InResult)
-        : csp::systems::ResultBase(InResult.GetResultCode(), InResult.GetHttpResultCode()) {};
+        : csp::systems::ResultBase(InResult.GetResultCode(), InResult.GetHttpResultCode()) { };
     NullResult() = default;
-    NullResult(void*) {};
+    NullResult(void*) { };
 };
 
 /// @brief A result handler that is used to notify a user of an error while passing a boolean value.
@@ -97,9 +97,9 @@ public:
 
 private:
     BooleanResult() = default;
-    BooleanResult(void*) {};
+    BooleanResult(void*) { };
     BooleanResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
 
     void SetValue(bool InValue);
 
@@ -125,11 +125,11 @@ public:
     [[nodiscard]] const csp::common::String& GetValue() const;
 
     CSP_NO_EXPORT StringResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
 
 protected:
     StringResult() = default;
-    StringResult(void*) {};
+    StringResult(void*) { };
 
     void SetValue(const csp::common::String& InValue);
 
@@ -154,9 +154,9 @@ public:
 
 private:
     StringArrayResult() = default;
-    StringArrayResult(void*) {};
+    StringArrayResult(void*) { };
     StringArrayResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
 
     void SetValue(const csp::common::Array<csp::common::String>& InValue);
 
@@ -180,9 +180,9 @@ public:
 
 private:
     UInt64Result() = default;
-    UInt64Result(void*) {};
+    UInt64Result(void*) { };
     UInt64Result(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
 
     void SetValue(uint64_t InValue);
 
@@ -211,9 +211,9 @@ public:
 
 private:
     HTTPHeadersResult() = default;
-    HTTPHeadersResult(void*) {};
+    HTTPHeadersResult(void*) { };
     HTTPHeadersResult(csp::systems::EResultCode ResCode, uint16_t HttpResCode)
-        : csp::systems::ResultBase(ResCode, HttpResCode) {};
+        : csp::systems::ResultBase(ResCode, HttpResCode) { };
 
     csp::common::Map<csp::common::String, csp::common::String> Value;
 };

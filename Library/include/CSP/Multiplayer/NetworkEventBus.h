@@ -118,8 +118,8 @@ template <> struct hash<csp::multiplayer::NetworkEventRegistration>
     size_t operator()(csp::multiplayer::NetworkEventRegistration const& key) const noexcept
     {
         // combine two string‐hashes with boost-style mix
-        size_t h1 = hash<std::string> {}(key.EventReceiverId.c_str());
-        size_t h2 = hash<std::string> {}(key.EventName.c_str());
+        size_t h1 = hash<std::string> { }(key.EventReceiverId.c_str());
+        size_t h2 = hash<std::string> { }(key.EventName.c_str());
 
         // Weak hash, but we don't really care. Look at boost hash_combine if you want to do this better.
         return h1 ^ h2;
@@ -184,8 +184,8 @@ public:
     /// @param Callback : Callback to invoke when a asset detail blob changed event is received. Will fail to register if the callback is null.
     void ListenAssetDetailBlobChangedEvent(csp::common::String EventReceiverId, AssetDetailBlobChangedEventCallback Callback);
 
-    /// @brief Register interest in a async call completed network event for a specific operation, such that the NetworkEventBus will call the provided
-    /// callback when it arrives.
+    /// @brief Register interest in a async call completed network event for a specific operation, such that the NetworkEventBus will call the
+    /// provided callback when it arrives.
     /// @note Registration will fail if a callback has already been registered with the same ReceiverId and OperationName.
     /// @param EventReceiverId : The identifying name for the event receiver, used for management purposes. Allows clients to register multiple
     /// receivers for the same event if they choose.
@@ -307,13 +307,13 @@ private:
     CSP_END_IGNORE
 
     // Custom event registration.
-    std::unordered_map<NetworkEventRegistration, CustomNetworkEventCallback> RegisteredCustomEvents = {};
+    std::unordered_map<NetworkEventRegistration, CustomNetworkEventCallback> RegisteredCustomEvents = { };
     // Registrations for event listener specializations.
-    std::unordered_map<NetworkEventRegistration, AccessControlChangedEventCallback> RegisteredAccessControlChangedEvents = {};
-    std::unordered_map<NetworkEventRegistration, AssetDetailBlobChangedEventCallback> RegisteredAssetDetailBlobChangedEvents = {};
-    std::unordered_map<NetworkEventRegistration, AsyncCallCompletedEventCallback> RegisteredAsyncCallCompletedEvents = {};
-    std::unordered_map<NetworkEventRegistration, ConversationEventCallback> RegisteredConversationEvents = {};
-    std::unordered_map<NetworkEventRegistration, SequenceChangedEventCallback> RegisteredSequenceChangedEvents = {};
+    std::unordered_map<NetworkEventRegistration, AccessControlChangedEventCallback> RegisteredAccessControlChangedEvents = { };
+    std::unordered_map<NetworkEventRegistration, AssetDetailBlobChangedEventCallback> RegisteredAssetDetailBlobChangedEvents = { };
+    std::unordered_map<NetworkEventRegistration, AsyncCallCompletedEventCallback> RegisteredAsyncCallCompletedEvents = { };
+    std::unordered_map<NetworkEventRegistration, ConversationEventCallback> RegisteredConversationEvents = { };
+    std::unordered_map<NetworkEventRegistration, SequenceChangedEventCallback> RegisteredSequenceChangedEvents = { };
 };
 
 } // namespace csp::multiplayer

@@ -16,10 +16,10 @@
 
 #include "XMLTestResultWriter.h"
 
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <iomanip>
 
 static bool PortableLocaltime(time_t seconds, struct tm* out)
 {

@@ -24,15 +24,15 @@
 #include "PublicTestBase.h"
 
 #include <chrono>
+#include <filesystem>
 #include <fmt/format.h>
+#include <fstream>
 #include <functional>
+#include <future>
 #include <gtest/gtest.h>
 #include <iostream>
 #include <random>
 #include <thread>
-#include <future>
-#include <filesystem>
-#include <fstream>
 
 using namespace std::chrono_literals;
 
@@ -212,14 +212,16 @@ inline csp::common::Optional<csp::common::String> GetWAFBypassEnv()
     return (WAFBypassEnv != nullptr) ? csp::common::Optional<csp::common::String> { WAFBypassEnv } : nullptr;
 }
 
-inline void InitialiseFoundationWithUserAgentInfo(const csp::common::String& EndpointRootURI, SignalRConnectionMock* SignalRMock = nullptr, csp::web::WebClient* WebClient = nullptr)
+inline void InitialiseFoundationWithUserAgentInfo(
+    const csp::common::String& EndpointRootURI, SignalRConnectionMock* SignalRMock = nullptr, csp::web::WebClient* WebClient = nullptr)
 {
     csp::CSPFoundation::InitialiseWithInject(EndpointRootURI, "OKO_TESTS", GetDefaultClientUserAgentInfo(), SignalRMock, WebClient, nullptr);
     csp::systems::SystemsManager::Get().__SetWAFBypass(GetWAFBypassEnv());
 }
 
 inline void InitialiseFoundationWithUserAgentInfoAndFeatureFlags(const csp::common::String& EndpointRootURI,
-    const csp::common::Optional<csp::common::Array<csp::FeatureFlag>>& FeatureFlags, SignalRConnectionMock* SignalRMock = nullptr, csp::web::WebClient* WebClient = nullptr)
+    const csp::common::Optional<csp::common::Array<csp::FeatureFlag>>& FeatureFlags, SignalRConnectionMock* SignalRMock = nullptr,
+    csp::web::WebClient* WebClient = nullptr)
 {
     csp::CSPFoundation::InitialiseWithInject(EndpointRootURI, "OKO_TESTS", GetDefaultClientUserAgentInfo(), SignalRMock, WebClient, FeatureFlags);
     csp::systems::SystemsManager::Get().__SetWAFBypass(GetWAFBypassEnv());
@@ -251,7 +253,6 @@ template <typename T> inline bool WaitForFuture(const std::future<T>& Future, in
     auto Status = Future.wait_for(std::chrono::seconds(MaxWaitTimeSeconds));
     return Status == std::future_status::ready;
 }
-
 
 inline void ProcessPendingIfOnline(csp::common::IRealtimeEngine& RealtimeEngine)
 {
@@ -290,7 +291,7 @@ inline void WaitForCallbackWithUpdate(bool& CallbackCalled, csp::common::IRealti
 inline csp::multiplayer::SpaceEntity* CreateTestObject(csp::common::IRealtimeEngine* EntitySystem, csp::common::String Name = "Object")
 {
     csp::multiplayer::SpaceTransform ObjectTransform { csp::common::Vector3::Zero(), csp::common::Vector4::Zero(), csp::common::Vector3::One() };
-    auto [CreatedObject] = AWAIT(EntitySystem, CreateEntity, Name, ObjectTransform, csp::common::Optional<uint64_t> {});
+    auto [CreatedObject] = AWAIT(EntitySystem, CreateEntity, Name, ObjectTransform, csp::common::Optional<uint64_t> { });
     EXPECT_TRUE(CreatedObject != nullptr);
     return CreatedObject;
 }

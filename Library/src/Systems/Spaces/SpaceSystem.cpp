@@ -220,16 +220,16 @@ std::function<async::task<UriResult>()> SpaceSystem::CreateAndUploadSpaceThumbna
         return CreateSpaceThumbnailAssetCollection(Space)
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<AssetCollectionResult>(
                 "SpaceSystem::CreateAndUploadSpaceThumbnailToSpace, successfully created space thumbnail asset collection.",
-                "Failed to create space thumbnail asset collection.", {}, {}, {}, LogSystem))
+                "Failed to create space thumbnail asset collection.", { }, { }, { }, LogSystem))
             .then(systems::continuations::GetResultFromContinuation<AssetCollectionResult>(ThumbnailAssetCollection))
             .then(CreateSpaceThumbnailAsset(Space, ThumbnailAssetCollection))
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<AssetResult>(
                 "SpaceSystem::CreateAndUploadSpaceThumbnailToSpace, successfully created space thumbnail asset.",
-                "Failed to create space thumbnail asset.", {}, {}, {}, LogSystem))
+                "Failed to create space thumbnail asset.", { }, { }, { }, LogSystem))
             .then(UploadSpaceThumbnailAsset(ThumbnailAssetCollection, *Data))
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<UriResult>(
                 "SpaceSystem::CreateAndUploadSpaceThumbnailToSpace, successfully upload space thumbnail asset.",
-                "Failed to upload space thumbnail asset.", {}, {}, {}, LogSystem));
+                "Failed to upload space thumbnail asset.", { }, { }, { }, LogSystem));
     };
 }
 
@@ -247,16 +247,16 @@ std::function<async::task<UriResult>()> SpaceSystem::CreateAndUploadSpaceThumbna
         return CreateSpaceThumbnailAssetCollection(Space)
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<AssetCollectionResult>(
                 "SpaceSystem::CreateAndUploadSpaceThumbnailWithBufferToSpace, successfully created space thumbnail asset collection.",
-                "Failed to create space thumbnail asset collection.", {}, {}, {}, LogSystem))
+                "Failed to create space thumbnail asset collection.", { }, { }, { }, LogSystem))
             .then(systems::continuations::GetResultFromContinuation<AssetCollectionResult>(ThumbnailAssetCollection))
             .then(CreateSpaceThumbnailAsset(Space, ThumbnailAssetCollection))
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<AssetResult>(
                 "SpaceSystem::CreateAndUploadSpaceThumbnailWithBufferToSpace, successfully created space thumbnail asset.",
-                "Failed to create space thumbnail asset.", {}, {}, {}, LogSystem))
+                "Failed to create space thumbnail asset.", { }, { }, { }, LogSystem))
             .then(UploadSpaceThumbnailAssetWithBuffer(ThumbnailAssetCollection, Data))
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<UriResult>(
                 "SpaceSystem::CreateAndUploadSpaceThumbnailWithBufferToSpace, successfully upload space thumbnail asset.",
-                "Failed to upload space thumbnail asset.", {}, {}, {}, LogSystem));
+                "Failed to upload space thumbnail asset.", { }, { }, { }, LogSystem));
     };
 }
 
@@ -278,7 +278,7 @@ std::function<async::task<NullResult>()> SpaceSystem::BulkInviteUsersToSpaceIfNe
         // it returns the task that allows the next task in the chain to be executed.
         return SpaceSystem->BulkInviteToSpace(SpaceId, *InviteUsers)
             .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(
-                "SpaceSystem::BulkInviteUsersToSpace, successfully invited users to space.", "Failed to invite users to space.", {}, {}, {},
+                "SpaceSystem::BulkInviteUsersToSpace, successfully invited users to space.", "Failed to invite users to space.", { }, { }, { },
                 LogSystem));
     };
 }
@@ -487,12 +487,12 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
               .then(async::inline_scheduler(),
                   systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
                       "SpaceSystem::EnterSpace, successfully discovered space.",
-                      "Logged in user does not have permission to discover this space. Failed to enter space.", {}, {}, {}, LogSystem))
+                      "Logged in user does not have permission to discover this space. Failed to enter space.", { }, { }, { }, LogSystem))
               .then(async::inline_scheduler(), AddUserToSpaceIfNecessary(Callback, *this))
               .then(async::inline_scheduler(),
                   systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
                       "SpaceSystem::EnterSpace, successfully added user to space (if not already added).",
-                      "Failed to Enter Space. AddUserToSpace returned unexpected failure.", {}, {}, {}, LogSystem))
+                      "Failed to Enter Space. AddUserToSpace returned unexpected failure.", { }, { }, { }, LogSystem))
               .then(async::inline_scheduler(),
                   [RealtimeEngine, SpaceId](const SpaceResult& SpaceResult)
                   {
@@ -518,7 +518,7 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
                   // Offline, build a local space result
                   LogSystem.LogMsg(csp::common::LogLevel::Log, "Entering Offline Space");
 
-                  Space LocalSpace {};
+                  Space LocalSpace { };
 
                   /* Depending on how you think about this, you might think this is a bit of a bug.
                      Consider, you still need to login to use the API, and logging in generates you a user-id from MCS.
@@ -536,7 +536,7 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
                   LocalSpace.UserIds = { LocalUser };
                   LocalSpace.ModeratorIds = { LocalUser };
 
-                  SpaceResult LocalSpaceResult {};
+                  SpaceResult LocalSpaceResult { };
                   LocalSpaceResult.SetSpace(LocalSpace);
                   LocalSpaceResult.SetResult(EResultCode::Success, static_cast<uint16_t>(csp::web::EResponseCodes::ResponseOK));
                   return LocalSpaceResult;
@@ -579,7 +579,7 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
             csp::common::continuations::InvokeIfExceptionInChain(LogSystem,
                 [Callback, &CurrentSpace = CurrentSpace]([[maybe_unused]] const csp::common::continuations::ExpectedExceptionBase& Except)
                 {
-                    CurrentSpace = {};
+                    CurrentSpace = { };
                     Callback(MakeInvalid<SpaceResult>());
                 }));
 }
@@ -652,18 +652,18 @@ void SpaceSystem::CreateSpace(const String& Name, const String& Description, Spa
 
     CreateSpaceGroupInfo(Name, Description, Attributes, Tags)
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
-            "SpaceSystem::CreateSpace, successfully created space.", "Failed to create space.", {}, {}, {}, LogSystem))
+            "SpaceSystem::CreateSpace, successfully created space.", "Failed to create space.", { }, { }, { }, LogSystem))
         .then(systems::continuations::GetResultFromContinuation<SpaceResult>(CurrentSpaceResult))
         .then(CreateSpaceMetadataAssetCollection(CurrentSpaceResult, Metadata))
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<AssetCollectionResult>(
             "SpaceSystem::CreateSpace, successfully created space metadata asset collection.", "Failed to create space metadata asset collection.",
-            {}, {}, {}, LogSystem))
+            { }, { }, { }, LogSystem))
         .then(CreateAndUploadSpaceThumbnailToSpace(CurrentSpaceResult, Thumbnail))
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<UriResult>(
-            "SpaceSystem::CreateSpace, successfully created thumbnail.", "Failed to create thumbnail.", {}, {}, {}, LogSystem))
+            "SpaceSystem::CreateSpace, successfully created thumbnail.", "Failed to create thumbnail.", { }, { }, { }, LogSystem))
         .then(BulkInviteUsersToSpaceIfNeccesary(this, CurrentSpaceResult, InviteUsers))
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(
-            "SpaceSystem::CreateSpace, successfully invited users to space.", "Failed to invite users to space.", {}, {}, {}, LogSystem))
+            "SpaceSystem::CreateSpace, successfully invited users to space.", "Failed to invite users to space.", { }, { }, { }, LogSystem))
         .then(
             [&LogSystem = LogSystem, CurrentSpaceResult, Callback]()
             {
@@ -714,18 +714,18 @@ void SpaceSystem::CreateSpaceWithBuffer(const String& Name, const String& Descri
 
     CreateSpaceGroupInfo(Name, Description, Attributes, Tags)
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
-            "SpaceSystem::CreateSpaceWithBuffer, successfully created space.", "Failed to create space.", {}, {}, {}, LogSystem))
+            "SpaceSystem::CreateSpaceWithBuffer, successfully created space.", "Failed to create space.", { }, { }, { }, LogSystem))
         .then(systems::continuations::GetResultFromContinuation<SpaceResult>(CurrentSpaceResult))
         .then(CreateSpaceMetadataAssetCollection(CurrentSpaceResult, Metadata))
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<AssetCollectionResult>(
             "SpaceSystem::CreateSpaceWithBuffer, successfully created space metadata asset collection.",
-            "Failed to create space metadata asset collection.", {}, {}, {}, LogSystem))
+            "Failed to create space metadata asset collection.", { }, { }, { }, LogSystem))
         .then(CreateAndUploadSpaceThumbnailWithBufferToSpace(CurrentSpaceResult, Thumbnail))
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<UriResult>(
-            "SpaceSystem::CreateSpaceWithBuffer, successfully created thumbnail.", "Failed to create thumbnail.", {}, {}, {}, LogSystem))
+            "SpaceSystem::CreateSpaceWithBuffer, successfully created thumbnail.", "Failed to create thumbnail.", { }, { }, { }, LogSystem))
         .then(BulkInviteUsersToSpaceIfNeccesary(this, CurrentSpaceResult, InviteUsers))
         .then(systems::continuations::AssertRequestSuccessOrErrorFromResult<NullResult>(
-            "SpaceSystem::CreateSpaceWithBuffer, successfully invited users to space.", "Failed to invite users to space.", {}, {}, {}, LogSystem))
+            "SpaceSystem::CreateSpaceWithBuffer, successfully invited users to space.", "Failed to invite users to space.", { }, { }, { }, LogSystem))
         .then(
             [&LogSystem = LogSystem, CurrentSpaceResult, Callback]()
             {
@@ -1062,20 +1062,11 @@ void SpaceSystem::RemoveUserFromSpace(const String& SpaceId, const String& UserI
     static_cast<chs::GroupApi*>(GroupAPI)->groupsGroupIdUsersUserIdDelete({ SpaceId, UserId }, ResponseHandler);
 }
 
-void SpaceSystem::AddSiteInfo(const Site& SiteInfo, SiteResultCallback Callback)
-{ 
-    PointOfInterestSystem.CreateSite(SiteInfo, Callback);
-}
+void SpaceSystem::AddSiteInfo(const Site& SiteInfo, SiteResultCallback Callback) { PointOfInterestSystem.CreateSite(SiteInfo, Callback); }
 
-void SpaceSystem::RemoveSiteInfo(const Site& SiteInfo, NullResultCallback Callback)
-{
-    PointOfInterestSystem.DeleteSite(SiteInfo, Callback);
-}
+void SpaceSystem::RemoveSiteInfo(const Site& SiteInfo, NullResultCallback Callback) { PointOfInterestSystem.DeleteSite(SiteInfo, Callback); }
 
-void SpaceSystem::GetSitesInfo(const String& SpaceId, SitesCollectionResultCallback Callback)
-{
-    PointOfInterestSystem.GetSites(SpaceId, Callback);
-}
+void SpaceSystem::GetSitesInfo(const String& SpaceId, SitesCollectionResultCallback Callback) { PointOfInterestSystem.GetSites(SpaceId, Callback); }
 
 void SpaceSystem::UpdateUserRole(const String& SpaceId, const UserRoleInfo& NewUserRoleInfo, NullResultCallback Callback)
 {
@@ -1177,7 +1168,7 @@ void SpaceSystem::UpdateSpaceMetadata(const String& SpaceId, const Map<String, S
         };
 
         const auto& AssetCollection = Result.GetAssetCollection();
-        AssetSystem.UpdateAssetCollectionMetadata(AssetCollection, NewMetadata, {}, UpdateAssetCollCallback);
+        AssetSystem.UpdateAssetCollectionMetadata(AssetCollection, NewMetadata, { }, UpdateAssetCollCallback);
     };
 
     GetMetadataAssetCollection(SpaceId, MetadataAssetCollCallback);

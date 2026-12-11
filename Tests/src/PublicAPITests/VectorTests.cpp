@@ -39,4 +39,3 @@ CSP_PUBLIC_TEST(CSPEngine, VectorTests, IsNearlyEqualTest)
 
     EXPECT_TRUE(MyVector4_A != MyVector4_C);
 }
-

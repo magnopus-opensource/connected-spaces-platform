@@ -20,8 +20,8 @@
 
 /**
  * @class IAuthContext
- * @brief This interface decouples systems logic from multiplayer by offering a public interface for authentication functionality, that doesn't rely on any systems functionality. 
- * This is necessary because the WebClient is utilized in both systems and multiplayer contexts.
+ * @brief This interface decouples systems logic from multiplayer by offering a public interface for authentication functionality, that doesn't rely
+ * on any systems functionality. This is necessary because the WebClient is utilized in both systems and multiplayer contexts.
  */
 namespace csp::common
 {

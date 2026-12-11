@@ -23,7 +23,7 @@ using namespace csp::services;
 CSP_INTERNAL_TEST(CSPEngine, ServicesTests, IsValidResponseCodeTest)
 {
     DtoBase* InDto = nullptr;
-    auto LogSystem = csp::common::LogSystem {};
+    auto LogSystem = csp::common::LogSystem { };
     ApiResponseBase ResponseBase = ApiResponseBase(InDto, LogSystem);
 
     // 201 SUCCESS

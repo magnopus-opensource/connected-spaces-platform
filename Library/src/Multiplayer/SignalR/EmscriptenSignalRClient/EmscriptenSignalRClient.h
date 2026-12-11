@@ -30,7 +30,7 @@ class CSPWebSocketClientEmscripten : public IWebSocketClient
 {
 public:
     CSPWebSocketClientEmscripten(const std::string& AccessToken, const std::string& DeviceId) noexcept;
-    ~CSPWebSocketClientEmscripten() {};
+    ~CSPWebSocketClientEmscripten() { };
 
     void Start(const std::string& Url, CallbackHandler Callback) override;
     void Stop(CallbackHandler Callback) override;

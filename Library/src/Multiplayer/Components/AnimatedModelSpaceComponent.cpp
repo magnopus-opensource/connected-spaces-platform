@@ -92,7 +92,7 @@ const auto Schema = ComponentSchema {
         {
             static_cast<ComponentProperty::KeyType>(AnimatedModelPropertyKeys::MaterialOverrides),
             "materialOverrides",
-            PlainValue<std::unordered_map<std::string, std::string>> {},
+            PlainValue<std::unordered_map<std::string, std::string>> { },
         },
         {
             static_cast<ComponentProperty::KeyType>(AnimatedModelPropertyKeys::IsVirtualVisible),

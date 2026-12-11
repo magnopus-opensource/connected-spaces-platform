@@ -36,12 +36,12 @@ CSPSceneData::CSPSceneData(const csp::common::List<csp::common::String>& SceneDe
     // The reason this JSON is packed into a list _at all_ is merely a wrapper generator workaround,
     // csp::common::Strings cannot be passed as heap objects, and these SceneDescriptions can be large
     // enough to blow the stack
-    csp::common::String SceneDescriptionStr = std::accumulate(SceneDescriptionJson.begin(), SceneDescriptionJson.end(), csp::common::String {});
+    csp::common::String SceneDescriptionStr = std::accumulate(SceneDescriptionJson.begin(), SceneDescriptionJson.end(), csp::common::String { });
 
     // TODO: Take the LogSystem as a constructor parameter instead, which is a public API change. Until then this
     // keeps the behaviour of the singleton logging macros it replaced, logging through the SystemsManager's
     // LogSystem once CSP is initialised and dropping messages otherwise.
-    auto SilentLogSystem = csp::common::LogSystem {};
+    auto SilentLogSystem = csp::common::LogSystem { };
     SilentLogSystem.SetSystemLevel(csp::common::LogLevel::NoLogging);
     auto& LogSystem = csp::CSPFoundation::GetIsInitialised() ? *csp::systems::SystemsManager::Get().GetLogSystem() : SilentLogSystem;
 

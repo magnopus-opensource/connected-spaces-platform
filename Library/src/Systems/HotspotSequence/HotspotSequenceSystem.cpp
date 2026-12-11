@@ -151,7 +151,7 @@ void HotspotSequenceSystem::CreateHotspotGroup(
     };
 
     const auto Key = CreateKey(GroupName, SpaceId);
-    SequenceSystem->CreateSequence(Key, "GroupId", SpaceId, HotspotIds, {}, CB);
+    SequenceSystem->CreateSequence(Key, "GroupId", SpaceId, HotspotIds, { }, CB);
 }
 
 void HotspotSequenceSystem::RenameHotspotGroup(
@@ -247,7 +247,7 @@ void HotspotSequenceSystem::UpdateHotspotGroup(
     };
 
     const auto Key = CreateKey(GroupName, SpaceId);
-    SequenceSystem->UpdateSequence(Key, "GroupId", SpaceId, HotspotIds, {}, CB);
+    SequenceSystem->UpdateSequence(Key, "GroupId", SpaceId, HotspotIds, { }, CB);
 }
 
 void HotspotSequenceSystem::GetHotspotGroup(const csp::common::String& GroupName, HotspotGroupResultCallback Callback)
@@ -338,7 +338,7 @@ void HotspotSequenceSystem::GetHotspotGroups(HotspotGroupsResultCallback Callbac
         Callback(ReturnValue);
     };
 
-    SequenceSystem->GetSequencesByCriteria({}, SpaceId, "GroupId", { SpaceId }, {}, CB);
+    SequenceSystem->GetSequencesByCriteria({ }, SpaceId, "GroupId", { SpaceId }, { }, CB);
 }
 
 void HotspotSequenceSystem::DeleteHotspotGroup(const csp::common::String& GroupName, NullResultCallback Callback)

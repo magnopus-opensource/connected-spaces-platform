@@ -38,15 +38,7 @@ public:
     using Vector3 = std::vector<float>;
     using Vector4 = std::vector<float>;
 
-    using Value = std::variant<
-        bool,
-        float,
-        int64_t,
-        std::string,
-        std::vector<float>,
-        std::unordered_map<std::string, std::string>,
-        double
-    >;
+    using Value = std::variant<bool, float, int64_t, std::string, std::vector<float>, std::unordered_map<std::string, std::string>, double>;
 
     ComponentScriptInterface(ComponentBase* InComponent = nullptr);
     virtual ~ComponentScriptInterface() = default;
@@ -64,7 +56,7 @@ public:
 
     std::optional<Value> GetProperty(uint16_t Key) const;
     void SetProperty(uint16_t Key, Value);
-    
+
 protected:
     ComponentBase* Component;
 };

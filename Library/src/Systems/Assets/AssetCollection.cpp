@@ -257,7 +257,7 @@ void AssetCollectionsResult::FillResultTotalCount(const csp::common::String& Jso
     {
         return;
     }
-    
+
     ResultTotalCount = 0;
     if (JsonDoc.IsArray())
     {

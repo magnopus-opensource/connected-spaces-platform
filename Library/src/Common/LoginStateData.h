@@ -27,7 +27,7 @@
 
 namespace csp::services::generated::userservice
 {
-    class AuthDto;
+class AuthDto;
 }
 
 namespace csp::common
@@ -69,17 +69,17 @@ public:
             return *this;
         }
 
-        State                       = Other.State;
-        AccessToken                 = Other.AccessToken;
-        AccessTokenExpiresAt        = Other.AccessTokenExpiresAt;
-        AccessTokenExpiryLength     = Other.AccessTokenExpiryLength;
-        RefreshToken                = Other.RefreshToken;
-        RefreshTokenExpiresAt       = Other.RefreshTokenExpiresAt;
-        RefreshTokenExpiryLength    = Other.RefreshTokenExpiryLength;
-        UserId                      = Other.UserId;
-        DeviceId                    = Other.DeviceId;
-        DefaultApplicationSettings  = Other.DefaultApplicationSettings;
-        DefaultSettings             = Other.DefaultSettings;
+        State = Other.State;
+        AccessToken = Other.AccessToken;
+        AccessTokenExpiresAt = Other.AccessTokenExpiresAt;
+        AccessTokenExpiryLength = Other.AccessTokenExpiryLength;
+        RefreshToken = Other.RefreshToken;
+        RefreshTokenExpiresAt = Other.RefreshTokenExpiresAt;
+        RefreshTokenExpiryLength = Other.RefreshTokenExpiryLength;
+        UserId = Other.UserId;
+        DeviceId = Other.DeviceId;
+        DefaultApplicationSettings = Other.DefaultApplicationSettings;
+        DefaultSettings = Other.DefaultSettings;
 
         AccessTokenRefreshTime = Other.AccessTokenRefreshTime;
 

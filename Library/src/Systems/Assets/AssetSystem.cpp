@@ -115,7 +115,7 @@ String ConvertAssetTypeToString(systems::EAssetType AssetType)
 
 std::optional<String> ConvertShaderTypeToString(systems::EShaderType ShaderType)
 {
-    std::optional<String> Result = {};
+    std::optional<String> Result = { };
 
     switch (ShaderType)
     {
@@ -132,7 +132,7 @@ std::optional<String> ConvertShaderTypeToString(systems::EShaderType ShaderType)
     default:
     {
         // If the shader type is nonsense
-        Result = {};
+        Result = { };
         break;
     }
     }
@@ -142,7 +142,7 @@ std::optional<String> ConvertShaderTypeToString(systems::EShaderType ShaderType)
 
 std::optional<systems::EShaderType> ConvertStringToShaderType(const csp::common::String& ShaderType)
 {
-    std::optional<systems::EShaderType> Result = {};
+    std::optional<systems::EShaderType> Result = { };
 
     if (ShaderType == "AlphaVideo")
     {
@@ -155,7 +155,7 @@ std::optional<systems::EShaderType> ConvertStringToShaderType(const csp::common:
     else
     {
         // If there's nonsense data in the shader type.
-        Result = {};
+        Result = { };
     }
 
     return Result;
@@ -265,7 +265,7 @@ Material* InstantiateMaterialOfType(csp::systems::EShaderType ShaderType, const 
 std::optional<Material*> DeserializeIntoMaterialOfType(
     const char* MaterialData, csp::systems::EShaderType ShaderType, Material* MaterialToDeserialize)
 {
-    std::optional<Material*> Result = {};
+    std::optional<Material*> Result = { };
 
     switch (ShaderType)
     {
@@ -338,7 +338,7 @@ void SerializeMaterialOfType(EShaderType ShaderType, const Material* Material, c
 std::optional<EShaderType> GetShaderTypeFromMaterialCollection(
     const csp::systems::AssetCollection& AssetCollection, csp::common::LogSystem& LogSystem)
 {
-    std::optional<EShaderType> Result = {};
+    std::optional<EShaderType> Result = { };
 
     const auto Metadata = AssetCollection.GetMetadataImmutable();
     if (Metadata.HasKey(MATERIAL_SHADERTYPE_METADATA_KEY))
@@ -1840,7 +1840,7 @@ static std::optional<MaterialInfo> MakeMaterialInfo(
     if (!ShaderType.has_value())
     {
         LogSystem.LogMsg(csp::common::LogLevel::Error, "Error: Material contains an invalid shader type.");
-        return {};
+        return { };
     }
 
     return MaterialInfo {
@@ -1961,7 +1961,8 @@ void AssetSystem::RegisterSystemCallback()
     }
 
     EventBusPtr->ListenAssetDetailBlobChangedEvent("CSPInternal::AssetSystem",
-        [this](const csp::common::AssetDetailBlobChangedNetworkEventData& NetworkEventData) { this->OnAssetDetailBlobChangedEvent(NetworkEventData); });
+        [this](const csp::common::AssetDetailBlobChangedNetworkEventData& NetworkEventData)
+        { this->OnAssetDetailBlobChangedEvent(NetworkEventData); });
 }
 
 void AssetSystem::OnAssetDetailBlobChangedEvent(const csp::common::AssetDetailBlobChangedNetworkEventData& NetworkEventData)

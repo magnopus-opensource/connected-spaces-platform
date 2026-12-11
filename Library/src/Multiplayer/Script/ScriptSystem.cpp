@@ -182,7 +182,7 @@ bool ScriptSystem::RunScriptWithErrorLog(int64_t ContextId, const csp::common::S
         {
             ScriptErrorCallback(csp::multiplayer::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
         }
-        
+
         LogSystem.LogMsg(csp::common::LogLevel::Error, OutError.c_str());
 
         return false;
@@ -224,7 +224,7 @@ bool ScriptSystem::RunScriptFile(int64_t ContextId, const csp::common::String& S
             {
                 ScriptErrorCallback(csp::multiplayer::ScriptErrorData { ContextId, ScriptName.c_str(), OutError });
             }
-            
+
             LogSystem.LogMsg(csp::common::LogLevel::Error, OutError.c_str());
 
             return false;
@@ -236,7 +236,7 @@ bool ScriptSystem::RunScriptFile(int64_t ContextId, const csp::common::String& S
             fmt::format("Unable to read script file {}: file does not exist or could not be opened.", ScriptFilePath.c_str()).c_str());
         return false;
     }
-    
+
     return true;
 }
 
