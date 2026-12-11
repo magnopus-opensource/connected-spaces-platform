@@ -26,7 +26,7 @@ jobs:
         run: pipx install clang-format==22.1.5
 
        # shopt -s enables recursive globs (globstar) and removing patterns that happen not to match anything (nullglob)
-       # This is probably already on set in your local environment.
+       # This is probably already set in your local environment.
       - name: Check formatting
         run: |
           clang-format --version
