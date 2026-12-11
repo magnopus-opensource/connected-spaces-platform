@@ -189,12 +189,10 @@ void SystemsManager::CreateSystems(const csp::EndpointURIs& Endpoints, const csp
     WebClient->SetAuthContext(UserSystem->GetAuthContext());
 
     // At the moment, the inject is for mocking behaviour. In the future this will probably not even be instantiated here at all.
-    auto* SignalRConnection = (SignalRInject == nullptr)
-        ? csp::multiplayer::MultiplayerConnection::MakeSignalRConnection(
-              Endpoints.MultiplayerConnection.GetURI(), UserSystem->GetAuthContext(), CSPFoundation::GetDeviceId().c_str())
-        : SignalRInject;
-
-    MultiplayerConnection = new csp::multiplayer::MultiplayerConnection(*LogSystem, *SignalRConnection);
+    MultiplayerConnection = (SignalRInject == nullptr)
+        ? new csp::multiplayer::MultiplayerConnection(
+              *LogSystem, UserSystem->GetAuthContext(), Endpoints.MultiplayerConnection.GetURI(), CSPFoundation::GetDeviceId().c_str())
+        : new csp::multiplayer::MultiplayerConnection(*LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRInject));
 
     // Set the MultiplayerConnection and EventBus now that they have been initialized.
     UserSystem->SetMultiplayerConnection(*MultiplayerConnection);

@@ -307,8 +307,6 @@ void CSPWebSocketClientPOCO::Receive(ReceiveHandler Callback)
     ReceiveReady = true;
 }
 
-void CSPWebSocketClientPOCO::__CauseFailure() { HandleReceiveError("__CauseFailure"); }
-
 void CSPWebSocketClientPOCO::ReceiveThreadFunc()
 {
     bool HandshakeReceived = false;

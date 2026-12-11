@@ -17,6 +17,7 @@
 #include "Common/Web/WebClient.h"
 
 #include <atomic>
+#include <memory>
 #include <signalrclient/http_client.h>
 #include <signalrclient/signalr_client_config.h>
 #include <signalrclient/websocket_client.h>
@@ -29,10 +30,13 @@ class IAuthContext;
 namespace csp::multiplayer
 {
 
+class IWebSocketClient;
+
 class CSPWebsocketClient : public signalr::websocket_client
 {
 public:
-    CSPWebsocketClient() noexcept;
+    explicit CSPWebsocketClient(std::unique_ptr<IWebSocketClient> WebSocketClient) noexcept;
+    ~CSPWebsocketClient();
 
     void start(const std::string& url, std::function<void(std::exception_ptr)> callback) override;
     void stop(std::function<void(std::exception_ptr)> callback) override;
@@ -40,6 +44,7 @@ public:
     void receive(std::function<void(const std::string&, std::exception_ptr)> callback) override;
 
 private:
+    std::unique_ptr<IWebSocketClient> WebSocketClient;
     std::atomic_bool RefreshInitialised;
 };
 

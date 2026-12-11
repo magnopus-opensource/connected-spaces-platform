@@ -15,9 +15,18 @@
  */
 #include "SignalRConnection.h"
 
-#include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Common/Interfaces/IAuthContext.h"
+#include "CSP/Common/LoginState.h"
+#include "CSP/Common/Systems/Log/LogSystem.h"
+#include "Common/LoginStateData.h"
 #include "SignalRClient.h"
+
+#ifdef CSP_WASM
+#include "Multiplayer/SignalR/EmscriptenSignalRClient/EmscriptenSignalRClient.h"
+#else
+#include "Multiplayer/SignalR/POCOSignalRClient/POCOSignalRClient.h"
+#endif
+
 #include <fmt/format.h>
 #include <memory>
 #include <signalrclient/signalr_exception.h>
@@ -59,8 +68,30 @@ public:
 };
 #endif
 
-SignalRConnection::SignalRConnection(const std::string& BaseUri, const uint32_t KeepAliveSeconds, std::shared_ptr<websocket_client> WebsocketClient,
-    csp::common::IAuthContext& AuthContext, std::string_view DeviceId)
+static std::unique_ptr<IWebSocketClient> MakePlatformWebSocketClient([[maybe_unused]] const std::string& MultiplayerUri,
+    const csp::common::IAuthContext& AuthContext, [[maybe_unused]] csp::common::LogSystem& LogSystem)
+{
+    const auto Data = AuthContext.GetLoginState().GetSnapshotThreadSafe();
+
+    // You will notice that the Emscripten webclient doesn't take the Uri into its constructor.
+    // This is because it uses the url passed into its Start function, which gets modified by SignalR.
+    // This modified version isn't compatible with our POCO implementation, so we need to directly use the MultiplayerUri.
+#ifdef CSP_WASM
+    return std::make_unique<CSPWebSocketClientEmscripten>(Data->AccessToken.c_str(), Data->DeviceId.c_str());
+#else
+    return std::make_unique<CSPWebSocketClientPOCO>(MultiplayerUri, Data->AccessToken.c_str(), Data->DeviceId.c_str(), LogSystem);
+#endif
+}
+
+SignalRConnection::SignalRConnection(const std::string& BaseUri, const uint32_t KeepAliveSeconds, csp::common::IAuthContext& AuthContext,
+    csp::common::LogSystem& LogSystem, std::string_view DeviceId)
+    : SignalRConnection(BaseUri, KeepAliveSeconds, AuthContext, DeviceId,
+          [BaseUri, &AuthContext, &LogSystem]() { return MakePlatformWebSocketClient(BaseUri, AuthContext, LogSystem); })
+{
+}
+
+SignalRConnection::SignalRConnection(const std::string& BaseUri, const uint32_t KeepAliveSeconds, csp::common::IAuthContext& AuthContext,
+    std::string_view DeviceId, WebSocketClientFactory MakeWebSocketClient)
     : config(
           [KeepAliveSeconds, DeviceId]
           {
@@ -72,7 +103,8 @@ SignalRConnection::SignalRConnection(const std::string& BaseUri, const uint32_t 
     , Connection(hub_connection_builder::create(BaseUri)
               .with_config(config)
               .with_http_client_factory([&AuthContext](const signalr_client_config&) { return std::make_shared<CSPHttpClient>(AuthContext); })
-              .with_websocket_factory([WebsocketClient](const signalr_client_config&) { return WebsocketClient; })
+              .with_websocket_factory([MakeWebSocketClient = std::move(MakeWebSocketClient)](const signalr_client_config&)
+                  { return std::make_unique<CSPWebsocketClient>(MakeWebSocketClient()); })
               .skip_negotiation(true)
               .with_messagepack_hub_protocol()
 #if ENABLE_SIGNALR_LOGGING

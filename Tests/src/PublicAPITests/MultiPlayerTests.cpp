@@ -30,6 +30,7 @@
 #include "CSP/Systems/Users/UserSystem.h"
 #include "Multiplayer/SignalR/SignalRConnection.h"
 #include "Multiplayer/SpaceEntityKeys.h"
+#include "Multiplayer/WebSocketClient.h"
 #include "MultiplayerTestRunnerProcess.h"
 #include "SpaceSystemTestHelpers.h"
 #include "TestHelpers.h"
@@ -42,6 +43,7 @@
 #include <filesystem>
 #include <thread>
 
+#include "Mocks/AuthContextMock.h"
 #include "Mocks/SignalRConnectionMock.h"
 
 using namespace csp::multiplayer;
@@ -1227,7 +1229,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRStartErrorsThenDisconnec
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // The start function will throw internally
@@ -1244,14 +1246,14 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRStartErrorsThenDisconnec
     EXPECT_CALL(MockDisconnectionCallback, Call(csp::common::String("MultiplayerConnection::Start, Error when starting SignalR connection.")));
 
     Connection.SetDisconnectionCallback(std::bind(&MockConnectionCallback::Call, &MockDisconnectionCallback, std::placeholders::_1));
-    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1), "", "", "");
+    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1));
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeDeleteObjectsErrorsThenDisconnectionFunctionsCalled)
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1280,14 +1282,14 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeDeleteObjectsError
         Call(csp::common::String("MultiplayerConnection::DeleteEntities, Unexpected error response from SignalR \"DeleteObjects\" invocation.")));
 
     Connection.SetDisconnectionCallback(std::bind(&MockConnectionCallback::Call, &MockDisconnectionCallback, std::placeholders::_1));
-    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1), "", "", "");
+    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1));
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeGetClientIdErrorsThenDisconnectionFunctionsCalled)
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1329,14 +1331,14 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeGetClientIdErrorsT
         MockDisconnectionCallback, Call(csp::common::String("MultiplayerConnection::RequestClientId, Error when starting requesting Client Id.")));
 
     Connection.SetDisconnectionCallback(std::bind(&MockConnectionCallback::Call, &MockDisconnectionCallback, std::placeholders::_1));
-    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1), "", "", "");
+    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1));
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeStartListeningErrorsThenDisconnectionFunctionsCalled)
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1383,14 +1385,14 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenSignalRInvokeStartListeningErro
     EXPECT_CALL(MockDisconnectionCallback, Call(csp::common::String("Multiplayer Error. mock exception")));
 
     Connection.SetDisconnectionCallback(std::bind(&MockConnectionCallback::Call, &MockDisconnectionCallback, std::placeholders::_1));
-    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1), "", "", "");
+    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1));
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenAllSignalRSucceedsThenSuccessCallbacksCalled)
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Start and stop will call their callbacks
@@ -1434,7 +1436,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, WhenAllSignalRSucceedsThenSuccessCa
     EXPECT_CALL(MockDisconnectionCallback, Call(::testing::_)).Times(0);
 
     Connection.SetConnectionCallback(std::bind(&MockConnectionCallback::Call, &MockSuccessConnectionCallback, std::placeholders::_1));
-    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1), "", "", "");
+    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1));
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, TestParseMultiplayerError)
@@ -1616,7 +1618,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, TestMultiplayerDisconnectionWhenNew
 {
     csp::common::LogSystem LogSystem;
     SignalRConnectionMock* SignalRMock = new SignalRConnectionMock();
-    csp::multiplayer::MultiplayerConnection Connection { LogSystem, *SignalRMock };
+    csp::multiplayer::MultiplayerConnection Connection { LogSystem, std::unique_ptr<csp::multiplayer::ISignalRConnection>(SignalRMock) };
     csp::multiplayer::NetworkEventBus NetworkEventBus { &Connection, LogSystem };
 
     // Intercept the 'OnRequestToDisconnect' event and dummy expected response for new user login on different client
@@ -1640,65 +1642,95 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, TestMultiplayerDisconnectionWhenNew
     EXPECT_CALL(MockDisconnectionCallback, Call(csp::common::String("New Multiplayer Session Initiated")));
 
     Connection.SetDisconnectionCallback(std::bind(&MockConnectionCallback::Call, &MockDisconnectionCallback, std::placeholders::_1));
-    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1), "", "", "");
+    Connection.Connect(std::bind(&MockMultiplayerErrorCallback::Call, &MockErrorCallback, std::placeholders::_1));
 }
 
 CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, ConnectionInterruptedTest)
 {
-    auto& SystemsManager = csp::systems::SystemsManager::Get();
-    auto* Connection = SystemsManager.GetMultiplayerConnection();
-    auto* UserSystem = SystemsManager.GetUserSystem();
-    auto* SpaceSystem = SystemsManager.GetSpaceSystem();
+    // Acts as both the socket and a server that only answers the SignalR handshake. CauseReceiveError() then makes the socket report an error.
+    class StubWebSocket : public IWebSocketClient
+    {
+    public:
+        void Start(const std::string&, CallbackHandler Callback) override { Callback(true); }
+        void Stop(CallbackHandler Callback) override { Callback(true); }
 
-    // Log in
-    csp::common::String UserId;
-    const csp::systems::Profile TestUser = CreateTestUser();
+        void Send(const std::string&, CallbackHandler Callback) override
+        {
+            CheckThread();
 
-    LogIn(UserSystem, UserId, TestUser.Email, GeneratedTestAccountPassword, true);
+            if (HandshakeComplete)
+            {
+                // Act as if we actually sent the message. The "server" will never reply here, but it doesn't need to for what we're testing.
+                Callback(true);
+                return;
+            }
 
-    // Create space
-    csp::systems::Space Space;
-    CreateDefaultTestSpace(SpaceSystem, Space);
+            // Assume the first message is the handshake, responding as a real SignalR server would.
+            // Respond first, as SignalR blocks inside Callback waiting for the response and nothing else will deliver it.
+            constexpr const auto HandshakeResponse = "{}\x1e";
+            Deliver(HandshakeResponse, true);
+            HandshakeComplete = true;
 
-    std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
+            Callback(true);
+        }
 
-    // Enter space
-    auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
-    EXPECT_EQ(EnterResult.GetResultCode(), csp::systems::EResultCode::Success);
+        void Receive(ReceiveHandler Callback) override
+        {
+            CheckThread();
 
-    // Create avatar
-    csp::common::String UserName = "Player 1";
-    SpaceTransform UserTransform
-        = { csp::common::Vector3 { 1.452322f, 2.34f, 3.45f }, csp::common::Vector4 { 4.1f, 5.1f, 6.1f, 7.1f }, csp::common::Vector3 { 1, 1, 1 } };
-    bool IsVisible = true;
-    AvatarState UserAvatarState = AvatarState::Idle;
-    csp::common::String UserAvatarId = "MyCoolAvatar";
-    AvatarPlayMode UserAvatarPlayMode = AvatarPlayMode::Default;
+            Pending = std::move(Callback);
+        }
 
-    RealtimeEngine->SetRemoteEntityCreatedCallback([](SpaceEntity* /*Entity*/) { });
+        void CauseReceiveError() { Deliver("", false); }
 
-    const auto LoginState = UserSystem->GetLoginState();
+    private:
+        // Real clients receive on a background thread. Here everything calls back immediately, so no locking is needed. This checks that holds.
+        void CheckThread() const { EXPECT_EQ(std::this_thread::get_id(), ExpectedThread) << "StubWebSocket called from another thread"; }
 
-    auto [Avatar] = Awaitable(&OnlineRealtimeEngine::CreateAvatar, RealtimeEngine.get(), UserName, LoginState.GetUserId(), UserTransform, IsVisible,
-        UserAvatarState, UserAvatarId, UserAvatarPlayMode, LocomotionModel::Grounded)
-                        .Await();
-    EXPECT_NE(Avatar, nullptr);
+        void Deliver(const std::string& Message, bool Ok)
+        {
+            CheckThread();
 
-    // Set network interrupted callback
-    bool Interrupted = false;
-    Connection->SetNetworkInterruptionCallback([&Interrupted](csp::common::String /*Message*/) { Interrupted = true; });
+            // The handler calls Receive again before returning, which replaces Pending. Move it to a local first so it isn't destroyed mid-call.
+            auto Handler = std::exchange(Pending, nullptr);
+            Handler(Message, Ok);
+        }
 
-    // Cause signalr to fail
-    Connection->__CauseFailure();
+        std::thread::id ExpectedThread = std::this_thread::get_id();
+        ReceiveHandler Pending;
+        bool HandshakeComplete = false;
+    };
 
-    WaitForCallback(Interrupted);
+    auto LogSystem = csp::common::LogSystem { };
+    auto AuthContext = MockAuthContext { };
 
-    // Delete space
-    DeleteSpace(SpaceSystem, Space.Id);
+    auto WebSocket = static_cast<StubWebSocket*>(nullptr);
 
-    // Log out
-    LogOut(UserSystem);
+    constexpr const auto KeepAliveSeconds = 15u;
+    auto SignalR = std::make_unique<SignalRConnection>("wss://fake.invalid", KeepAliveSeconds, AuthContext, "FakeDeviceId",
+        [&WebSocket]()
+        {
+            auto Client = std::make_unique<StubWebSocket>();
+            WebSocket = Client.get();
+            return Client;
+        });
+
+    auto Interrupted = std::promise<csp::common::String> { };
+
+    auto Connection = MultiplayerConnection { LogSystem, std::move(SignalR) };
+    Connection.SetNetworkInterruptionCallback([&Interrupted](const auto& Message) { Interrupted.set_value(Message); });
+
+    // Connect never completes, as the stub only answers the handshake. That's still enough for the connection to come up.
+    Connection.Connect([](ErrorCode) { });
+
+    ASSERT_NE(WebSocket, nullptr);
+    ASSERT_TRUE(Connection.IsConnected());
+
+    WebSocket->CauseReceiveError();
+
+    auto InterruptedFuture = Interrupted.get_future();
+    ASSERT_EQ(InterruptedFuture.wait_for(5s), std::future_status::ready);
+    EXPECT_EQ(InterruptedFuture.get(), csp::common::String("Socket Receive Error"));
 }
 
 /*
