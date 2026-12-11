@@ -1,7 +1,7 @@
 # Fails if any of our source files do not match the .clang-format at the repository root.
 # The clang-format version is pinned so that everyone formats identically. 
 # Formats only .c, .cpp, .h and .hpp files
-# Explicitly Excludes any vendored thirdparty directories we have.
+# Exclusions (for thirdparty) is managed in-repo with ignore files.
 
 name: EnsureSourceFormatted
 
@@ -25,16 +25,10 @@ jobs:
       - name: Install clang-format
         run: pipx install clang-format==22.1.5
 
-       # ls-files     : -z causes the list to be seperated by a null byte rather than a newline, for piping forward
-       #                ':!:' is a git exclude pattern meaning "not this path"
-       # grep         : -z makes grep read and write null seperated entries (oh neat, command flag symmetry)
-       #                -E turns on extended regex syntax, (so we can avoid escaping)
-       # xargs        : -0 splits the input on null bytes (no more command flag symmetry oh no!)
-       # clang-format : --dry-run causes clang-format not to apply changes, just check
-       #                --Werror turns warnings to error so we get a failing return code and fail the workflow
+       # shopt -s enables recursive globs (globstar) and removing patterns that happen not to match anything (nullglob)
+       # This is probably already on set in your local environment.
       - name: Check formatting
         run: |
           clang-format --version
-          git ls-files -z -- Library Tests MultiplayerTestRunner ':!:MultiplayerTestRunner/thirdparty' \
-            | grep -zE '\.(c|cpp|h|hpp)$' \
-            | xargs -0 clang-format --dry-run --Werror
+          shopt -s globstar nullglob
+          clang-format --dry-run --Werror **/*.{c,cpp,h,hpp}

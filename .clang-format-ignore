@@ -1,0 +1,4 @@
+# Vendored third-party code
+MultiplayerTestRunner/thirdparty/**
+Tools/SpaceMigrationTool/ThirdParty/**
+ThirdParty/**
