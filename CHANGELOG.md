@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. For compiled binaries, deployment packages, and version-specific artifacts, please visit our [GitHub Releases](https://github.com/magnopus-opensource/connected-spaces-platform/releases).
 
+## [7.6.0]
+
+### 🍰 🙌 New Features
+
+- [OF-1927] feat: Filter CHS paths by @MAG-AdamThorn
+  Previously, in the `csp-services` repo, we were generating all endpoints and schemas described by the backend services swagger.json files, even though CSP is only using a small subset of them. This has been updated so only those we require will be generated. As part of that change an update was required to the `EventTicketingSystem::GetIsSpaceTicketed()` method, as it was incorrectly using a dto associated with an endpoint we do not use and that therefore will be filtered out.
+
 ## [7.5.0]
 
 ### 🔥 ❗Breaking Changes
