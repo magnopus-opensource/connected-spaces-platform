@@ -15,7 +15,6 @@
  */
 #pragma once
 
-#include "CSP/Common/Interfaces/IJSScriptRunner.h"
 #include "CSP/Common/String.h"
 
 #include <map>
@@ -27,11 +26,6 @@ class LogSystem;
 class IRealtimeEngine;
 }
 
-namespace csp::systems
-{
-class ScriptSystem;
-}
-
 /// @brief Namespace that encompasses everything in the multiplayer system
 namespace csp::multiplayer
 {
@@ -39,6 +33,7 @@ class OnlineRealtimeEngine;
 
 class SpaceEntity;
 class ScriptSpaceComponent;
+class ScriptSystem;
 
 /// @brief Manages the script attached to an Entity.
 ///
@@ -49,7 +44,7 @@ class CSP_API EntityScript
 public:
     // Don't want to be constructable by public users.
     CSP_START_IGNORE
-    EntityScript(SpaceEntity* InEntity, csp::common::IRealtimeEngine* InRealtimeEngine, csp::common::IJSScriptRunner* ScriptRunner,
+    EntityScript(SpaceEntity* InEntity, csp::common::IRealtimeEngine* InRealtimeEngine, csp::multiplayer::ScriptSystem* ScriptRunner,
         csp::common::LogSystem* LogSystem);
     CSP_END_IGNORE
 
@@ -160,7 +155,7 @@ private:
     csp::common::LogSystem* LogSystem = nullptr;
 
     // may not be null
-    csp::common::IJSScriptRunner* ScriptRunner;
+    csp::multiplayer::ScriptSystem* ScriptRunner;
 };
 
 } // namespace csp::multiplayer

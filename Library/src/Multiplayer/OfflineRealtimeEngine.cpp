@@ -15,11 +15,11 @@
  */
 
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
-#include "CSP/Common/Interfaces/IJSScriptRunner.h"
 #include "CSP/Common/SharedConstants.h"
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/CSPSceneDescription.h"
 #include "CSP/Multiplayer/Components/AvatarSpaceComponent.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "Common/UUIDGenerator.h"
 #include "Events/EventListener.h"
@@ -67,6 +67,8 @@ void OfflineSpaceEntityEventHandler::OnEvent(const csp::events::Event& InEvent)
     }
 }
 
+ScriptSystem& OfflineRealtimeEngine::GetScriptSystem() const { return *ScriptSystem; }
+
 csp::common::RealtimeEngineType OfflineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Offline; }
 
 namespace
@@ -87,19 +89,33 @@ namespace
 
 }
 
-OfflineRealtimeEngine::OfflineRealtimeEngine(
-    const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner)
-    : OfflineRealtimeEngine(SceneDescription, LogSystem, RemoteScriptRunner, {})
+OfflineRealtimeEngine::OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem)
+    : OfflineRealtimeEngine(SceneDescription, LogSystem, csp::common::List<csp::common::String> {})
 {
 }
 
-OfflineRealtimeEngine::OfflineRealtimeEngine(const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem,
-    csp::common::IJSScriptRunner& RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas)
-    : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, JsonSchemas)
+OfflineRealtimeEngine::OfflineRealtimeEngine(
+    const CSPSceneDescription& SceneDescription, csp::common::LogSystem& LogSystem, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OfflineRealtimeEngine(LogSystem, JsonSchemas)
+{
+    PopulateFromSceneDescription(SceneDescription);
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem)
+    : OfflineRealtimeEngine(LogSystem, csp::common::Array<ComponentSchema> {})
+{
+}
+
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OfflineRealtimeEngine(LogSystem, ComponentSchemasFromJson(JsonSchemas, LogSystem))
+{
+}
+
+void OfflineRealtimeEngine::PopulateFromSceneDescription(const CSPSceneDescription& SceneDescription)
 {
     std::scoped_lock EntitiesLocker(EntitiesLock);
 
-    auto DeserializedEntities = SceneDescription.CreateEntities(*this, *ComponentRegistry, LogSystem, RemoteScriptRunner);
+    auto DeserializedEntities = SceneDescription.CreateEntities(*this, *ComponentRegistry, *LogSystem, *ScriptSystem);
 
     for (size_t i = 0; i < DeserializedEntities.Size(); ++i)
     {
@@ -115,25 +131,13 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(const CSPSceneDescription& SceneDes
     }
 }
 
-OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner)
-    : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, csp::common::Array<ComponentSchema> {})
-{
-}
-
-OfflineRealtimeEngine::OfflineRealtimeEngine(
-    csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner, const csp::common::List<csp::common::String>& JsonSchemas)
-    : OfflineRealtimeEngine(LogSystem, RemoteScriptRunner, ComponentSchemasFromJson(JsonSchemas, LogSystem))
-{
-}
-
-OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, csp::common::IJSScriptRunner& RemoteScriptRunner,
-    const csp::common::Array<ComponentSchema>& AdditionalComponents)
+OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, const csp::common::Array<ComponentSchema>& AdditionalComponents)
     : LogSystem { &LogSystem }
-    , ScriptRunner { &RemoteScriptRunner }
+    , ScriptSystem { ScriptSystem::MakeInitialised(LogSystem) }
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
     ScriptBinding = std::unique_ptr<EntityScriptBinding>(
-        EntityScriptBinding::BindEntitySystem(this, *ComponentRegistry, *this->LogSystem, *this->ScriptRunner));
+        EntityScriptBinding::BindEntitySystem(this, *ComponentRegistry, *this->LogSystem, *this->ScriptSystem));
 
     // Is this undefined behaviour? Probably only if we actually use the pointer during construction
     EventHandler = std::make_unique<csp::multiplayer::OfflineSpaceEntityEventHandler>(this);
@@ -143,7 +147,22 @@ OfflineRealtimeEngine::OfflineRealtimeEngine(csp::common::LogSystem& LogSystem, 
 
 OfflineRealtimeEngine::~OfflineRealtimeEngine()
 {
-    EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
+    {
+        std::scoped_lock EntitiesLocker(EntitiesLock);
+
+        for (size_t i = 0; i < Entities.Size(); ++i)
+        {
+            delete (Entities[i]);
+        }
+
+        Entities.Clear();
+        Avatars.Clear();
+        Objects.Clear();
+        SelectedEntities.Clear();
+        RootHierarchyEntities.Clear();
+    }
+
+    ScriptSystem->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler.get());
 }
@@ -156,7 +175,7 @@ void csp::multiplayer::OfflineRealtimeEngine::CreateAvatar(const csp::common::St
     // Some of our interfaces use int64_t ... real bugs here.
     const uint64_t Id = NextId();
 
-    auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptRunner, *LogSystem, Id, Name, Transform, IsVisible,
+    auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptSystem, *LogSystem, Id, Name, Transform, IsVisible,
         0, false, false, AvatarId, State, AvatarPlayMode, LocomotionModel);
 
     std::scoped_lock EntitiesLocker(EntitiesLock);
@@ -173,7 +192,7 @@ void OfflineRealtimeEngine::CreateEntity(const csp::common::String& Name, const 
     // Some of our interfaces use int64_t ... real bugs here.
     uint64_t Id = NextId();
 
-    auto* NewEntity = new SpaceEntity { this, *ComponentRegistry, *ScriptRunner, LogSystem, SpaceEntityType::Object, Id, Name, Transform,
+    auto* NewEntity = new SpaceEntity { this, *ComponentRegistry, *ScriptSystem, LogSystem, SpaceEntityType::Object, Id, Name, Transform,
         OfflineRealtimeEngine::LocalClientId(), ParentID, false, false };
 
     std::scoped_lock EntitiesLocker { EntitiesLock };

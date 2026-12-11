@@ -17,8 +17,12 @@
 #pragma once
 
 #include "CSP/CSPCommon.h"
-#include "CSP/Common/Interfaces/IJSScriptRunner.h"
 #include "CSP/Common/String.h"
+
+namespace csp::multiplayer
+{
+class ScriptSystem;
+}
 
 namespace csp::common
 {
@@ -30,13 +34,11 @@ namespace csp::common
  * This type was migrated during the modularisation effort in order to seperate
  * the script binding logic in the RealtimeEngine module from the ScriptSystem
  * in the Systems module. It is perhaps not the best architectural concept
- *
- * In all cases at time of writing, IJSScriptRunner would be a CSP ScriptSystem.
  */
 class IScriptBinding
 {
 public:
     virtual ~IScriptBinding() = default;
-    virtual void Bind(int64_t ContextId, csp::common::IJSScriptRunner& ScriptRunner) = 0;
+    virtual void Bind(int64_t ContextId, csp::multiplayer::ScriptSystem& ScriptRunner) = 0;
 };
 }

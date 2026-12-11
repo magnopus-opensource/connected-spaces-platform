@@ -35,7 +35,6 @@ namespace csp::systems
 class UserSystem;
 class SpaceSystem;
 class AssetSystem;
-class ScriptSystem;
 class PointOfInterestSystem;
 class PointOfInterestInternalSystem;
 class AnchorSystem;
@@ -103,10 +102,6 @@ public:
     /// @brief Retrieves asset system.
     /// @return SpaceSystem : pointer to the asset system class
     AssetSystem* GetAssetSystem();
-
-    /// @brief Retrieves script system.
-    /// @return ScriptingSystem : pointer to the script system class
-    ScriptSystem* GetScriptSystem();
 
     /// @brief Retrieves the Point Of Interest system.
     /// @return PointOfInterestSystem : pointer to the POI system class
@@ -201,7 +196,6 @@ private:
     UserSystem* UserSystem;
     SpaceSystem* SpaceSystem;
     AssetSystem* AssetSystem;
-    ScriptSystem* ScriptSystem;
     PointOfInterestInternalSystem* PointOfInterestSystem;
     AnchorSystem* AnchorSystem;
     csp::common::LogSystem* LogSystem;

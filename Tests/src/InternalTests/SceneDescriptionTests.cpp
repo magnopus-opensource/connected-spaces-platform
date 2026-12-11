@@ -233,22 +233,6 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeUI
     EXPECT_EQ(DeserializedValue, ComponentValue);
 }
 
-class MockScriptRunner : public csp::common::IJSScriptRunner
-{
-    bool RunScript(int64_t, const csp::common::String&) override { return false; }
-    bool RunScriptWithErrorLog(int64_t, const csp::common::String&, csp::common::String&) override { return false; }
-    void RegisterScriptBinding(csp::common::IScriptBinding*) override { }
-    void UnregisterScriptBinding(csp::common::IScriptBinding*) override { }
-    bool BindContext(int64_t) override { return false; }
-    bool ResetContext(int64_t) override { return false; }
-    void* GetContext(int64_t) override { return nullptr; }
-    void* GetModule(int64_t, const csp::common::String&) override { return nullptr; }
-    bool CreateContext(int64_t, std::function<csp::common::String()>) override { return false; }
-    bool DestroyContext(int64_t) override { return false; }
-    void SetModuleSource(csp::common::String, csp::common::String) override { }
-    void ClearModuleSource(csp::common::String) override { }
-};
-
 /*
     CSPSceneDescription / CSPSceneData tests from a generated checkpoint file.
 
@@ -282,11 +266,10 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeE
 
     std::string Json = SStream.str();
 
-    MockScriptRunner ScriptRunner;
     csp::common::LogSystem LogSystem;
 
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
-    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem, ScriptRunner);
+    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem);
     const auto& Entities = *RealtimeEngine.GetAllEntities();
 
     CSPSceneData SceneData { csp::common::List<csp::common::String> { Json.c_str() } };
@@ -337,11 +320,10 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeB
 
     std::string Json = SStream.str();
 
-    MockScriptRunner ScriptRunner;
     csp::common::LogSystem LogSystem;
 
     CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
-    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem, ScriptRunner);
+    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem);
     const auto& Entities = *RealtimeEngine.GetAllEntities();
 
     CSPSceneData SceneData { csp::common::List<csp::common::String> { Json.c_str() } };

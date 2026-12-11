@@ -24,6 +24,7 @@
 
 namespace csp::multiplayer
 {
+class ScriptSystem;
 class SpaceTransform;
 class SpaceEntity;
 class SpaceEntityStatePatcher;
@@ -106,6 +107,10 @@ public:
 
     /// @brief Returns the concrete type of the instantiation of the abstract IRealtimeEngine.
     virtual RealtimeEngineType GetRealtimeEngineType() const = 0;
+
+    /// @brief Returns the script system owned by this realtime engine.
+    /// @return The engine's script system. The reference is only valid for the lifetime of the engine.
+    virtual csp::multiplayer::ScriptSystem& GetScriptSystem() const = 0;
 
     /***** ENTITY MANAGEMENT *************************************************/
 

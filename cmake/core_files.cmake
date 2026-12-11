@@ -46,8 +46,6 @@ set(CSP_CORE_PUBLIC_INCLUDES
     ${CSP_CORE_INCLUDE_DIR}/Multiplayer/Scope.h
     ${CSP_CORE_INCLUDE_DIR}/Multiplayer/ScopeLeader.h
 
-    ${CSP_CORE_INCLUDE_DIR}/Script/ScriptSystem.h
-
     ${CSP_CORE_INCLUDE_DIR}/Sequence/Sequence.h
     ${CSP_CORE_INCLUDE_DIR}/Sequence/SequenceSystem.h
 
@@ -121,10 +119,6 @@ set(CSP_CORE_SOURCES
     ${CSP_CORE_SOURCE_DIR}/Multiplayer/Scope.cpp
     ${CSP_CORE_SOURCE_DIR}/Multiplayer/ScopeLeader.cpp
 
-    ${CSP_CORE_SOURCE_DIR}/Script/ScriptContext.cpp
-    ${CSP_CORE_SOURCE_DIR}/Script/ScriptRuntime.cpp
-    ${CSP_CORE_SOURCE_DIR}/Script/ScriptSystem.cpp
-
     ${CSP_CORE_SOURCE_DIR}/Sequence/Sequence.cpp
     ${CSP_CORE_SOURCE_DIR}/Sequence/SequenceSystem.cpp
 
@@ -163,9 +157,6 @@ set(CSP_CORE_PRIVATE_INCLUDES
     ${CSP_CORE_SOURCE_DIR}/ECommerce/ECommerceSystemHelpers.h
 
     ${CSP_CORE_SOURCE_DIR}/MCS/MCSSceneData.h
-
-    ${CSP_CORE_SOURCE_DIR}/Script/ScriptContext.h
-    ${CSP_CORE_SOURCE_DIR}/Script/ScriptRuntime.h
 
     ${CSP_CORE_SOURCE_DIR}/Spaces/SpaceSystemHelpers.h
 

@@ -28,6 +28,7 @@
 #include "CSP/Multiplayer/NetworkEventBus.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
 #include "CSP/Multiplayer/Script/EntityScriptMessages.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "Events/EventListener.h"
 #include "Events/EventSystem.h"
@@ -166,7 +167,8 @@ class DirtyComponent;
 using namespace std::chrono;
 
 OnlineRealtimeEngine::OnlineRealtimeEngine()
-    : EntitiesLock(new std::recursive_mutex)
+    : ScriptSystem(nullptr)
+    , EntitiesLock(new std::recursive_mutex)
     , MultiplayerConnectionInst(nullptr)
     , LogSystem(nullptr)
     , ScriptBinding(nullptr)
@@ -179,28 +181,26 @@ OnlineRealtimeEngine::OnlineRealtimeEngine()
     , EnableEntityTick(false)
     , LastTickTime(std::chrono::system_clock::now())
     , EntityPatchRate(90)
-    , ScriptRunner(nullptr)
     , NetworkEventBus(nullptr)
 {
 }
 
-OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptRunner, csp::common::Array<ComponentSchema> {})
+OnlineRealtimeEngine::OnlineRealtimeEngine(
+    MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem, csp::multiplayer::NetworkEventBus& NetworkEventBus)
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, csp::common::Array<ComponentSchema> {})
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner,
-    const csp::common::List<csp::common::String>& JsonSchemas)
-    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ScriptRunner, ComponentSchemasFromJson(JsonSchemas, LogSystem))
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, const csp::common::List<csp::common::String>& JsonSchemas)
+    : OnlineRealtimeEngine(InMultiplayerConnection, LogSystem, NetworkEventBus, ComponentSchemasFromJson(JsonSchemas, LogSystem))
 {
 }
 
 OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerConnection, csp::common::LogSystem& LogSystem,
-    csp::multiplayer::NetworkEventBus& NetworkEventBus, csp::common::IJSScriptRunner& ScriptRunner,
-    const csp::common::Array<ComponentSchema>& AdditionalComponents)
-    : EntitiesLock(new std::recursive_mutex)
+    csp::multiplayer::NetworkEventBus& NetworkEventBus, const csp::common::Array<ComponentSchema>& AdditionalComponents)
+    : ScriptSystem(ScriptSystem::MakeInitialised(LogSystem))
+    , EntitiesLock(new std::recursive_mutex)
     , MultiplayerConnectionInst(&InMultiplayerConnection)
     , LogSystem(&LogSystem)
     , EventHandler(new SpaceEntityEventHandler(this))
@@ -212,12 +212,11 @@ OnlineRealtimeEngine::OnlineRealtimeEngine(MultiplayerConnection& InMultiplayerC
     , EnableEntityTick(false)
     , LastTickTime(std::chrono::system_clock::now())
     , EntityPatchRate(90)
-    , ScriptRunner(&ScriptRunner)
     , NetworkEventBus(&NetworkEventBus)
     , ComponentRegistry { std::make_unique<ComponentSchemaRegistry>(*this->LogSystem, AdditionalComponents) }
 {
     ScriptBinding = std::unique_ptr<EntityScriptBinding>(
-        EntityScriptBinding::BindEntitySystem(this, *ComponentRegistry, *this->LogSystem, *this->ScriptRunner));
+        EntityScriptBinding::BindEntitySystem(this, *ComponentRegistry, *this->LogSystem, *this->ScriptSystem));
 
     csp::events::EventSystem::Get().RegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler);
 }
@@ -227,7 +226,7 @@ OnlineRealtimeEngine::~OnlineRealtimeEngine()
     DisableLeaderElection();
     LocalDestroyAllEntities();
 
-    EntityScriptBinding::RemoveBinding(ScriptBinding.get(), *ScriptRunner);
+    ScriptSystem->UnregisterScriptBinding(ScriptBinding.get());
 
     csp::events::EventSystem::Get().UnRegisterListener(csp::events::FOUNDATION_TICK_EVENT_ID, EventHandler);
 
@@ -245,6 +244,8 @@ OnlineRealtimeEngine::~OnlineRealtimeEngine()
 std::deque<csp::multiplayer::SpaceEntity*>* OnlineRealtimeEngine::GetPendingAdds() { return PendingAdds; }
 
 MultiplayerConnection* OnlineRealtimeEngine::GetMultiplayerConnectionInstance() const { return MultiplayerConnectionInst; }
+
+ScriptSystem& OnlineRealtimeEngine::GetScriptSystem() const { return *ScriptSystem; }
 
 csp::common::RealtimeEngineType OnlineRealtimeEngine::GetRealtimeEngineType() const { return csp::common::RealtimeEngineType::Online; }
 
@@ -274,7 +275,7 @@ std::function<async::task<uint64_t>(uint64_t)> OnlineRealtimeEngine::SendNewAvat
 {
     return [Name, UserId, Transform, IsVisible, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel, this](uint64_t NetworkId) // Serialize Avatar
     {
-        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *this->ScriptRunner, *LogSystem, NetworkId, Name,
+        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *this->ScriptSystem, *LogSystem, NetworkId, Name,
             Transform, IsVisible, MultiplayerConnectionInst->GetClientId(), false, false, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel);
 
         const mcs::ObjectMessage Message = NewAvatar->GetStatePatcher()->CreateObjectMessage();
@@ -315,7 +316,7 @@ std::function<void(uint64_t)> OnlineRealtimeEngine::CreateNewLocalAvatar(const c
          * Note also however, that we don't double fetch the network ID, which is the main cost of constructing these things anyhow.
          * (Stricter interface segregation for our serializers would also have solved this problem, but only in the local sense)
          */
-        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptRunner, *LogSystem, NetworkId, Name, Transform,
+        auto NewAvatar = RealtimeEngineUtils::BuildNewAvatar(UserId, *this, *ComponentRegistry, *ScriptSystem, *LogSystem, NetworkId, Name, Transform,
             IsVisible, MultiplayerConnectionInst->GetClientId(), false, false, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel);
 
         std::scoped_lock EntitiesLocker(*EntitiesLock);
@@ -368,7 +369,7 @@ void OnlineRealtimeEngine::CreateEntity(const csp::common::String& Name, const c
         }
 
         auto ID = ParseGenerateObjectIDsResult(Result, *LogSystem);
-        auto* NewObject = new SpaceEntity(this, *ComponentRegistry, *ScriptRunner, LogSystem, SpaceEntityType::Object, ID, Name, SpaceTransform,
+        auto* NewObject = new SpaceEntity(this, *ComponentRegistry, *ScriptSystem, LogSystem, SpaceEntityType::Object, ID, Name, SpaceTransform,
             MultiplayerConnectionInst->GetClientId(), ParentID, true, true);
 
         const mcs::ObjectMessage Message = NewObject->GetStatePatcher()->CreateObjectMessage();
@@ -596,7 +597,7 @@ SpaceEntity* OnlineRealtimeEngine::CreateRemotelyRetrievedEntity(const signalr::
     SignalRDeserializer Deserializer { EntityMessage };
     Deserializer.ReadValue(Message);
 
-    auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(Message, *this, *ComponentRegistry, *ScriptRunner, *LogSystem);
+    auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(Message, *this, *ComponentRegistry, *ScriptSystem, *LogSystem);
 
     std::scoped_lock EntitiesLocker(*EntitiesLock);
     return PendingAdds->emplace_back(NewEntity.release());
@@ -1033,7 +1034,7 @@ void OnlineRealtimeEngine::OnRemoteRunScriptEvent(const csp::common::Array<csp::
     if (LeaderElectionManager->IsLocalClientLeader(DefaultScopeId.c_str()))
     {
         // This call may result in a QuickJS exception being thrown, in which case an error will be logged and the exception safely freed.
-        ScriptRunner->RunScript(ContextId, ScriptText);
+        ScriptSystem->RunScript(ContextId, ScriptText);
     }
     else
     {

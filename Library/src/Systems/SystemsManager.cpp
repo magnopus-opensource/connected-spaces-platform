@@ -29,7 +29,6 @@
 #include "CSP/Systems/HotspotSequence/HotspotSequenceSystem.h"
 #include "CSP/Systems/Maintenance/MaintenanceSystem.h"
 #include "CSP/Systems/Multiplayer/MultiplayerSystem.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/Sequence/SequenceSystem.h"
 #include "CSP/Systems/Settings/ApplicationSettingsSystem.h"
 #include "CSP/Systems/Settings/SettingsSystem.h"
@@ -67,8 +66,6 @@ SpaceSystem* SystemsManager::GetSpaceSystem() { return SpaceSystem; }
 
 AssetSystem* SystemsManager::GetAssetSystem() { return AssetSystem; }
 
-ScriptSystem* SystemsManager::GetScriptSystem() { return ScriptSystem; }
-
 PointOfInterestSystem* SystemsManager::GetPointOfInterestSystem() { return PointOfInterestSystem; }
 
 AnchorSystem* SystemsManager::GetAnchorSystem() { return AnchorSystem; }
@@ -103,12 +100,12 @@ csp::multiplayer::NetworkEventBus* SystemsManager::GetEventBus() { return &Multi
 
 csp::multiplayer::OnlineRealtimeEngine* SystemsManager::MakeOnlineRealtimeEngine()
 {
-    return new csp::multiplayer::OnlineRealtimeEngine { *GetMultiplayerConnection(), *GetLogSystem(), *GetEventBus(), *GetScriptSystem() };
+    return new csp::multiplayer::OnlineRealtimeEngine { *GetMultiplayerConnection(), *GetLogSystem(), *GetEventBus() };
 }
 
 csp::multiplayer::OfflineRealtimeEngine* SystemsManager::MakeOfflineRealtimeEngine()
 {
-    return new csp::multiplayer::OfflineRealtimeEngine { *GetLogSystem(), *GetScriptSystem() };
+    return new csp::multiplayer::OfflineRealtimeEngine { *GetLogSystem() };
 }
 
 csp::common::IRealtimeEngine* SystemsManager::MakeRealtimeEngine(csp::common::RealtimeEngineType RealtimeEngineType)
@@ -140,7 +137,6 @@ SystemsManager::SystemsManager()
     , UserSystem(nullptr)
     , SpaceSystem(nullptr)
     , AssetSystem(nullptr)
-    , ScriptSystem(nullptr)
     , PointOfInterestSystem(nullptr)
     , AnchorSystem(nullptr)
     , LogSystem(nullptr)
@@ -191,9 +187,6 @@ void SystemsManager::CreateSystems(const csp::EndpointURIs& Endpoints, const csp
     UserSystem = new csp::systems::UserSystem(WebClient, Endpoints.UserService, Endpoints.MultiplayerConnection.GetURI(), CSPFoundation::GetDeviceId().c_str(), CSPFoundation::GetTenant().c_str(), nullptr, *LogSystem);
 
     WebClient->SetAuthContext(UserSystem->GetAuthContext());
-
-    ScriptSystem = new csp::systems::ScriptSystem(*LogSystem);
-    ScriptSystem->Initialise();
 
     // At the moment, the inject is for mocking behaviour. In the future this will probably not even be instantiated here at all.
     auto* SignalRConnection = (SignalRInject == nullptr)
@@ -254,7 +247,6 @@ void SystemsManager::DestroySystems()
     delete SpaceSystem;
     delete UserSystem;
     delete MultiplayerConnection; // Also deletes NetworkEventBus
-    delete ScriptSystem;
     delete MultiplayerSystem;
     delete WebClient;
     delete LogSystem;

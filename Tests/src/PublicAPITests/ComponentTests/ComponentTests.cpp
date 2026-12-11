@@ -45,8 +45,8 @@
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/OnlineRealtimeEngine.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
-#include "CSP/Systems/Script/ScriptSystem.h"
 #include "CSP/Systems/SystemsManager.h"
 #include "Common/Convert.h"
 #include "Multiplayer/ComponentSchema.h"
@@ -363,7 +363,6 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, SchemaComponentRoundtrip)
             *SystemsManager.GetMultiplayerConnection(),
             *SystemsManager.GetLogSystem(),
             *SystemsManager.GetEventBus(),
-            *SystemsManager.GetScriptSystem(),
             ComponentSchemas,
         };
         Engine.SetEntityFetchCompleteCallback([](auto) { });
@@ -395,7 +394,6 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, SchemaComponentRoundtrip)
             *SystemsManager.GetMultiplayerConnection(),
             *SystemsManager.GetLogSystem(),
             *SystemsManager.GetEventBus(),
-            *SystemsManager.GetScriptSystem(),
             ComponentSchemas,
         };
 
@@ -493,7 +491,6 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, UpdatedLegacySchemaExposesExtraProper
     auto& SystemsManager = csp::systems::SystemsManager::Get();
     auto Engine = csp::multiplayer::OfflineRealtimeEngine {
         *SystemsManager.GetLogSystem(),
-        *SystemsManager.GetScriptSystem(),
         csp::common::Convert(AllUpdated),
     };
 
