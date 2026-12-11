@@ -328,6 +328,26 @@ inline std::optional<std::vector<unsigned char>> OpenFile(const std::string& Fil
     {
         return std::nullopt;
     }
-    
+
     return FileData;
 }
+
+namespace signalr
+{
+class value;
+}
+
+namespace csp::multiplayer::mcs
+{
+class ObjectMessage;
+class ObjectPatch;
+class EventMessage;
+}
+
+// Convert to SignalR value using the serialize , so we can call OnObjectMessage/OnObjectPatch/OnEventMessage directly in tests.
+signalr::value ToServerParams(const csp::multiplayer::mcs::ObjectMessage& Message);
+signalr::value ToServerParams(const csp::multiplayer::mcs::ObjectPatch& Patch);
+signalr::value ToServerParams(const csp::multiplayer::mcs::EventMessage& Event);
+
+// Add an unsupported component to the above ServerParam signalR value, so we can test failures.
+signalr::value AddUnsupportedComponent(const signalr::value& ServerParams);

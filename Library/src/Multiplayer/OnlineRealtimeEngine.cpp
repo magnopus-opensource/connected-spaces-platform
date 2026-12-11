@@ -595,7 +595,20 @@ SpaceEntity* OnlineRealtimeEngine::CreateRemotelyRetrievedEntity(const signalr::
     //  Create object message from signalr value
     mcs::ObjectMessage Message;
     SignalRDeserializer Deserializer { EntityMessage };
-    Deserializer.ReadValue(Message);
+
+    try
+    {
+        Deserializer.ReadValue(Message);
+    }
+    catch (const std::exception& Exception)
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error,
+            fmt::format("Entity {}: Failed to deserialize object message, the source data is malformed. Reason: {}. The entity has not been created.",
+                Message.GetId(), Exception.what())
+                .c_str());
+
+        return nullptr;
+    }
 
     auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(Message, *this, *ComponentRegistry, *ScriptSystem, *LogSystem);
 
@@ -732,7 +745,10 @@ std::function<void(const signalr::value&, std::exception_ptr)> OnlineRealtimeEng
         for (const auto& EntityMessage : Items)
         {
             SpaceEntity* NewEntity = CreateRemotelyRetrievedEntity(EntityMessage);
-            FireRemoteSpaceEntityCreatedCallback(NewEntity, RemoteSpaceEntityCreatedCallback, *LogSystem);
+            if (NewEntity != nullptr)
+            {
+                FireRemoteSpaceEntityCreatedCallback(NewEntity, RemoteSpaceEntityCreatedCallback, *LogSystem);
+            }
         }
 
         int CurrentEntityCount = Skip + static_cast<int>(Items.size());
@@ -1423,7 +1439,20 @@ void OnlineRealtimeEngine::ApplyIncomingPatch(const signalr::value* EntityMessag
 {
     mcs::ObjectPatch Patch;
     SignalRDeserializer Deserializer { *EntityMessage };
-    Deserializer.ReadValue(Patch);
+
+    try
+    {
+        Deserializer.ReadValue(Patch);
+    }
+    catch (const std::exception& Exception)
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error,
+            fmt::format("Entity {}: Failed to deserialize object patch, the source data is malformed. Reason: {}. Patch has not been applied.",
+                Patch.GetId(), Exception.what())
+                .c_str());
+
+        return;
+    }
 
     if (Patch.GetDestroy())
     {

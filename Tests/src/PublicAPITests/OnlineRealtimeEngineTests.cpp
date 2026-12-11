@@ -821,21 +821,6 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RealtimeEngineC
 namespace
 {
 /* Helpers for testing reactions to incompatible component data */
-// Convert to SignalR value, so we can call OnObjectMessage/OnObjectPatch directly
-signalr::value ToServerParams(const mcs::ObjectMessage& Message)
-{
-    SignalRSerializer Serializer;
-    Serializer.WriteValue(std::vector<mcs::ObjectMessage> { Message });
-    return Serializer.Get();
-}
-
-signalr::value ToServerParams(const mcs::ObjectPatch& Patch)
-{
-    SignalRSerializer Serializer;
-    Serializer.WriteValue(std::vector<mcs::ObjectPatch> { Patch });
-    return Serializer.Get();
-}
-
 std::map<uint16_t, mcs::ItemComponentData> MakeIncompatibleVolumePropComponent()
 {
     /* Incompatible because volume on the audio component is not a string */
@@ -975,6 +960,59 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWith
     const auto* Component = Engine->FindSpaceEntityById(1)->GetComponent(0);
     ASSERT_NE(Component, nullptr);
     EXPECT_EQ((*Component->GetProperties())[200u], csp::common::ReplicatedValue { "FromANewerClient" });
+}
+
+// A malformed object message is dropped whole, so the entity isn't created, even though its first component is fine.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemoteEntityWithMalformedObjectMessageIsNotCreated)
+{
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback,
+        Call(csp::common::LogLevel::Error,
+            csp::common::String { "Entity 1: Failed to deserialize object message, the source data is malformed. Reason: Trying to deserialize "
+                                  "unsupported ItemComponentDataType. The entity has not been created." }))
+        .Times(1);
+
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    MockEntityCreatedCallback EntityCreatedCallback;
+    EXPECT_CALL(EntityCreatedCallback, Call).Times(0);
+    Engine->SetRemoteEntityCreatedCallback([&EntityCreatedCallback](SpaceEntity* Entity) { EntityCreatedCallback.Call(Entity); });
+
+    const mcs::ObjectMessage Message { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, MakeAudioComponentWithVolume(0.5f) };
+    Engine->OnObjectMessage(AddUnsupportedComponent(ToServerParams(Message)));
+    Engine->ProcessPendingEntityOperations();
+
+    EXPECT_EQ(Engine->FindSpaceEntityById(1), nullptr);
+}
+
+// A malformed patch is dropped whole, so none of it is applied, even though its first component update is fine.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, RemotePatchWithMalformedDataIsNotApplied)
+{
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback,
+        Call(csp::common::LogLevel::Error,
+            csp::common::String { "Entity 1: Failed to deserialize object patch, the source data is malformed. Reason: Trying to deserialize "
+                                  "unsupported ItemComponentDataType. Patch has not been applied." }))
+        .Times(1);
+
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    Engine->OnObjectMessage(ToServerParams(
+        mcs::ObjectMessage { 1, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 0, { }, MakeAudioComponentWithVolume(0.5f) }));
+    Engine->ProcessPendingEntityOperations();
+
+    const mcs::ObjectPatch Patch { 1, 0, false, false, { }, MakeAudioComponentWithVolume(1.0f) };
+    Engine->OnObjectPatch(AddUnsupportedComponent(ToServerParams(Patch)));
+    Engine->ProcessPendingEntityOperations();
+
+    SpaceEntity* Entity = Engine->FindSpaceEntityById(1);
+    ASSERT_NE(Entity, nullptr);
+    const auto* Audio = static_cast<const AudioSpaceComponent*>(Entity->GetComponent(0));
+    ASSERT_NE(Audio, nullptr);
+    EXPECT_EQ(Audio->GetVolume(), 0.5f);
+    EXPECT_EQ(Entity->GetComponent(1), nullptr);
 }
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeEngineCanBeDestructedAfterSystemsShutdown)

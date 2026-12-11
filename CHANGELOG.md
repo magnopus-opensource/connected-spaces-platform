@@ -23,15 +23,33 @@ All notable changes to this project will be documented in this file. For compile
 
 - [OF-1781] feat: Codify reactions to invalid or unexpected component data by @MAG-ElliotMorris 
   CSP will now warn much more descriptively when recieving component data that is either not in, or incompatible with, the provided schema.
-  This change preserves and codifies the pre-existing behaviour with tests and logs, but does not imply that this is the way things should
-  be long term. Particularly, we suspect the pattern of not instantiating unknown components at all is not something we want to do long term.
   
-  These cases are : 
+  This change preserves and codifies the pre-existing behaviour with tests and logs, but does not imply that this is the way things should be long term. Particularly, we suspect the pattern of not instantiating unknown components at all is not something we want to do long term.
   
-  - When we recieve a component that is not in the schema, we now warn, and do not instantiate the component (this behaviour is unchanged)
-  - When we recieve a component that is known, but invalid (ie, usually a legacy deprecated component), we now warn more descriptively
-  - When we recieve property data on a known component that is incompatible with the schema, we now warn, but still instantiate the component
-  - When we recieve property data on a known component that is unknown to us, we now warn, but still instantiate the component, as it may merely be a new client version.
+  Deserialization behaviour is altered somewhat, as previously we were throwing away errors entirely without any notice to the user, or even allowing errors to propogate freely and potentially (althogh likely never actually) silently dropping the connection.
+  
+  The specific cases are : 
+  
+  #### Schema Validation
+  
+  For these categories, we have merely added more descriptive logging for the cases where incoming data diverges from schema expectatior. Behaviour in terms of entity/component instantiation or property setting remains unchanged.
+  
+  
+  - When we recieve a component that is not in the schema, we now warn, and do not instantiate the component.
+  - When we recieve a component that is known, but invalid (ie, usually a legacy deprecated component), we now warn more descriptively, and do not instantiate the component.
+  - When we recieve property data on a known component that is incompatible with the schema, we now warn, but still instantiate the component or apply the patch.
+  - When we recieve property data on a known component that is unknown to us, we now log at the verbose level, but still instantiate the component or apply the patch. This case is considered an expected happy path.
+  
+  
+  #### Deserialisation
+  
+  Deserialisation failures imply structural errors in the data received. Behaviour has been changed to have a firmer reaction to this case, in addition to more descriptive logging behaviour.
+  
+  
+  - When we fail to deserialise a message during entity creation due to a malformed data source, we now error, and do not instantiate the entity. Previously, we silently dropped the failing component and all subsequent components.
+  - When we fail to deserialise a patch during entity update due to a malformed data source, we now error, and do not apply the patch. Previously, we silently dropped the failing component and all subsequent components in the patch.
+  - When we fail to deserialise an eventmessage due to a malformed data souce, we now error in all cases, registered events will not be fired. Previously, custom events would still dispatch registered events with missing values and no log.
+  
   
   In addition, when we do not instantiate a component for whatever reason, we now exclude that component ID from subsequent component instantiations, preventing us from reusing an ID that exists on an upstream data source, preventing a situation where we could accidentally overwrite unknown data.
   
