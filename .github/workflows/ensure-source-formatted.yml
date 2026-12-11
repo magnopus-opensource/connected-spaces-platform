@@ -31,4 +31,4 @@ jobs:
         run: |
           clang-format --version
           shopt -s globstar nullglob
-          clang-format --dry-run --Werror **/*.{c,cpp,h,hpp}
+          clang-format --dry-run --Werror --verbose **/*.{c,cpp,h,hpp}
