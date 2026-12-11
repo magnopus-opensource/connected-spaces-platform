@@ -20,6 +20,10 @@
 #include "Common/Convert.h"
 #include "Common/Result.h"
 #include "Json/JsonSerializer.h"
+#include "Multiplayer/ComponentBaseKeys.h"
+#include "Multiplayer/ComponentSchemaHelpers.h"
+#include "Multiplayer/MCS/MCSTypes.h"
+#include "Multiplayer/MCSComponentPacker.h"
 
 #include <fmt/format.h>
 #include <rapidjson/document.h>
@@ -813,6 +817,86 @@ bool IsCompatible(const ComponentSchema& Original, const ComponentSchema& Update
                 const auto It = UpdatedByKey.find(Property.Key);
                 return It != UpdatedByKey.end() && It->second == Property;
             }));
+}
+
+void CheckComponentProperties(uint64_t EntityId, uint16_t ComponentId, const ComponentSchema& Schema,
+    const std::map<uint16_t, mcs::ItemComponentData>& ComponentData, csp::common::LogSystem* LogSystem)
+{
+
+    for (const auto& [Key, Data] : ComponentData)
+    {
+        // Keys in the base range belong to every component (its name, its type, etc), and aren't described by schemas.
+        if (Key >= COMPONENT_BASE_KEYS_START)
+        {
+            continue;
+        }
+
+        const auto PropertySchema = std::find_if(
+            Schema.Properties.begin(), Schema.Properties.end(), [Key = Key](const ComponentProperty& Property) { return Property.Key == Key; });
+
+        /*
+         * If we get something that can't be supported at the type level, like expecting a differently sized array, etc,
+         * then we are incompatible.
+         * Do this first, to make sure any unknown data we might allow into the system can at least be converted into a valid type.
+         * This is probably a latent bug if it happens, as it will almost certainly cause a throw out of ReplicatedValue, and in online modes this
+         * will happen in the event loop, terminating the SignalR connection entirely and causing a random seeming disconnect.
+         */
+        csp::common::ReplicatedValue ConvertedValue = { };
+        try
+        {
+            ConvertedValue = csp::multiplayer::ToReplicatedValue(Data);
+        }
+        catch (const std::exception& ConversionError)
+        {
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Data Conversion Error: {}.", EntityId,
+                        ComponentId, Schema.Name.c_str(), Key,
+                        PropertySchema == Schema.Properties.end() ? "Unknown Property" : PropertySchema->Name.c_str(), ConversionError.what())
+                        .c_str());
+            }
+
+            continue;
+        }
+
+        /*
+         * If we couldn't find the property key in the schemas, then this is an unknown property to us.
+         * This is fine! We expect unknown properties, schemas evolve, we don't want to only allow lockstep versions to interoperate.
+         * However, warn the user, they may want to know
+         */
+        if (PropertySchema == Schema.Properties.end())
+        {
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Verbose,
+                    fmt::format("Unknown property in entity {}, component {} '{}'. Property {} is not in the schema. It may have been "
+                                "written by a newer client, so its value has been kept.",
+                        EntityId, ComponentId, Schema.Name.c_str(), Key)
+                        .c_str());
+            }
+            continue;
+        }
+
+        /*
+         * This is a bit more severe. We know about the property, but it does not agree with us. Maybe the type has changed.
+         * This could lead to data corruption. We merely warn about this though for now, this was the implicit behavior before we did any validation,
+         * and when we change this, we could "break" very old spaces (ie, cause spaces that were semi-broken to become fully unloadable).
+         */
+        if (const auto Result = schema::Validate(*PropertySchema, ConvertedValue); !Result)
+        {
+
+            if (LogSystem != nullptr)
+            {
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Incompatible property in entity {}, component {} '{}', property {} '{}'. Validation Error: {}.", EntityId,
+                        ComponentId, Schema.Name.c_str(), Key, PropertySchema->Name.c_str(), Result.GetError().Description)
+                        .c_str());
+            }
+
+            continue;
+        }
+    }
 }
 
 } // namespace csp::multiplayer::schema

@@ -47,6 +47,7 @@
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Multiplayer/OnlineRealtimeEngine.h"
 #include "CSP/Multiplayer/Script/EntityScript.h"
+#include "Multiplayer/ComponentSchemaHelpers.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
 #include "Multiplayer/MCS/MCSTypes.h"
 #include "Multiplayer/MCSComponentPacker.h"
@@ -490,11 +491,14 @@ uint16_t SpaceEntity::GenerateComponentId()
     // We want to also account for dirty components. If we're in a context that has them (online, patching), account for them, otherwise we can just
     // use an empty container (ie, ignore it)
     const auto& DirtyComponents
-        = StatePatcher != nullptr ? StatePatcher->GetDirtyComponents() : std::unordered_map<uint16_t, SpaceEntityStatePatcher::DirtyComponent> {};
+        = StatePatcher != nullptr ? StatePatcher->GetDirtyComponents() : std::unordered_map<uint16_t, SpaceEntityStatePatcher::DirtyComponent> { };
 
     for (;;)
     {
-        if (!Components.HasKey(NextId) && !(DirtyComponents.count(NextId) > 0))
+        // Generate the next component ID if it is not currently assigned to any components or dirty components, and if it is not in the discarded
+        // components list. Discarded component ids are generated if we're working with clients that send us unknown or malformed data, we discard
+        // their component ID's to prevent data corruption, and ensure we don't reuse them to prevent us blowing away data in the upstream source.
+        if (!Components.HasKey(NextId) && !(DirtyComponents.count(NextId) > 0) && (!DiscardedComponentIds.contains(NextId)))
         {
             NextComponentId = NextId + 1;
 
@@ -523,17 +527,21 @@ template <typename T> static ComponentBase* TryMakeOrDefault(const ComponentSche
     return new T(LogSystem, Parent);
 }
 
-ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_t TypeId)
+ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_t SchemaTypeId)
 {
-    const auto* Schema = SchemaRegistry != nullptr ? SchemaRegistry->Find(TypeId) : nullptr;
+    const auto* Schema = SchemaRegistry != nullptr ? SchemaRegistry->Find(SchemaTypeId) : nullptr;
 
-    if (!IsLegacyComponentTypeId(TypeId))
+    if (!IsLegacyComponentTypeId(SchemaTypeId))
     {
         if (Schema == nullptr)
         {
             if (LogSystem != nullptr)
             {
-                LogSystem->LogMsg(csp::common::LogLevel::Warning, fmt::format("Unknown Component TypeId: {}", TypeId).c_str());
+                LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                    fmt::format("Unknown component type in entity {}, component {}. Type {} is not in the schema. It may have been added by a newer "
+                                "client. The component has not been created.",
+                        Id, InstantiateId, SchemaTypeId)
+                        .c_str());
             }
             return nullptr;
         }
@@ -544,7 +552,7 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
     }
 
     ComponentBase* Component;
-    const auto InstantiateType = static_cast<ComponentType>(TypeId);
+    const auto InstantiateType = static_cast<ComponentType>(SchemaTypeId);
 
     switch (InstantiateType)
     {
@@ -627,8 +635,11 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
     {
         if (LogSystem != nullptr)
         {
-            LogSystem->LogMsg(
-                csp::common::LogLevel::Warning, fmt::format("Unknown Component type of value: {}", static_cast<uint32_t>(InstantiateType)).c_str());
+            LogSystem->LogMsg(csp::common::LogLevel::Warning,
+                fmt::format("Unsupported component type in entity {}, component {}. Type {} can't be instantiated. This is probably a deprecated "
+                            "component type. The component has not been created.",
+                    Id, InstantiateId, SchemaTypeId)
+                    .c_str());
         }
         return nullptr;
     }
@@ -637,6 +648,64 @@ ComponentBase* SpaceEntity::InstantiateComponent(uint16_t InstantiateId, uint64_
     Component->Id = InstantiateId;
 
     return Component;
+}
+
+ComponentBase* SpaceEntity::InstantiateComponentIfValid(uint16_t ComponentId, uint64_t SchemaTypeId)
+{
+    // Returns null without allocating if the component type is unknown to us.
+    auto* Component = InstantiateComponent(ComponentId, SchemaTypeId);
+
+    if (Component == nullptr)
+    {
+        DiscardedComponentIds.insert(ComponentId);
+        return nullptr;
+    }
+
+    return Component;
+}
+
+void SpaceEntity::ApplyMCSPropertiesToComponent(ComponentBase& InOutComponent, uint16_t ComponentId, uint64_t SchemaTypeId,
+    const std::map<uint16_t, mcs::ItemComponentData>& ComponentDataMap, bool SkipBindingScripts) const
+{
+    // Technically, we may not have a schema registry (Would be nice if this was an invariant, not sure why it's a nullable pointer)
+    const auto* ComponentSchema = SchemaRegistry ? SchemaRegistry->Find(SchemaTypeId) : nullptr;
+
+    // Notify the user about any incompatible component properties
+    // This should become an actual validation gate of some kind in the future, but for now it just logs.
+    if (ComponentSchema != nullptr)
+    {
+        CheckComponentProperties(Id, ComponentId, *ComponentSchema, ComponentDataMap, LogSystem);
+    }
+
+    for (const auto& ComponentDataPair : ComponentDataMap)
+    {
+        if (ComponentDataPair.first == COMPONENT_KEY_COMPONENTTYPE)
+        {
+            // We don't store the type inside our component properties
+            continue;
+        }
+
+        /*
+         * This is pretty bad tech debt.
+         * At time of writing, there are only two components with custom SetPropertyFromPatch logic, Scripting and Conversation.
+         * Scripting matters here, as deep in its binding stack it calls into the realtime engine to get the entity.
+         * If we are just entering a space, and loading from the initial object messages, the entity has not yet been added to the
+         * realtime engine. When trying to clean up this type, we centralized some logic, but this branch remains as it's really a
+         * problem with the scripting system.
+         *
+         * If you bind too early, before the entity is in the realtime engine, a script that uses `ThisEntity` will be bound to nullptr and crash if
+         * we try to invoke it.
+         */
+        if (SkipBindingScripts)
+        {
+            InOutComponent.Properties[ComponentDataPair.first] = ToReplicatedValue(ComponentDataPair.second);
+        }
+        else
+        {
+            // ScriptSpaceComponent attempts to invoke a script, which can cause crashes if the entity is not yet in the realtime engine.
+            InOutComponent.SetPropertyFromPatch(ComponentDataPair.first, ToReplicatedValue(ComponentDataPair.second));
+        }
+    }
 }
 
 EntityScript& SpaceEntity::GetScript() { return Script; }
@@ -950,29 +1019,12 @@ void SpaceEntity::AddComponentFromItemComponentData(uint16_t ComponentId, const 
     auto ComponentDataMap = std::get<std::map<uint16_t, mcs::ItemComponentData>>(ComponentData.GetValue());
     const auto TypeId = std::get<uint64_t>(ComponentDataMap[COMPONENT_KEY_COMPONENTTYPE].GetValue());
 
-    if (TypeId != static_cast<uint64_t>(ComponentType::Invalid))
+    ComponentBase* Component = InstantiateComponentIfValid(ComponentId, TypeId);
+    if (Component != nullptr)
     {
-        auto* Component = InstantiateComponent(ComponentId, TypeId);
-
-        // if Component == nullptr component has not been instantiated, so is skipped.
-        if (Component != nullptr)
-        {
-            for (const auto& PatchComponentPair : ComponentDataMap)
-            {
-                if (PatchComponentPair.first == COMPONENT_KEY_COMPONENTTYPE)
-                {
-                    // We don't store the type inside our component properties
-                    continue;
-                }
-
-                csp::common::ReplicatedValue Property = ToReplicatedValue(PatchComponentPair.second);
-
-                Component->Properties[PatchComponentPair.first] = Property;
-                Component->OnCreated();
-            }
-            std::scoped_lock ComponentsLocker(ComponentsLock);
-            Components[ComponentId] = Component;
-        }
+        ApplyMCSPropertiesToComponent(*Component, ComponentId, TypeId, ComponentDataMap, true);
+        AddComponentDirect(ComponentId, Component, false);
+        Component->OnCreated();
     }
 }
 
@@ -999,46 +1051,20 @@ ComponentUpdateInfo SpaceEntity::AddComponentFromItemComponentDataPatch(uint16_t
     case ComponentUpdateType::Update:
     {
         auto* Component = Components[ComponentId];
-
-        for (const auto& PatchComponentPair : ComponentDataMap)
-        {
-            if (PatchComponentPair.first == COMPONENT_KEY_COMPONENTTYPE)
-            {
-                // We don't store the type inside our component properties
-                continue;
-            }
-
-            csp::common::ReplicatedValue Property = ToReplicatedValue(PatchComponentPair.second);
-
-            // UpdateComponentDirect(false);
-            Component->SetPropertyFromPatch(PatchComponentPair.first, Property);
-        }
-
+        ApplyMCSPropertiesToComponent(*Component, ComponentId, PatchComponentType, ComponentDataMap, false);
         break;
     }
     case ComponentUpdateType::Add:
     {
-        auto* Component = InstantiateComponent(ComponentId, PatchComponentType);
-        // if Component != nullptr component has not been Instantiate, so is skipped.
+        // If the component is rejected, do not create it.
+        ComponentBase* Component = InstantiateComponentIfValid(ComponentId, PatchComponentType);
         if (Component != nullptr)
         {
-            for (const auto& PatchComponentPair : ComponentDataMap)
-            {
-                if (PatchComponentPair.first == COMPONENT_KEY_COMPONENTTYPE)
-                {
-                    // We don't store the type inside our component properties
-                    continue;
-                }
-
-                csp::common::ReplicatedValue Property = ToReplicatedValue(PatchComponentPair.second);
-
-                // UpdateComponentDirect(false);?
-                Component->SetPropertyFromPatch(PatchComponentPair.first, Property);
-            }
-
+            ApplyMCSPropertiesToComponent(*Component, ComponentId, PatchComponentType, ComponentDataMap, false);
             AddComponentDirect(ComponentId, Component, false);
             Component->OnCreated();
         }
+
         break;
     }
     case ComponentUpdateType::Delete:

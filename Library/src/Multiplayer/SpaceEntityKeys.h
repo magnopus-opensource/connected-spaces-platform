@@ -15,21 +15,19 @@
  */
 #pragma once
 
+#include "ComponentBaseKeys.h"
 #include <climits>
 #include <cstdint>
 
 namespace csp::multiplayer
 {
-constexpr const uint16_t MAX_RESERVED_COMPONENT_COUNT = 1024;
-constexpr const uint16_t COMPONENT_KEYS_START_VIEWS = USHRT_MAX - MAX_RESERVED_COMPONENT_COUNT;
-constexpr const uint16_t COMPONENT_KEYS_END_VIEWS = USHRT_MAX;
 constexpr const uint16_t COMPONENT_KEY_START_COMPONENTS = 0;
-constexpr const uint16_t COMPONENT_KEY_END_COMPONENTS = COMPONENT_KEYS_START_VIEWS - 1;
+constexpr const uint16_t COMPONENT_KEY_END_COMPONENTS = COMPONENT_BASE_KEYS_START - 1;
 
 // Its a shame we decided to use this value as the COMPONENTTYPE,
 // as this doesnt relate to the rest of our entity properties,
 // but resides in the same value range.
-constexpr const uint16_t COMPONENT_KEY_COMPONENTTYPE = COMPONENT_KEYS_START_VIEWS + 5;
+constexpr const uint16_t COMPONENT_KEY_COMPONENTTYPE = COMPONENT_BASE_KEYS_START + 5;
 
 // These values are our unique entity property identifiers used when replicating.
 // These only capture our entity properties (Name, Position etc.),
@@ -38,17 +36,17 @@ constexpr const uint16_t COMPONENT_KEY_COMPONENTTYPE = COMPONENT_KEYS_START_VIEW
 // as they represent the index of our component, and not the type. This is due to being able to have multiple
 // components of the same type on an entity, so we can't use the component type as a unique key.
 
-// ThirdPartyPlatform = COMPONENT_KEYS_START_VIEWS + 7 Removed 14/10/2025, (Can't put this inline cause of the wrapper gen!)
+// ThirdPartyPlatform = COMPONENT_BASE_KEYS_START + 7 Removed 14/10/2025, (Can't put this inline cause of the wrapper gen!)
 enum class SpaceEntityComponentKey : uint16_t
 {
     // Property Keys.
-    Name = COMPONENT_KEYS_START_VIEWS,
-    Position = COMPONENT_KEYS_START_VIEWS + 1,
-    Rotation = COMPONENT_KEYS_START_VIEWS + 2,
-    Scale = COMPONENT_KEYS_START_VIEWS + 3,
-    SelectedClientId = COMPONENT_KEYS_START_VIEWS + 4,
-    ThirdPartyRef = COMPONENT_KEYS_START_VIEWS + 6,
-    LockType = COMPONENT_KEYS_START_VIEWS + 8
+    Name = COMPONENT_BASE_KEYS_START,
+    Position = COMPONENT_BASE_KEYS_START + 1,
+    Rotation = COMPONENT_BASE_KEYS_START + 2,
+    Scale = COMPONENT_BASE_KEYS_START + 3,
+    SelectedClientId = COMPONENT_BASE_KEYS_START + 4,
+    ThirdPartyRef = COMPONENT_BASE_KEYS_START + 6,
+    LockType = COMPONENT_BASE_KEYS_START + 8
 };
 
 } // namespace csp::multiplayer

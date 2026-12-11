@@ -16,9 +16,11 @@
 
 #include "TestHelpers.h"
 #include "gtest/gtest.h"
+#include <gmock/gmock.h>
 
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Multiplayer/CSPSceneDescription.h"
+#include "CSP/Multiplayer/Components/AudioSpaceComponent.h"
 #include "CSP/Multiplayer/Components/StaticModelSpaceComponent.h"
 #include "CSP/Multiplayer/OfflineRealtimeEngine.h"
 #include "CSP/Systems/Assets/AssetSystem.h"
@@ -32,6 +34,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <optional>
 
 using namespace csp::multiplayer;
 using namespace csp::systems;
@@ -56,7 +59,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ObjectMessageSerializeTest)
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(Object);
 
-    mcs::ObjectMessage DeserializedObject { 0, 0, false, false, 0, 0, {} };
+    mcs::ObjectMessage DeserializedObject { 0, 0, false, false, 0, 0, { } };
     csp::json::JsonDeserializer::Deserialize(SerializedValue.c_str(), DeserializedObject);
 
     EXPECT_EQ(DeserializedObject, Object);
@@ -69,7 +72,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeBo
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -82,7 +85,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeIn
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -95,7 +98,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeUI
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -108,7 +111,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeDo
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -121,7 +124,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeFl
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -134,7 +137,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeSt
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -147,7 +150,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeSt
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -160,7 +163,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeFl
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -168,12 +171,12 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeFl
 
 CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeFloatVectorEmptyTest)
 {
-    const std::vector<float> TestValue = {};
+    const std::vector<float> TestValue = { };
     mcs::ItemComponentData ComponentValue { TestValue };
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -187,7 +190,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeSt
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -195,12 +198,12 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeSt
 
 CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeStringMapEmptyTest)
 {
-    const std::map<std::string, mcs::ItemComponentData> TestValue = {};
+    const std::map<std::string, mcs::ItemComponentData> TestValue = { };
     mcs::ItemComponentData ComponentValue { TestValue };
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -214,7 +217,7 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeUI
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -222,12 +225,12 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeUI
 
 CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, ItemComponentDataSerializeUIntMapEmptyTest)
 {
-    const std::map<uint16_t, mcs::ItemComponentData> TestValue = {};
+    const std::map<uint16_t, mcs::ItemComponentData> TestValue = { };
     mcs::ItemComponentData ComponentValue { TestValue };
 
     csp::common::String SerializedValue = csp::json::JsonSerializer::Serialize(ComponentValue);
 
-    mcs::ItemComponentData DeserializedValue {};
+    mcs::ItemComponentData DeserializedValue { };
     csp::json::JsonDeserializer::Deserialize(SerializedValue, DeserializedValue);
 
     EXPECT_EQ(DeserializedValue, ComponentValue);
@@ -509,4 +512,176 @@ CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionDeserializeM
     EXPECT_EQ(Material->GetMaterialId(), Asset.Id);
 
     csp::CSPFoundation::Shutdown();
+}
+
+namespace CSPEngine
+{
+
+/*
+ * First: Filepath of the checkpoint file to use
+ * Second: The schema file to validate against. If empty we just use the default schema.
+ * Third: Property Key we're checking (ie "static_cast<uint32_t>(AudioPropertyKeys::Volume)")
+ * Fourth: The expected value of the property at that property key (ie "csp::common::ReplicatedValue { 100 }").
+ *         std::nullopt if the component is expected not to be created.
+ * Fifth: The expected log level, some will just warn (ie, we don't understand this data, but we're not going to say it's wrong per se)
+ * Sixth: The error message we expect when trying to load the checkpoint file
+ */
+class SceneDescriptionPropertyValidation
+    : public PublicTestBaseInternalWithParam<
+          std::tuple<std::string, std::string, uint32_t, std::optional<csp::common::ReplicatedValue>, csp::common::LogLevel, csp::common::String>>
+{
+};
+
+/* Data driven test that loads a checkpoint file, optionally a schema, and tests against an expected error log */
+TEST_P(SceneDescriptionPropertyValidation, SceneDescriptionPropertyValidationTest)
+{
+    const auto& [CheckpointFile, SchemaFile, PropertyKey, ExpectedValue, ExpectedLogLevel, ExpectedLogMsg] = GetParam();
+
+    std::ifstream CheckpointStream { std::filesystem::absolute(CheckpointFile) };
+
+    if (!CheckpointStream)
+    {
+        FAIL() << "Could not open" << CheckpointFile;
+    }
+
+    std::stringstream CheckpointSStream;
+    CheckpointSStream << CheckpointStream.rdbuf();
+
+    std::string Json = CheckpointSStream.str();
+    std::string Schema = ""; // Maybe empty, will just use the built-in schema.
+
+    if (!SchemaFile.empty())
+    {
+        std::ifstream SchemaStream { std::filesystem::absolute(SchemaFile) };
+
+        if (!SchemaStream)
+        {
+            FAIL() << "Could not open " << SchemaFile;
+        }
+
+        std::stringstream SchemaSStream;
+        SchemaSStream << SchemaStream.rdbuf();
+        Schema = SchemaSStream.str();
+    }
+
+    ::testing::MockFunction<void(csp::common::LogLevel, const csp::common::String&)> MockLogCallback;
+    csp::common::LogSystem LogSystem;
+    LogSystem.SetLogCallback(MockLogCallback.AsStdFunction());
+
+    // Ignore all other logs, but fail on any error or warning other than the one expected.
+    EXPECT_CALL(MockLogCallback, Call(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
+    EXPECT_CALL(MockLogCallback, Call(csp::common::LogLevel::Error, ::testing::_)).Times(0);
+    EXPECT_CALL(MockLogCallback, Call(csp::common::LogLevel::Warning, ::testing::_)).Times(0);
+
+    if (!ExpectedLogMsg.IsEmpty())
+    {
+        EXPECT_CALL(MockLogCallback, Call(ExpectedLogLevel, ExpectedLogMsg)).Times(1);
+    }
+
+    CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
+    // Only pass a schema document when there is one, as an empty document is reported as invalid.
+    csp::common::List<csp::common::String> Schemas;
+
+    if (!Schema.empty())
+    {
+        Schemas.Append(Schema.c_str());
+    }
+
+    csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem, Schemas);
+    const auto& Entities = *RealtimeEngine.GetAllEntities();
+
+    // Each test loads just one entity, which is kept even when its component isn't.
+    ASSERT_EQ(Entities.Size(), 1);
+
+    if (!ExpectedValue.has_value())
+    {
+        // Components with an unknown type aren't created.
+        ASSERT_EQ(Entities[0]->GetComponent(0), nullptr);
+
+        // We havn't made a component, but let's make sure that the ID was reserved, as not making a component that exists in the upstream data source
+        // should reserve the ID. If the ID wasn't reserved, it'd still be assigning 0.
+        const auto* NewComponent = Entities[0]->AddComponent(ComponentType::StaticModel);
+        ASSERT_NE(NewComponent, nullptr);
+        EXPECT_NE(NewComponent->GetId(), 0);
+        return;
+    }
+
+    ASSERT_NE(Entities[0]->GetComponent(0), nullptr);
+    ASSERT_EQ((*Entities[0]->GetComponent(0)->GetProperties())[PropertyKey], *ExpectedValue);
+}
+
+INSTANTIATE_TEST_SUITE_P(SceneDescriptionTests, SceneDescriptionPropertyValidation,
+    testing::Values(
+        // A value of the wrong type.
+        std::make_tuple("assets/checkpoint-property-wrong-type.json", "", static_cast<uint32_t>(AudioPropertyKeys::Volume),
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { "Loud" } }, csp::common::LogLevel::Warning,
+            "Incompatible property in entity 1, component 0 'Audio', property 8 'volume'. Validation Error: expected ReplicatedValueType::Float, "
+            "got ReplicatedValueType::String."),
+        // A value outside the schema's range.
+        std::make_tuple("assets/checkpoint-property-out-of-range.json", "", static_cast<uint32_t>(AudioPropertyKeys::Volume),
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { 5.0f } }, csp::common::LogLevel::Warning,
+            "Incompatible property in entity 1, component 0 'Audio', property 8 'volume'. Validation Error: value 5 is outside the range [0, 1]."),
+        // A value that isn't one of the schema's options.
+        std::make_tuple("assets/checkpoint-property-not-in-options.json", "", static_cast<uint32_t>(AudioPropertyKeys::PlaybackState),
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { int64_t { 99 } } }, csp::common::LogLevel::Warning,
+            "Incompatible property in entity 1, component 0 'Audio', property 1 'playbackState'. Validation Error: value 99 is not one of the "
+            "options [0, 1, 2]."),
+        // A key the schema doesn't have. This is a warning, as it may have been written by a newer client, and the value is kept.
+        std::make_tuple("assets/checkpoint-property-unknown-key.json", "", 200u,
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { "FromANewerClient" } }, csp::common::LogLevel::Verbose,
+            "Unknown property in entity 1, component 0 'Audio'. Property 200 is not in the schema. It may have been written by a newer "
+            "client, so its value has been kept."),
+        // A value of the wrong type, on a component defined only by an injected schema.
+        std::make_tuple("assets/checkpoint-injected-schema-property-wrong-type.json", "assets/schemas-example-string-property.json", 0u,
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { int64_t { 42 } } }, csp::common::LogLevel::Warning,
+            "Incompatible property in entity 1, component 0 'Example', property 0 'stringProperty'. Validation Error: expected "
+            "ReplicatedValueType::String, got ReplicatedValueType::Integer."),
+        // Missing properties, as older data will have, get their schema defaults.
+        std::make_tuple("assets/checkpoint-property-missing.json", "", static_cast<uint32_t>(AudioPropertyKeys::Volume),
+            std::optional<csp::common::ReplicatedValue> { csp::common::ReplicatedValue { 1.0f } }, csp::common::LogLevel::NoLogging, ""),
+        // A type with no schema, such as one added by a newer client. The component isn't created.
+        std::make_tuple("assets/checkpoint-component-unknown-type.json", "", 0u, std::optional<csp::common::ReplicatedValue> { },
+            csp::common::LogLevel::Warning,
+            "Unknown component type in entity 1, component 0. Type 999999 is not in the schema. It may have been added by a newer client. The "
+            "component has not been created."),
+        // A deprecated built-in type, which we no longer instantiate. The component isn't created.
+        std::make_tuple("assets/checkpoint-component-deprecated-type.json", "", 0u, std::optional<csp::common::ReplicatedValue> { },
+            csp::common::LogLevel::Warning,
+            "Unsupported component type in entity 1, component 0. Type 2 can't be instantiated. This is probably a deprecated component type. The "
+            "component has not been created.")));
+
+}
+
+// This is a rather gnarly edge case for bad data, but anything's possible when getting stuff over a wire from alternate schema versions
+CSP_INTERNAL_TEST(CSPEngine, SceneDescriptionTests, SceneDescriptionUnconvertiblePropertyThrowsTest)
+{
+    // A value that can't be converted to a ReplicatedValue at all: position is a Vector3, sent as a 5 element float array (only 2, 3 or 4
+    // convert, to Vector2/3/4).
+    std::ifstream CheckpointStream { std::filesystem::absolute("assets/checkpoint-property-unsupported-array-size.json") };
+
+    if (!CheckpointStream)
+    {
+        FAIL() << "Could not open assets/checkpoint-property-unsupported-array-size.json";
+    }
+
+    std::stringstream CheckpointSStream;
+    CheckpointSStream << CheckpointStream.rdbuf();
+    const std::string Json = CheckpointSStream.str();
+
+    ::testing::MockFunction<void(csp::common::LogLevel, const csp::common::String&)> MockLogCallback;
+    csp::common::LogSystem LogSystem;
+    LogSystem.SetLogCallback(MockLogCallback.AsStdFunction());
+
+    // The property check warns about the bad property, but doesn't stop the component being created.
+    EXPECT_CALL(MockLogCallback, Call(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
+    EXPECT_CALL(MockLogCallback,
+        Call(csp::common::LogLevel::Warning,
+            csp::common::String { "Incompatible property in entity 1, component 0 'Audio', property 0 'position'. Data Conversion Error: "
+                                  "Unsupported float array size." }))
+        .Times(1);
+
+    const CSPSceneDescription SceneDescription { csp::common::List<csp::common::String> { Json.c_str() } };
+
+    // Creating the component then converts the property, which throws out of the engine's construction.
+    EXPECT_THROW({ csp::multiplayer::OfflineRealtimeEngine RealtimeEngine(SceneDescription, LogSystem); }, std::runtime_error);
 }

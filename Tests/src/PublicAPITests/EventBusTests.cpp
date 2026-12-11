@@ -1037,3 +1037,44 @@ CSP_PUBLIC_TEST(CSPEngine, EventBusTests, EventDispatchReplicatedValueException)
     EXPECT_NE(NetworkEventFuture.wait_for(std::chrono::milliseconds(0)), std::future_status::ready)
         << "Network Event should not be dispatched since a ReplicatedValueException was thrown for the invalid ReplicatedValue type.";
 }
+
+// A malformed event is dropped whole, so its listeners aren't called.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, EventBusTestsWithMocks, MalformedEventIsNotDispatched)
+{
+    auto* EventBus = csp::systems::SystemsManager::Get().GetEventBus();
+
+    RAIIMockLogger MockLogger { };
+    EXPECT_CALL(MockLogger.MockLogCallback, Call).Times(::testing::AnyNumber());
+    EXPECT_CALL(MockLogger.MockLogCallback,
+        Call(csp::common::LogLevel::Error,
+            csp::common::String { "NetworkEventBus: Error encountered during event deserialisation: Trying to deserialize unsupported "
+                                  "ItemComponentDataType" }))
+        .Times(1);
+
+    // Capture the handler the event bus registers with SignalR, so we can deliver events to it as if they came from the server.
+    ISignalRConnection::MethodInvokedHandler EventMessageHandler;
+    EXPECT_CALL(*SignalRMock, On(std::string { "OnEventMessage" }, ::testing::_, ::testing::_))
+        .WillOnce(
+            [&EventMessageHandler](const std::string&, const ISignalRConnection::MethodInvokedHandler& Handler, csp::common::LogSystem&)
+            {
+                EventMessageHandler = Handler;
+                return true;
+            });
+
+    ASSERT_TRUE(EventBus->StartEventMessageListening());
+    ASSERT_TRUE(EventMessageHandler);
+
+    // Only the well formed event reaches the listener.
+    ::testing::MockFunction<void(const csp::common::NetworkEventData&)> EventCallback;
+    EXPECT_CALL(EventCallback, Call).Times(1);
+    EventBus->ListenCustomNetworkEvent("TestReceiverId", "TestEventName", EventCallback.AsStdFunction());
+
+    const mcs::EventMessage Event { "TestEventName", 1, std::nullopt,
+        std::map<uint16_t, mcs::ItemComponentData> { { 0, mcs::ItemComponentData { std::string { "TestValue" } } } } };
+
+    // Send a well formed event
+    EventMessageHandler(ToServerParams(Event));
+
+    // Send a malformed event
+    EventMessageHandler(AddUnsupportedComponent(ToServerParams(Event)));
+}
