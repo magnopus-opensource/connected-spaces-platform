@@ -9,18 +9,6 @@ All notable changes to this project will be documented in this file. For compile
 - [OF-1927] feat: Filter CHS paths by @MAG-AdamThorn
   Previously, in the `csp-services` repo, we were generating all endpoints and schemas described by the backend services swagger.json files, even though CSP is only using a small subset of them. This has been updated so only those we require will be generated. As part of that change an update was required to the `EventTicketingSystem::GetIsSpaceTicketed()` method, as it was incorrectly using a dto associated with an endpoint we do not use and that therefore will be filtered out.
 
-## [7.5.0]
-
-### 🔥 ❗Breaking Changes
-
-- [OF-1955] chore!: Remove unused stripe methods by @MAG-ElliotMorris.
-  Removes : 
-    - UserSystem::GetCustomerPortalUrl
-    - UserSystem::GetcheckoutSessionUrl
-  and associated support types.
-
-### 🍰 🙌 New Features
-
 - [OF-1781] feat: Codify reactions to invalid or unexpected component data by @MAG-ElliotMorris 
   CSP will now warn much more descriptively when recieving component data that is either not in, or incompatible with, the provided schema.
   
@@ -53,7 +41,19 @@ All notable changes to this project will be documented in this file. For compile
   
   In addition, when we do not instantiate a component for whatever reason, we now exclude that component ID from subsequent component instantiations, preventing us from reusing an ID that exists on an upstream data source, preventing a situation where we could accidentally overwrite unknown data.
   
-  Also coincidentally fixes an issue where component `OnCreated` callbacks were emitted for each property when recieving initial Entity creation events, rather than only once per component as it should be.
+### 🐛 🔨 Bug Fixes
+
+- [OF-1781] fix: fix an issue where component `OnCreated` callbacks were emitted for each property when recieving initial Entity creation events, rather than only once per component as it should be by @MAG-ElliotMorris
+
+## [7.5.0]
+
+### 🔥 ❗Breaking Changes
+
+- [OF-1955] chore!: Remove unused stripe methods by @MAG-ElliotMorris.
+  Removes : 
+    - UserSystem::GetCustomerPortalUrl
+    - UserSystem::GetcheckoutSessionUrl
+  and associated support types.
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
