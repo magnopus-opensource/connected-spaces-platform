@@ -55,6 +55,8 @@ All notable changes to this project will be documented in this file. For compile
     - UserSystem::GetcheckoutSessionUrl
   and associated support types.
 
+### 🍰 🙌 New Features
+
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
   
