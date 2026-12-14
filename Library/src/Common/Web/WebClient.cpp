@@ -257,7 +257,7 @@ void WebClient::AddRequest(HttpRequest* Request, [[maybe_unused]] std::chrono::m
                 {
                     RefreshStarted = true;
                 }
-                
+
                 csp::common::String AccessToken = AuthContext->GetLoginState().GetAccessToken();
                 Request->RefreshAccessToken(AccessToken.c_str());
 

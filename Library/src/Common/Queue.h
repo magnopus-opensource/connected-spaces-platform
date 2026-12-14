@@ -30,7 +30,7 @@ template <typename T> struct Queue
     /* Create Queue object. Set maximum size of the queue to max_size. */
     inline Queue(size_t max_size = -2147483647 - 1)
         : MaxSize(max_size)
-        , End(false) {};
+        , End(false) { };
 
     /* Enqueue T to the queue. Many threads can push at the same time.
      * If the queue is full, calling thread will be suspended until
@@ -95,7 +95,7 @@ template <typename T> std::optional<T> Queue<T>::Dequeue()
 
     if (InternalQueue.empty())
     {
-        return {};
+        return { };
     }
     T Out = std::move(InternalQueue.front());
     InternalQueue.pop();

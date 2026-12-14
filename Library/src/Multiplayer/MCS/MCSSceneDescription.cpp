@@ -43,7 +43,10 @@ namespace
     std::string GetComponentString(uint64_t) { return UInt64Type; }
     std::string GetComponentString(float) { return SinglePrecisionType; }
     std::string GetComponentString(const std::vector<float>&) { return SinglePrecisionArrayType; }
-    std::string GetComponentString(const std::optional<std::vector<float>>&) { throw std::runtime_error("std::optional<std::vector<float>> Not implemented"); }
+    std::string GetComponentString(const std::optional<std::vector<float>>&)
+    {
+        throw std::runtime_error("std::optional<std::vector<float>> Not implemented");
+    }
     std::string GetComponentString(double) { return DoubleType; }
     std::string GetComponentString(const std::string&) { return StringType; }
     std::string GetComponentString(const std::vector<std::string>&) { throw std::runtime_error("std::vector<std::string> Not implemented"); }
@@ -54,20 +57,32 @@ namespace
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, bool Value) { Serializer.SerializeMember("item", Value); }
     void SerializeComponentData(csp::json::JsonSerializer&, std::optional<bool>) { throw std::runtime_error("std::optional<bool> Not implemented"); }
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, int64_t Value) { Serializer.SerializeMember("item", Value); }
-    void SerializeComponentData(csp::json::JsonSerializer&, std::optional<int64_t>) { throw std::runtime_error("std::optional<int64_t> Not implemented"); }
+    void SerializeComponentData(csp::json::JsonSerializer&, std::optional<int64_t>)
+    {
+        throw std::runtime_error("std::optional<int64_t> Not implemented");
+    }
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, uint64_t Value) { Serializer.SerializeMember("item", Value); }
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, float Value) { Serializer.SerializeMember("item", Value); }
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, const std::vector<float>& Value) { Serializer.SerializeMember("item", Value); }
-    void SerializeComponentData(csp::json::JsonSerializer&, const std::optional<std::vector<float>>&) { throw std::runtime_error("std::optional<std::vector<float>> Not implemented"); }
+    void SerializeComponentData(csp::json::JsonSerializer&, const std::optional<std::vector<float>>&)
+    {
+        throw std::runtime_error("std::optional<std::vector<float>> Not implemented");
+    }
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, double Value) { Serializer.SerializeMember("item", Value); }
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, const std::string& Value)
     {
         Serializer.SerializeMember("item", csp::common::String { Value.c_str() });
     }
 
-    void SerializeComponentData(csp::json::JsonSerializer&, const std::vector<std::string>&) { throw std::runtime_error("std::vector<std::string> Not implemented"); }
+    void SerializeComponentData(csp::json::JsonSerializer&, const std::vector<std::string>&)
+    {
+        throw std::runtime_error("std::vector<std::string> Not implemented");
+    }
 
-    void SerializeComponentData(csp::json::JsonSerializer&, std::optional<uint16_t>) { throw std::runtime_error("std::optional<uint16_t> Not implemented"); }
+    void SerializeComponentData(csp::json::JsonSerializer&, std::optional<uint16_t>)
+    {
+        throw std::runtime_error("std::optional<uint16_t> Not implemented");
+    }
 
     void SerializeComponentData(csp::json::JsonSerializer& Serializer, const std::map<uint16_t, csp::multiplayer::mcs::ItemComponentData>& Value)
     {

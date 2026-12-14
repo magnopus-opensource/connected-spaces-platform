@@ -26,8 +26,8 @@
 #include "Events/EventSystem.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
 
-#include <filesystem>
 #include <cstdio>
+#include <filesystem>
 #include <fmt/format.h>
 #if defined(CSP_ANDROID)
 // Android specific LIB_NAME definition.
@@ -65,12 +65,12 @@
 #include <limits.h>
 
 #if defined(CSP_ANDROID)
-    // The normal behaviour is for a null pointer to return the symbol table for the currently loaded process,
-    // but android diverges from that and passes the specific library name.
-    // https://pubs.opengroup.org/onlinepubs/9699919799/functions/dlopen.html
-    #define LOAD_OWN_MODULE() dlopen(LIB_NAME, RTLD_LAZY)
+// The normal behaviour is for a null pointer to return the symbol table for the currently loaded process,
+// but android diverges from that and passes the specific library name.
+// https://pubs.opengroup.org/onlinepubs/9699919799/functions/dlopen.html
+#define LOAD_OWN_MODULE() dlopen(LIB_NAME, RTLD_LAZY)
 #else
-    #define LOAD_OWN_MODULE() dlopen(nullptr, RTLD_LAZY)
+#define LOAD_OWN_MODULE() dlopen(nullptr, RTLD_LAZY)
 #endif
 
 #define GET_FUNCTION_ADDRESS(mod, name) dlsym((mod), name)
@@ -123,7 +123,8 @@ bool FileExists(std::string Path)
 bool EnsureFolderExists(const std::string& Path)
 {
 #if defined(CSP_ANDROID)
-    if (mkdir(Path.c_str(), 0777) == 0) {
+    if (mkdir(Path.c_str(), 0777) == 0)
+    {
         return true;
     }
 
@@ -133,7 +134,7 @@ bool EnsureFolderExists(const std::string& Path)
     std::error_code Ec;
     std::filesystem::create_directories(Path, Ec);
 
-    return !Ec; 
+    return !Ec;
 #endif
 }
 
@@ -207,7 +208,7 @@ std::optional<std::string> LoadDeviceId()
 
     if (!EnsureFolderExists(CSPDataRoot))
     {
-        return {};
+        return { };
     }
 
     auto DeviceIdFilePath = std::string(CSPDataRoot) + "device.id";

@@ -16,9 +16,9 @@
 #pragma once
 
 #include "CSP/CSPCommon.h"
+#include "CSP/Common/SharedEnums.h"
 #include "CSP/Common/String.h"
 #include "CSP/Common/Vector.h"
-#include "CSP/Common/SharedEnums.h"
 
 namespace csp::systems
 {
@@ -155,7 +155,7 @@ private:
     csp::common::String EntityComponentId;
 
     ETextureResourceType SourceType;
-    
+
     csp::common::Vector2 UVOffset;
     float UVRotation;
     csp::common::Vector2 UVScale;

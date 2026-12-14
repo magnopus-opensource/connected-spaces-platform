@@ -62,8 +62,7 @@ enum class TestIdentifier
 inline const std::unordered_map<TestIdentifier, std::string> TestIdentifierStringMap { { TestIdentifier::CREATE_AVATAR, "CreateAvatar" },
     { TestIdentifier::CREATE_CONVERSATION, "CreateConversation" }, { TestIdentifier::EVENT_BUS_PING, "EventBusPing" },
     { TestIdentifier::LEADER_ELECTION, "LeaderElection" }, { TestIdentifier::LEADER_ELECTION_TICK, "LeaderElectionTick" },
-    { TestIdentifier::LEADER_ELECTION_EVENT, "LeaderElectionEvent" },
-    { TestIdentifier::CLEAR_SCRIPT_SOURCE, "ClearScriptSource" } };
+    { TestIdentifier::LEADER_ELECTION_EVENT, "LeaderElectionEvent" }, { TestIdentifier::CLEAR_SCRIPT_SOURCE, "ClearScriptSource" } };
 
 /*
  * Use `TestIdentifierStringMap` to convert a string to a test identifier, if valid.

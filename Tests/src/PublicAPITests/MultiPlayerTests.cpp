@@ -342,7 +342,7 @@ CSP_PUBLIC_TEST(CSPEngine, MultiplayerTests, SignalRConnectionTest)
     ASSERT_NE(Headers.find("X-DeviceUDID"), Headers.end());
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    
+
     std::promise<void> EntityFetchCompletePromise;
     std::future<void> EntityFetchCompleteFuture = EntityFetchCompletePromise.get_future();
     RealtimeEngine->SetEntityFetchCompleteCallback([&EntityFetchCompletePromise](uint32_t) { EntityFetchCompletePromise.set_value(); });

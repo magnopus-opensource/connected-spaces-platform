@@ -178,8 +178,8 @@ void CSPWebSocketClientPOCO::Stop(CallbackHandler Callback)
         catch (const Poco::Net::InvalidSocketException& InvalidSocketEx)
         {
             LogSystem.LogMsg(csp::common::LogLevel::Error,
-                fmt::format("Failed to close socket with InvalidSocketException. Code: {}, Message: \"{}\", DisplayText: \"{}\"", InvalidSocketEx.code(),
-                    InvalidSocketEx.message(), InvalidSocketEx.displayText())
+                fmt::format("Failed to close socket with InvalidSocketException. Code: {}, Message: \"{}\", DisplayText: \"{}\"",
+                    InvalidSocketEx.code(), InvalidSocketEx.message(), InvalidSocketEx.displayText())
                     .c_str());
         }
         catch (const Poco::Exception& PocoEx)

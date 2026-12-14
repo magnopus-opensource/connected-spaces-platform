@@ -259,7 +259,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, CreateSequenceTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence, csp::systems::EResultCode::Success,
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence, csp::systems::EResultCode::Success,
         csp::systems::ERequestFailureReason::None, 200);
 
     // Create sequence with reserved characters in the sequenceID (which is allowed).
@@ -267,7 +267,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, CreateSequenceTest)
     const auto UniqueReservedCharsSequenceName = MakeUniqueName(TestReservedCharsSequenceKey);
 
     csp::systems::Sequence ReservedCharsSequence;
-    CreateSequence(SequenceSystem, UniqueReservedCharsSequenceName, "GroupId", Space.Id, SequenceItems, {}, ReservedCharsSequence,
+    CreateSequence(SequenceSystem, UniqueReservedCharsSequenceName, "GroupId", Space.Id, SequenceItems, { }, ReservedCharsSequence,
         csp::systems::EResultCode::Success, csp::systems::ERequestFailureReason::None, 200);
 
     // Delete sequences
@@ -310,13 +310,13 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, CreateSequenceInvalidKeyTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence, csp::systems::EResultCode::Failed,
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence, csp::systems::EResultCode::Failed,
         csp::systems::ERequestFailureReason::InvalidSequenceKey, 0);
 
     // Create sequence with % in the name
     const char* TestSequenceKeyMod = "CSP-UNITTEST%SEQUENCE-MAG";
     const auto UniqueSequenceNameMod = MakeUniqueName(TestSequenceKeyMod);
-    CreateSequence(SequenceSystem, UniqueSequenceNameMod, "GroupId", Space.Id, SequenceItems, {}, Sequence, csp::systems::EResultCode::Failed,
+    CreateSequence(SequenceSystem, UniqueSequenceNameMod, "GroupId", Space.Id, SequenceItems, { }, Sequence, csp::systems::EResultCode::Failed,
         csp::systems::ERequestFailureReason::InvalidSequenceKey, 0);
 
     // Delete space
@@ -354,7 +354,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, CreateSequenceNoItemsTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence);
 
     // Delete sequence
     DeleteSequences(SequenceSystem, { Sequence.Key }, csp::systems::EResultCode::Success, csp::systems::ERequestFailureReason::None, 204);
@@ -386,7 +386,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, CreateSequenceNoSpaceTest)
     const char* TestSequenceReferenceID = "CSP-UNITTEST-ReferenceID-MAG";
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "TesId", TestSequenceReferenceID, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "TesId", TestSequenceReferenceID, SequenceItems, { }, Sequence);
 
     // Delete sequence
     DeleteSequences(SequenceSystem, { Sequence.Key }, csp::systems::EResultCode::Success, csp::systems::ERequestFailureReason::None, 204);
@@ -428,7 +428,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, GetSequenceTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence);
 
     // Get the sequence we just created
     csp::systems::Sequence RetrievedSequence;
@@ -625,7 +625,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, RenameSequenceTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence);
 
     // Rename sequence
     const char* TestUpdatedSequenceKey = "*CSP UNITTEST SEQUENCE MAG*-UPDATED";
@@ -673,7 +673,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, RenameSequenceInvalidKeyTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence);
     std::string UniqueString = GetUniqueString();
 
     // Any attempt to get a sequence with key containing an / or % will result in a failure
@@ -735,14 +735,14 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, GetSequencesByCriteriaTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "Group1", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "Group1", Space.Id, SequenceItems, { }, Sequence);
 
     csp::common::Array<csp::common::String> SequenceItems2 { "Hotspot4", "Hotspot5", "Hotspot6" };
     const char* TestSequenceKey2 = "*CSP UNITTEST SEQUENCE MAG*2";
     const auto UniqueSequenceName2 = MakeUniqueName(TestSequenceKey2);
 
     csp::systems::Sequence Sequence2;
-    CreateSequence(SequenceSystem, UniqueSequenceName2, "Group2", Space.Id, SequenceItems2, {}, Sequence2);
+    CreateSequence(SequenceSystem, UniqueSequenceName2, "Group2", Space.Id, SequenceItems2, { }, Sequence2);
 
     // Test searches
     csp::common::Array<csp::systems::Sequence> RetrievedSequences;
@@ -750,38 +750,38 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, GetSequencesByCriteriaTest)
     // Test Sequence key search
 
     // Get the first sequence
-    GetSequencesByCriteria(SequenceSystem, { Sequence.Key }, nullptr, nullptr, {}, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { Sequence.Key }, nullptr, nullptr, { }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 1);
     CompareSequences(RetrievedSequences[0], Sequence);
 
     // Get the second sequence
-    GetSequencesByCriteria(SequenceSystem, { Sequence2.Key }, nullptr, nullptr, {}, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { Sequence2.Key }, nullptr, nullptr, { }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 1);
     CompareSequences(RetrievedSequences[0], Sequence2);
 
     // Try and get an invalid sequence
-    GetSequencesByCriteria(SequenceSystem, { "Unknown_Key" }, nullptr, nullptr, {}, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { "Unknown_Key" }, nullptr, nullptr, { }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 0);
 
     // Test Regex search
-    GetSequencesByCriteria(SequenceSystem, {}, UniqueSequenceName2, nullptr, {}, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { }, UniqueSequenceName2, nullptr, { }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 1);
     CompareSequences(RetrievedSequences[0], Sequence2);
 
     // Test reference type and id search
 
     // Get the first sequence
-    GetSequencesByCriteria(SequenceSystem, {}, nullptr, "Group1", { { Space.Id } }, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { }, nullptr, "Group1", { { Space.Id } }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 1);
     CompareSequences(RetrievedSequences[0], Sequence);
 
     // Get the second sequence
-    GetSequencesByCriteria(SequenceSystem, {}, nullptr, "Group2", { { Space.Id } }, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { }, nullptr, "Group2", { { Space.Id } }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 1);
     CompareSequences(RetrievedSequences[0], Sequence2);
 
     // Try and get an invalid sequence
-    GetSequencesByCriteria(SequenceSystem, {}, nullptr, "Group3", { { Space.Id } }, RetrievedSequences);
+    GetSequencesByCriteria(SequenceSystem, { }, nullptr, "Group3", { { Space.Id } }, RetrievedSequences);
     EXPECT_EQ(RetrievedSequences.Size(), 0);
 
     // Delete sequence
@@ -830,11 +830,11 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, GetSequencesByCriteriaInvalidKey
 
     // Any attempt to get a sequence with key containing an / or % will result in a failure.
     // verify get fails when using a key name with a / character
-    GetSequencesByCriteria(SequenceSystem, { UniqueSequenceName }, nullptr, nullptr, {}, RetrievedSequences, csp::systems::EResultCode::Failed,
+    GetSequencesByCriteria(SequenceSystem, { UniqueSequenceName }, nullptr, nullptr, { }, RetrievedSequences, csp::systems::EResultCode::Failed,
         csp::systems::ERequestFailureReason::InvalidSequenceKey, 0);
 
     // verify get fails when using a key name with a % character
-    GetSequencesByCriteria(SequenceSystem, { UniqueSequenceNameMod }, nullptr, nullptr, {}, RetrievedSequences, csp::systems::EResultCode::Failed,
+    GetSequencesByCriteria(SequenceSystem, { UniqueSequenceNameMod }, nullptr, nullptr, { }, RetrievedSequences, csp::systems::EResultCode::Failed,
         csp::systems::ERequestFailureReason::InvalidSequenceKey, 0);
 
     // Delete space
@@ -868,7 +868,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, RegisterSequenceUpdatedTest)
         SpaceSystem, UniqueSpaceName, TestSpaceDescription, csp::systems::SpaceAttributes::Private, nullptr, nullptr, nullptr, nullptr, Space);
 
     std::unique_ptr<csp::multiplayer::OnlineRealtimeEngine> RealtimeEngine { SystemsManager.MakeOnlineRealtimeEngine() };
-    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) {});
+    RealtimeEngine->SetEntityFetchCompleteCallback([](uint32_t) { });
 
     // Enter space
     auto [EnterResult] = AWAIT_PRE(SpaceSystem, EnterSpace, RequestPredicate, Space.Id, RealtimeEngine.get());
@@ -893,7 +893,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, RegisterSequenceUpdatedTest)
     SequenceSystem->SetSequenceChangedCallback(CreateCallback);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence);
 
     WaitForCallback(CallbackCalled);
     EXPECT_TRUE(CallbackCalled);
@@ -977,7 +977,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, SequencePermissionsTest)
     const auto UniqueSequenceName = MakeUniqueName(TestSequenceKey);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, {}, Sequence);
+    CreateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, SequenceItems, { }, Sequence);
 
     // Log out the user which created the sequence
     LogOut(UserSystem);
@@ -995,7 +995,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, SequencePermissionsTest)
     csp::common::Array<csp::common::String> UpdatedSequenceItems { "Hotspot4", "Hotspot5" };
 
     csp::systems::Sequence UpdatedSequence;
-    UpdateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, UpdatedSequenceItems, {}, UpdatedSequence,
+    UpdateSequence(SequenceSystem, UniqueSequenceName, "GroupId", Space.Id, UpdatedSequenceItems, { }, UpdatedSequence,
         csp::systems::EResultCode::Failed, csp::systems::ERequestFailureReason::None, 403);
 
     // Rename sequence
@@ -1053,14 +1053,14 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, GetAllSequencesContainingItemsTe
     const auto UniqueSequenceName1 = MakeUniqueName(TestSequenceKey1);
 
     csp::systems::Sequence Sequence;
-    CreateSequence(SequenceSystem, UniqueSequenceName1, "GroupId", Space.Id, SequenceItems, {}, Sequence, csp::systems::EResultCode::Success,
+    CreateSequence(SequenceSystem, UniqueSequenceName1, "GroupId", Space.Id, SequenceItems, { }, Sequence, csp::systems::EResultCode::Success,
         csp::systems::ERequestFailureReason::None, 200);
 
     const char* TestSequenceKey2 = "CSP UNITTEST SEQUENCE MAG2";
     const auto UniqueSequenceName2 = MakeUniqueName(TestSequenceKey2);
 
     csp::systems::Sequence Sequence2;
-    CreateSequence(SequenceSystem, UniqueSequenceName2, "GroupId", Space.Id, SequenceItems, {}, Sequence2, csp::systems::EResultCode::Success,
+    CreateSequence(SequenceSystem, UniqueSequenceName2, "GroupId", Space.Id, SequenceItems, { }, Sequence2, csp::systems::EResultCode::Success,
         csp::systems::ERequestFailureReason::None, 200);
 
     csp::common::Array<csp::common::String> SequenceItems3 { "Hotspot1", "Hotspot2" };
@@ -1069,7 +1069,7 @@ CSP_PUBLIC_TEST(CSPEngine, SequenceSystemTests, GetAllSequencesContainingItemsTe
     const auto UniqueSequenceName3 = MakeUniqueName(TestSequenceKey3);
 
     csp::systems::Sequence Sequence3;
-    CreateSequence(SequenceSystem, UniqueSequenceName3, "GroupId", Space.Id, SequenceItems3, {}, Sequence3, csp::systems::EResultCode::Success,
+    CreateSequence(SequenceSystem, UniqueSequenceName3, "GroupId", Space.Id, SequenceItems3, { }, Sequence3, csp::systems::EResultCode::Success,
         csp::systems::ERequestFailureReason::None, 200);
 
     csp::common::Array<csp::systems::Sequence> FoundSequences;

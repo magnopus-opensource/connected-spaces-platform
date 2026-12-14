@@ -106,7 +106,7 @@ CSP_INTERNAL_TEST(CSPEngine, SpaceHelperTests, GetUniqueAvatarThumbnailAssetName
 
 CSP_INTERNAL_TEST(CSPEngine, SpaceHelperTests, GetAssetFileExtensionTest)
 {
-    auto LogSystem = csp::common::LogSystem {};
+    auto LogSystem = csp::common::LogSystem { };
     String AssetFileExtension;
 
     const String PngMimeType = "image/png";
@@ -174,7 +174,7 @@ CSP_INTERNAL_TEST(CSPEngine, SpaceHelperTests, IdCheckInValidTest)
 
 CSP_INTERNAL_TEST(CSPEngine, SpaceHelperTests, ConvertJsonMetadataToMapMetadataNotObjectTest)
 {
-    auto LogSystem = csp::common::LogSystem {};
+    auto LogSystem = csp::common::LogSystem { };
     const String MetaSiteData = "Void";
     const String MetaDataSiteKey = "site";
     const String MetaDataMultiplayerVersionKey = "multiplayerVersion";
@@ -198,7 +198,7 @@ CSP_INTERNAL_TEST(CSPEngine, SpaceHelperTests, ConvertJsonMetadataToMapMetadataN
 
 CSP_INTERNAL_TEST(CSPEngine, SpaceHelperTests, ConvertJsonMetadataToMapMetadataObjectTest)
 {
-    auto LogSystem = csp::common::LogSystem {};
+    auto LogSystem = csp::common::LogSystem { };
     const String MetaSiteData = "ObjectVoid";
     const String MetaDataSiteKey = "ObjectSite";
     const String JsonObject = "{\"" + MetaDataSiteKey + "\" :\"" + MetaSiteData + "\"}";

@@ -191,7 +191,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, DestroyEntity)
     CSPSceneDescription SceneDescription;
     OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
-    Engine.CreateEntity("", SpaceTransform {}, nullptr, [](SpaceEntity*) {});
+    Engine.CreateEntity("", SpaceTransform { }, nullptr, [](SpaceEntity*) { });
 
     if (Engine.GetNumEntities() != 1)
     {
@@ -226,7 +226,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, DestroyAvatar)
     OfflineRealtimeEngine Engine { SceneDescription, *SystemsManager.GetLogSystem() };
 
     Engine.CreateAvatar(
-        "", nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded, [](SpaceEntity*) { });
+        "", nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded, [](SpaceEntity*) { });
 
     if (Engine.GetNumEntities() != 1)
     {
@@ -263,8 +263,8 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, SelectEntity)
     SpaceEntity* CreatedEntity = nullptr;
     SpaceEntity* CreatedEntity2 = nullptr;
 
-    Engine.CreateEntity("", SpaceTransform {}, nullptr, [&CreatedEntity](SpaceEntity* NewEntity) { CreatedEntity = NewEntity; });
-    Engine.CreateEntity("", SpaceTransform {}, nullptr, [&CreatedEntity2](SpaceEntity* NewEntity) { CreatedEntity2 = NewEntity; });
+    Engine.CreateEntity("", SpaceTransform { }, nullptr, [&CreatedEntity](SpaceEntity* NewEntity) { CreatedEntity = NewEntity; });
+    Engine.CreateEntity("", SpaceTransform { }, nullptr, [&CreatedEntity2](SpaceEntity* NewEntity) { CreatedEntity2 = NewEntity; });
 
     if (CreatedEntity == nullptr)
     {
@@ -327,10 +327,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceEntity)
     SpaceEntity* Entity2 = nullptr;
     SpaceEntity* Entity3 = nullptr;
 
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
-    Engine.CreateEntity(EntityName3, SpaceTransform {}, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
+    Engine.CreateEntity(EntityName3, SpaceTransform { }, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
 
     SpaceEntity* FoundEntity1 = Engine.FindSpaceEntity(EntityName1);
     if (FoundEntity1 == nullptr)
@@ -376,10 +376,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceEntityById)
     SpaceEntity* Entity2 = nullptr;
     SpaceEntity* Entity3 = nullptr;
 
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
-    Engine.CreateEntity(EntityName3, SpaceTransform {}, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
+    Engine.CreateEntity(EntityName3, SpaceTransform { }, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
 
     SpaceEntity* FoundEntity1 = Engine.FindSpaceEntityById(Entity1->GetId());
     if (FoundEntity1 == nullptr)
@@ -425,10 +425,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceAvatar)
     SpaceEntity* Entity1 = nullptr;
     SpaceEntity* Avatar3 = nullptr;
 
-    Engine.CreateAvatar(AvatarName1, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateAvatar(AvatarName1, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Avatar1](SpaceEntity* NewEntity) { Avatar1 = NewEntity; });
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateAvatar(AvatarName3, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateAvatar(AvatarName3, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Avatar3](SpaceEntity* NewEntity) { Avatar3 = NewEntity; });
 
     SpaceEntity* FoundAvatar1 = Engine.FindSpaceEntity(AvatarName1);
@@ -476,10 +476,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, FindSpaceObject)
     SpaceEntity* Entity2 = nullptr;
     SpaceEntity* Entity3 = nullptr;
 
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
-    Engine.CreateEntity(EntityName3, SpaceTransform {}, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
+    Engine.CreateEntity(EntityName3, SpaceTransform { }, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
 
     SpaceEntity* FoundEntity1 = Engine.FindSpaceObject(Entity1->GetName());
     if (FoundEntity1 == nullptr)
@@ -522,10 +522,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetEntityByIndex)
     SpaceEntity* Entity2 = nullptr;
     SpaceEntity* Entity3 = nullptr;
 
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
-    Engine.CreateEntity(EntityName3, SpaceTransform {}, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
+    Engine.CreateEntity(EntityName3, SpaceTransform { }, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
 
     EXPECT_EQ(Engine.GetNumEntities(), 3);
     EXPECT_EQ(Engine.GetNumAvatars(), 1);
@@ -576,10 +576,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetAvatarByIndex)
     SpaceEntity* Avatar2 = nullptr;
     SpaceEntity* Avatar3 = nullptr;
 
-    Engine.CreateAvatar(AvatarName1, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateAvatar(AvatarName1, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Avatar1](SpaceEntity* NewEntity) { Avatar1 = NewEntity; });
-    Engine.CreateEntity(AvatarName2, SpaceTransform {}, nullptr, [&Avatar2](SpaceEntity* NewEntity) { Avatar2 = NewEntity; });
-    Engine.CreateAvatar(AvatarName3, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(AvatarName2, SpaceTransform { }, nullptr, [&Avatar2](SpaceEntity* NewEntity) { Avatar2 = NewEntity; });
+    Engine.CreateAvatar(AvatarName3, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Avatar3](SpaceEntity* NewEntity) { Avatar3 = NewEntity; });
 
     EXPECT_EQ(Engine.GetNumEntities(), 3);
@@ -624,10 +624,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, GetObjectByIndex)
     SpaceEntity* Entity2 = nullptr;
     SpaceEntity* Entity3 = nullptr;
 
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform {}, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateAvatar(EntityName2, nullptr, SpaceTransform { }, false, AvatarState::Idle, "", AvatarPlayMode::Default, LocomotionModel::Grounded,
         [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
-    Engine.CreateEntity(EntityName3, SpaceTransform {}, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
+    Engine.CreateEntity(EntityName3, SpaceTransform { }, nullptr, [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
 
     EXPECT_EQ(Engine.GetNumEntities(), 3);
     EXPECT_EQ(Engine.GetNumAvatars(), 1);
@@ -715,9 +715,9 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ParentTest)
     SpaceEntity* Entity2 = nullptr;
     SpaceEntity* Entity3 = nullptr;
 
-    Engine.CreateEntity(EntityName1, SpaceTransform {}, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
-    Engine.CreateEntity(EntityName2, SpaceTransform {}, Entity1->GetId(), [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
-    Engine.CreateEntity(EntityName3, SpaceTransform {}, Entity2->GetId(), [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
+    Engine.CreateEntity(EntityName1, SpaceTransform { }, nullptr, [&Entity1](SpaceEntity* NewEntity) { Entity1 = NewEntity; });
+    Engine.CreateEntity(EntityName2, SpaceTransform { }, Entity1->GetId(), [&Entity2](SpaceEntity* NewEntity) { Entity2 = NewEntity; });
+    Engine.CreateEntity(EntityName3, SpaceTransform { }, Entity2->GetId(), [&Entity3](SpaceEntity* NewEntity) { Entity3 = NewEntity; });
 
     EXPECT_EQ(Entity1->GetParent(), nullptr);
     ASSERT_NE(Entity2->GetParent(), nullptr);
@@ -773,7 +773,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, MarkEntityForUpdate)
     const csp::common::String EntityName = "Entity1";
     SpaceEntity* Entity = nullptr;
 
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     const csp::common::String NewEntityName = "NewEntity1";
 
@@ -922,7 +922,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, BasicSceneDescriptionTest
     Ensures IsEntityModifiable works under the correct conditions.
     Check OfflineRealtimeEngine::IsEntityModifiable docs for details.
 */
-CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, IsModifiableTest) 
+CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, IsModifiableTest)
 {
     auto& SystemsManager = csp::systems::SystemsManager::Get();
 
@@ -932,7 +932,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, IsModifiableTest)
     const csp::common::String EntityName = "Entity1";
 
     SpaceEntity* Entity = nullptr;
-    Engine.CreateEntity(EntityName, SpaceTransform {}, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
+    Engine.CreateEntity(EntityName, SpaceTransform { }, nullptr, [&Entity](SpaceEntity* NewEntity) { Entity = NewEntity; });
 
     // Entity should be modifiable when first created as it is not locked by default.
     EXPECT_EQ(Engine.IsEntityModifiable(Entity), ModifiableStatus::Modifiable);
@@ -970,7 +970,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
 
     auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), Components };
 
-    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Entity, nullptr);
 
     EXPECT_NE(Entity->AddComponentByTypeId(ExampleSchemaId), nullptr);
@@ -1062,7 +1062,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructFromJsonWithComp
 
     auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), JsonSchemas };
 
-    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Entity, nullptr);
 
     EXPECT_NE(Entity->AddComponentByTypeId(AllPropertyTypesSchemaId), nullptr);
@@ -1092,7 +1092,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ConstructWithComponentSch
 
     auto Engine = OfflineRealtimeEngine { *SystemsManager.GetLogSystem(), Components };
 
-    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Entity] = AWAIT(&Engine, CreateEntity, "SchemaEntity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Entity, nullptr);
 
     auto* Component = Entity->AddComponentByTypeId(ExampleSchemaId);
@@ -1135,7 +1135,7 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, ScriptErrorCallbackIsPerE
     EngineA.GetScriptSystem().SetScriptErrorCallback([&ErrorsA](const csp::multiplayer::ScriptErrorData& Data) { ErrorsA.push_back(Data); });
     EngineB.GetScriptSystem().SetScriptErrorCallback([&ErrorsB](const csp::multiplayer::ScriptErrorData& Data) { ErrorsB.push_back(Data); });
 
-    auto [Entity] = AWAIT(&EngineB, CreateEntity, "EngineBEntity", csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Entity] = AWAIT(&EngineB, CreateEntity, "EngineBEntity", csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Entity, nullptr);
 
     Entity->GetScript().SetScriptSource("ThisEntity.notARealFunction();");
@@ -1179,10 +1179,10 @@ CSP_PUBLIC_TEST(CSPEngine, OfflineRealtimeEngineTests, DestroyingEngineWithScrip
 
     auto Engine = std::make_unique<OfflineRealtimeEngine>(LogSystem);
 
-    auto [Parent] = AWAIT(Engine.get(), CreateEntity, "ParentEntity", SpaceTransform {}, csp::common::Optional<uint64_t> {});
+    auto [Parent] = AWAIT(Engine.get(), CreateEntity, "ParentEntity", SpaceTransform { }, csp::common::Optional<uint64_t> { });
     ASSERT_NE(Parent, nullptr);
 
-    auto [Child] = AWAIT(Engine.get(), CreateEntity, "ChildEntity", SpaceTransform {}, csp::common::Optional<uint64_t> { Parent->GetId() });
+    auto [Child] = AWAIT(Engine.get(), CreateEntity, "ChildEntity", SpaceTransform { }, csp::common::Optional<uint64_t> { Parent->GetId() });
     ASSERT_NE(Child, nullptr);
     ASSERT_EQ(Child->GetParent(), Parent);
 

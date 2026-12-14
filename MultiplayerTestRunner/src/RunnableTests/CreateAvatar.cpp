@@ -29,8 +29,7 @@
 namespace CreateAvatar
 {
 
-void RunTest(
-    csp::systems::SystemsManager& SystemsManager, csp::multiplayer::OnlineRealtimeEngine& RealtimeEngine)
+void RunTest(csp::systems::SystemsManager& SystemsManager, csp::multiplayer::OnlineRealtimeEngine& RealtimeEngine)
 {
     using namespace csp::multiplayer;
 
@@ -48,14 +47,13 @@ void RunTest(
     csp::common::String UserAvatarId = "MyCoolAvatar";
     AvatarPlayMode UserAvatarPlayMode = AvatarPlayMode::Default;
 
-    RealtimeEngine.SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) {});
+    RealtimeEngine.SetRemoteEntityCreatedCallback([](csp::multiplayer::SpaceEntity* /*Entity*/) { });
 
     std::promise<csp::multiplayer::SpaceEntity*> ResultPromise;
     std::future<csp::multiplayer::SpaceEntity*> ResultFuture = ResultPromise.get_future();
 
     RealtimeEngine.CreateAvatar(UserName, UserSystem.GetLoginState().GetUserId(), UserTransform, IsVisible, UserAvatarState, UserAvatarId,
-        UserAvatarPlayMode,
-        LocomotionModel::Grounded, [&ResultPromise](csp::multiplayer::SpaceEntity* Result) { ResultPromise.set_value(Result); });
+        UserAvatarPlayMode, LocomotionModel::Grounded, [&ResultPromise](csp::multiplayer::SpaceEntity* Result) { ResultPromise.set_value(Result); });
 
     csp::multiplayer::SpaceEntity* CreatedAvatar = ResultFuture.get();
     if (CreatedAvatar == nullptr)

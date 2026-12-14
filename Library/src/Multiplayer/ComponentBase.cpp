@@ -126,7 +126,9 @@ void ComponentBase::SetProperty(uint16_t Key, const csp::common::ReplicatedValue
         if (LogSystem != nullptr)
         {
             LogSystem->LogMsg(csp::common::LogLevel::Warning,
-                fmt::format("ComponentBase::SetProperty: Rejected value for property {} on component '{}': {}", Key, CachedSchema->Name.c_str(), Reason).c_str());
+                fmt::format(
+                    "ComponentBase::SetProperty: Rejected value for property {} on component '{}': {}", Key, CachedSchema->Name.c_str(), Reason)
+                    .c_str());
         }
     };
 

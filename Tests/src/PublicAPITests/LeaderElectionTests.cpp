@@ -53,7 +53,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, RegisterScopeTest
 
     // Ensure the RegisterScope log is called with the leader.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
 
         // Ensure the RegisterScope log is called.
         const csp::common::String Log
@@ -70,7 +70,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, RegisterScopeTest
 
     // Ensure the RegisterScope log is called without a leader.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
 
         // Ensure the RegisterScope log is called with no leader.
         const csp::common::String Log
@@ -124,7 +124,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, UnregisteredScope
 
     // Test OnElectedScopeLeader fails with the expected error.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error
             = fmt::format("ScopeLeadershipManager::OnElectedScopeLeader Event called for scope: {0} that isn't registered, for new "
                           "leader: {1}.",
@@ -138,7 +138,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, UnregisteredScope
 
     // Test OnElectedScopeLeader fails with the expected error.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error
             = fmt::format("ScopeLeadershipManager::OnVacatedAsScopeLeader Event called for scope: {0} that isn't registered.", TestScopeId).c_str();
 
@@ -149,7 +149,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, UnregisteredScope
 
     // Test GetLeaderClientId fails with the expected error.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error
             = fmt::format("ScopeLeadershipManager::GetLeaderClientId Event called for the scope: {} that isn't registered.", TestScopeId).c_str();
 
@@ -194,7 +194,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, UpdateTest)
 
     // Ensure the callback is called when we update.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Log
             = fmt::format("ScopeLeadershipManager::SendLeaderHeartbeat Heartbeat was successfuly sent for scope: {}", TestScopeId).c_str();
 
@@ -205,7 +205,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, UpdateTest)
 
     // We haven't waited long enough, so the callback shouldnt be called if we call Update again.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Log
             = fmt::format("ScopeLeadershipManager::SendLeaderHeartbeat Heartbeat was successfuly sent for scope: {}", TestScopeId).c_str();
 
@@ -218,7 +218,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, UpdateTest)
     {
         std::this_thread::sleep_for(csp::multiplayer::LeaderElectionHeartbeatInterval);
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Log
             = fmt::format("ScopeLeadershipManager::SendLeaderHeartbeat Heartbeat was successfuly sent for scope: {}", TestScopeId).c_str();
 
@@ -261,7 +261,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, NonLeaderUpdateTe
 
     // Ensure the callback is called when we update.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Log
             = fmt::format("ScopeLeadershipManager::SendLeaderHeartbeat Heartbeat was successfuly sent for scope: {}", TestScopeId).c_str();
 
@@ -304,7 +304,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, HeartbeatStdExcep
                     return async::make_task(std::make_tuple(Value, Exception));
                 });
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Log = fmt::format(
             "ScopeLeadershipManager::SendLeaderHeartbeat Failed to send heartbeat for scope: {0} with error: {1}", TestScopeId, "Test Exception")
                                             .c_str();
@@ -343,13 +343,13 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, HeartbeatNonStdEx
                     signalr::value Value(Params);
 
                     // Store a random type in the exception ptr to test catch(...)
-                    auto Exception = std::make_exception_ptr(std::string {});
+                    auto Exception = std::make_exception_ptr(std::string { });
 
                     Callback(Params, Exception);
                     return async::make_task(std::make_tuple(Value, Exception));
                 });
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Log
             = fmt::format("ScopeLeadershipManager::SendLeaderHeartbeat Failed to send heartbeat for scope: {} with an unknown error.", TestScopeId)
                   .c_str();
@@ -380,7 +380,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, InvalidEventTest)
 
     // Test OnElectedScopeLeader throws a warning and log when the election event is called for a scope that already has a leader.
     {
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error = fmt::format("ScopeLeadershipManager::OnElectedScopeLeader Event called for scope: {0}, that already has "
                                                       "the leader: {1}, for new leader: {2}. Overwriting old value.",
             TestScopeId, Connection.GetClientId(), TestClientId2)
@@ -404,7 +404,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, LeaderElectionUnitTests, InvalidEventTest)
         // First vacate the scope leader.
         Manager.OnVacatedAsScopeLeader(TestScopeId);
 
-        RAIIMockLogger MockLogger {};
+        RAIIMockLogger MockLogger { };
         const csp::common::String Error
             = fmt::format("ScopeLeadershipManager::OnVacatedAsScopeLeader Event called for the scope: {0} that doesn't have a leader.", TestScopeId)
                   .c_str();
@@ -861,7 +861,7 @@ CSP_PUBLIC_TEST(CSPEngine, LeaderElectionTests, ScopeLeadershipScriptTickTest)
 
         RealtimeEngine.get()->SetScriptLeaderReadyCallback(ScriptSystemReadyCallback);
 
-       // Wait for initial elected event
+        // Wait for initial elected event
         std::promise<void> OnElectedScopeLeaderPromise;
         auto OnElectedScopeLeaderFuture = OnElectedScopeLeaderPromise.get_future();
 
@@ -899,7 +899,7 @@ CSP_PUBLIC_TEST(CSPEngine, LeaderElectionTests, ScopeLeadershipScriptTickTest)
     csp::multiplayer::SpaceEntity* Entity = nullptr;
     csp::multiplayer::AnimatedModelSpaceComponent* ModelComponent = nullptr;
 
-        //  Create another client for leader election
+    //  Create another client for leader election
     MultiplayerTestRunnerProcess TestRunner1
         = MultiplayerTestRunnerProcess(MultiplayerTestRunner::TestIdentifiers::TestIdentifier::LEADER_ELECTION_TICK)
               .SetSpaceId(Space.Id.c_str())

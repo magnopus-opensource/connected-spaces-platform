@@ -111,7 +111,7 @@ csp::common::AssetDetailBlobChangedNetworkEventData DeserializeAssetDetailBlobCh
     const uint16_t ASSET_TYPE = 102;
     const uint16_t ASSET_COLLECTION_ID = 200;
 
-    csp::common::AssetDetailBlobChangedNetworkEventData ParsedEvent {};
+    csp::common::AssetDetailBlobChangedNetworkEventData ParsedEvent { };
 
     ParsedEvent.ChangeType = csp::common::EAssetChangeType::Invalid;
 
@@ -155,7 +155,7 @@ csp::common::ConversationNetworkEventData DeserializeConversationEvent(const mcs
     const uint16_t MESSAGE = 5;
     const uint16_t MESSAGE_ID = 6;
 
-    csp::common::ConversationNetworkEventData ParsedEvent {};
+    csp::common::ConversationNetworkEventData ParsedEvent { };
 
     const auto& Components = Event.GetComponents().value();
 
@@ -173,7 +173,7 @@ csp::common::ConversationNetworkEventData DeserializeConversationEvent(const mcs
 csp::common::AccessControlChangedNetworkEventData DeserializeAccessControlChangedEvent(
     const mcs::EventMessage& Event, csp::common::LogSystem& LogSystem)
 {
-    csp::common::AccessControlChangedNetworkEventData ParsedEvent {};
+    csp::common::AccessControlChangedNetworkEventData ParsedEvent { };
 
     /*
      * | Name              | Component ID | Type         | Notes (units, ranges)                                                     |
@@ -264,7 +264,7 @@ csp::common::SequenceChangedNetworkEventData DeserializeSequenceChangedEvent(con
     const uint16_t SEQUENCE_KEY = 100;
     const uint16_t NEW_KEY = 101;
 
-    csp::common::SequenceChangedNetworkEventData ParsedEvent {};
+    csp::common::SequenceChangedNetworkEventData ParsedEvent { };
 
     const auto& Components = Event.GetComponents().value();
 
@@ -299,7 +299,7 @@ csp::common::AsyncCallCompletedEventData DeserializeAsyncCallCompletedEvent(cons
     const uint16_t SUCCESS = 3;
     const uint16_t STATUS_REASON = 4;
 
-    csp::common::AsyncCallCompletedEventData ParsedEvent {};
+    csp::common::AsyncCallCompletedEventData ParsedEvent { };
 
     const auto& Components = Event.GetComponents().value();
 

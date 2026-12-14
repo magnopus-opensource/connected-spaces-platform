@@ -34,7 +34,6 @@ public:
     SpaceRAIITest()
         : SystemsManager { csp::systems::SystemsManager::Get() }
     {
-     
     }
 
 protected:
@@ -52,7 +51,7 @@ TEST_F(SpaceRAIITest, TestCreateNewSpaceWhenLoggedIn)
     LoginRAII login { TestUser.Email.c_str(), Utils::GeneratedTestAccountPassword, *SystemsManager.GetUserSystem() };
     {
         // Check the create space and joined space process descriptors are printed when we don't provide a spaceID
-        SpaceRAII Space({}, SystemsManager );
+        SpaceRAII Space({ }, SystemsManager);
         const auto CapturedOut = ::testing::internal::GetCapturedStdout();
         const auto CreatedSpaceDescriptorPos = CapturedOut.find(MultiplayerTestRunner::ProcessDescriptors::CREATED_SPACE_DESCRIPTOR);
         const auto JoinedSpaceDescriptorPos = CapturedOut.find(MultiplayerTestRunner::ProcessDescriptors::JOINED_SPACE_DESCRIPTOR);
@@ -75,7 +74,7 @@ TEST_F(SpaceRAIITest, TestCreateNewSpaceWhenNotLoggedIn)
     try
     {
         ::testing::internal::CaptureStdout();
-        SpaceRAII Space({}, SystemsManager);
+        SpaceRAII Space({ }, SystemsManager);
     }
     catch (const Utils::ExceptionWithCode& Exception)
     {

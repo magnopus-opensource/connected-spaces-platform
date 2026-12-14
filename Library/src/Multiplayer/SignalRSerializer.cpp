@@ -2,7 +2,7 @@
 
 namespace csp::multiplayer
 {
-void SignalRSerializer::StartWriteArray() { Stack.push(std::vector<signalr::value> {}); }
+void SignalRSerializer::StartWriteArray() { Stack.push(std::vector<signalr::value> { }); }
 
 void SignalRSerializer::EndWriteArray()
 {
@@ -16,7 +16,7 @@ void SignalRSerializer::EndWriteArray()
     FinalizeContainerSerialization(signalr::value { std::get<std::vector<signalr::value>>(ArrayObject) });
 }
 
-void SignalRSerializer::StartWriteStringMap() { Stack.push(std::map<std::string, signalr::value> {}); }
+void SignalRSerializer::StartWriteStringMap() { Stack.push(std::map<std::string, signalr::value> { }); }
 
 void SignalRSerializer::EndWriteStringMap()
 {
@@ -30,7 +30,7 @@ void SignalRSerializer::EndWriteStringMap()
     FinalizeContainerSerialization(signalr::value { std::get<std::map<std::string, signalr::value>>(StringMapObject) });
 }
 
-void SignalRSerializer::StartWriteUintMap() { Stack.push(std::map<uint64_t, signalr::value> {}); }
+void SignalRSerializer::StartWriteUintMap() { Stack.push(std::map<uint64_t, signalr::value> { }); }
 
 void SignalRSerializer::EndWriteUintMap()
 {

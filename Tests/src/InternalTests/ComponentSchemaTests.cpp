@@ -48,7 +48,7 @@ public:
 
     csp::multiplayer::SpaceEntity* MakeEntity(const csp::common::String& Name)
     {
-        return std::get<0>(AWAIT(&Engine, CreateEntity, Name, csp::multiplayer::SpaceTransform {}, csp::common::Optional<uint64_t> {}));
+        return std::get<0>(AWAIT(&Engine, CreateEntity, Name, csp::multiplayer::SpaceTransform { }, csp::common::Optional<uint64_t> { }));
     }
 
 private:
@@ -60,7 +60,7 @@ private:
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, GetTypeIdMatchesComponentTypeForHardcodedComponent)
 {
-    auto Fixture = TestFixture({});
+    auto Fixture = TestFixture({ });
 
     auto* Entity = Fixture.MakeEntity("Test Entity");
     ASSERT_NE(Entity, nullptr);
@@ -205,7 +205,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentByTypeIdReturnsNu
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentByTypeIdWithHardcodedTypeIdCreatesConcreteType)
 {
-    auto Fixture = TestFixture({});
+    auto Fixture = TestFixture({ });
 
     auto* Entity = Fixture.MakeEntity("Test Entity");
     ASSERT_NE(Entity, nullptr);
@@ -273,7 +273,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentFromItemComponent
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentFromItemComponentDataWithHardcodedTypeIdCreatesConcreteType)
 {
-    auto Fixture = TestFixture({});
+    auto Fixture = TestFixture({ });
 
     auto* Entity = Fixture.MakeEntity("Test Entity");
     ASSERT_NE(Entity, nullptr);
@@ -318,7 +318,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentFromItemComponent
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, AddComponentFromItemComponentDataPatchWithHardcodedTypeIdCreatesConcreteType)
 {
-    auto Fixture = TestFixture({});
+    auto Fixture = TestFixture({ });
 
     auto* Entity = Fixture.MakeEntity("Test Entity");
     ASSERT_NE(Entity, nullptr);
@@ -926,7 +926,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, SetPropertyAppliesValueInOpti
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, SetPropertyReflectsInTypedGetter)
 {
-    auto Fixture = TestFixture({});
+    auto Fixture = TestFixture({ });
 
     auto* Entity = Fixture.MakeEntity("Test Entity");
     ASSERT_NE(Entity, nullptr);
@@ -945,7 +945,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, SetPropertyReflectsInTypedGet
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, TypedSetterReflectsInGetProperty)
 {
-    auto Fixture = TestFixture({});
+    auto Fixture = TestFixture({ });
 
     auto* Entity = Fixture.MakeEntity("Test Entity");
     ASSERT_NE(Entity, nullptr);
@@ -1073,7 +1073,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, ComponentPropertyEquality)
             "name",
             EnumeratedValue<int64_t> {
                 int64_t { 0 },
-                {},
+                { },
             },
         };
         EXPECT_NE(A, B);
@@ -1201,7 +1201,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, ComponentSchemaEquality)
         const auto B = Schema {
             Schema::TypeIdType { 123 },
             "Example",
-            {},
+            { },
         };
         EXPECT_NE(A, B);
     }
@@ -1455,7 +1455,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, FromJsonAcceptsSchemaWithNoPr
     const auto Expected = Schema {
         Schema::TypeIdType { 123 },
         "Example",
-        {},
+        { },
     };
 
     const auto Result = Schema::FromJson(csp::common::String { RawJson });
@@ -2352,7 +2352,7 @@ CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, IsCompatibleReturnsFalseForPr
 
 CSP_INTERNAL_TEST(CSPEngine, ComponentSchemaTests, BuiltInSchemasRoundTripThroughJson)
 {
-    auto LogSystem = csp::common::LogSystem {};
+    auto LogSystem = csp::common::LogSystem { };
 
     const auto Original = csp::multiplayer::schema::GetBuiltInComponentSchemas();
     const auto Parsed = csp::multiplayer::schema::ComponentSchemasFromJson({ csp::GetComponentSchemasJson() }, LogSystem);

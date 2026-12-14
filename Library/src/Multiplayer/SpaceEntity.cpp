@@ -280,8 +280,8 @@ void SpaceEntity::RemoveParentEntity()
     if (ParentId.HasValue())
     {
         // Need to send a full optional containing an empty optional to mean "There's a new ID, but it's to no-parent"
-        StatePatcher != nullptr ? StatePatcher->SetNewParentId(csp::common::Optional<uint64_t> { csp::common::Optional<uint64_t> {} })
-                                : SetParentIdDirect({}, true);
+        StatePatcher != nullptr ? StatePatcher->SetNewParentId(csp::common::Optional<uint64_t> { csp::common::Optional<uint64_t> { } })
+                                : SetParentIdDirect({ }, true);
     }
 }
 

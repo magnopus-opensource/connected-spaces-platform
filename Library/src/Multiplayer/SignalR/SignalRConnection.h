@@ -70,11 +70,11 @@ public:
 
     async::task<std::tuple<signalr::value, std::exception_ptr>> Invoke(
         const std::string& MethodName, const signalr::value& Arguments = signalr::value(),
-        std::function<void(const signalr::value&, std::exception_ptr)> Callback = [](const signalr::value&, std::exception_ptr) {}) override;
+        std::function<void(const signalr::value&, std::exception_ptr)> Callback = [](const signalr::value&, std::exception_ptr) { }) override;
 
     void Send(
         const std::string& MethodName, const signalr::value& Arguments = signalr::value(),
-        std::function<void(std::exception_ptr)> Callback = [](std::exception_ptr) {}) override;
+        std::function<void(std::exception_ptr)> Callback = [](std::exception_ptr) { }) override;
 
     const std::map<std::string, std::string>& HTTPHeaders() const override;
 

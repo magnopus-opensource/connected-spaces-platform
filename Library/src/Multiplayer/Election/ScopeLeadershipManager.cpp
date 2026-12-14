@@ -21,7 +21,7 @@ void ScopeLeadershipManager::RegisterScope(const std::string& ScopeId, const std
         LogSystem.LogMsg(csp::common::LogLevel::Log,
             fmt::format("ScopeLeadershipManager::RegisterScope Called for scope {0} with leader: {1}.", ScopeId, *LeaderId).c_str());
 
-        Scopes[ScopeId] = ScopeLeaderData {};
+        Scopes[ScopeId] = ScopeLeaderData { };
         Scopes[ScopeId]->LeaderClientId = *LeaderId;
     }
     else
@@ -63,7 +63,7 @@ void ScopeLeadershipManager::OnElectedScopeLeader(const std::string& ScopeId, ui
     LogSystem.LogMsg(csp::common::LogLevel::Log,
         fmt::format("ScopeLeadershipManager::OnElectedScopeLeader New leader: {0}, for scope: {1}.", ClientId, ScopeId).c_str());
 
-    Scopes[ScopeId] = { ClientId, std::chrono::steady_clock::time_point {} };
+    Scopes[ScopeId] = { ClientId, std::chrono::steady_clock::time_point { } };
 }
 
 void ScopeLeadershipManager::OnVacatedAsScopeLeader(const std::string& ScopeId)
@@ -157,7 +157,8 @@ void ScopeLeadershipManager::SendLeaderHeartbeat(const std::string& ScopeId)
     const signalr::value Params { std::vector { signalr::value { ScopeId } } };
 
     // We will use this to check that our object is still valid when the callback is executed, as the callback could be executed after this object is
-    // destroyed. If the weak pointer can't be accessed via `lock`, then we know the object has been destroyed and we won't execute the body of the callback.
+    // destroyed. If the weak pointer can't be accessed via `lock`, then we know the object has been destroyed and we won't execute the body of the
+    // callback.
     std::weak_ptr<int> WeakToken = LifetimeToken;
 
     Connection.GetSignalRConnection()->Invoke(Connection.GetMultiplayerHubMethods().Get(MultiplayerHubMethod::SEND_SCOPE_LEADER_HEARTBEAT), Params,
@@ -200,5 +201,5 @@ void ScopeLeadershipManager::SendLeaderHeartbeat(const std::string& ScopeId)
                     fmt::format("ScopeLeadershipManager::SendLeaderHeartbeat Heartbeat was successfuly sent for scope: {}", ScopeId).c_str());
             }
         });
-    }
+}
 }

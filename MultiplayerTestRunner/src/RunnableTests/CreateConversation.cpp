@@ -20,8 +20,8 @@
 #include "../CLIArgs.h"
 
 #include <CSP/Multiplayer/Components/ConversationSpaceComponent.h>
-#include <CSP/Multiplayer/SpaceEntity.h>
 #include <CSP/Multiplayer/OnlineRealtimeEngine.h>
+#include <CSP/Multiplayer/SpaceEntity.h>
 #include <CSP/Multiplayer/SpaceTransform.h>
 #include <CSP/Systems/SystemsManager.h>
 
@@ -46,7 +46,7 @@ void RunTest(csp::systems::SystemsManager& SystemsManager, csp::multiplayer::Onl
     std::promise<csp::multiplayer::SpaceEntity*> CreateObjectResultPromise;
     std::future<csp::multiplayer::SpaceEntity*> CreateObjectResultFuture = CreateObjectResultPromise.get_future();
 
-    RealtimeEngine.CreateEntity("TestObject", ObjectTransform, csp::common::Optional<uint64_t> {},
+    RealtimeEngine.CreateEntity("TestObject", ObjectTransform, csp::common::Optional<uint64_t> { },
         [&CreateObjectResultPromise](csp::multiplayer::SpaceEntity* Result) { CreateObjectResultPromise.set_value(Result); });
 
     csp::multiplayer::SpaceEntity* Object = CreateObjectResultFuture.get();
@@ -70,8 +70,7 @@ void RunTest(csp::systems::SystemsManager& SystemsManager, csp::multiplayer::Onl
 
     static constexpr const char* ConversationMessage = "Test Conversation";
 
-    ConversationComponent->CreateConversation(ConversationMessage,
-        [&CreateConversationResultPromise](const csp::systems::StringResult& Result)
+    ConversationComponent->CreateConversation(ConversationMessage, [&CreateConversationResultPromise](const csp::systems::StringResult& Result)
         { CreateConversationResultPromise.set_value(Result.GetValue()); });
 
     csp::common::String ConversationId = CreateConversationResultFuture.get();

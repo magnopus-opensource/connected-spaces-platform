@@ -39,7 +39,6 @@ public:
     RunnableTests()
         : SystemsManager { csp::systems::SystemsManager::Get() }
     {
-
     }
 
 protected:
@@ -54,7 +53,7 @@ TEST_F(RunnableTests, CreateAvatar)
     auto TestUser = Utils::CreateTestUser(*SystemsManager.GetUserSystem());
     LoginRAII login { TestUser.Email.c_str(), Utils::GeneratedTestAccountPassword, *SystemsManager.GetUserSystem() };
     // Make a throwaway space
-    SpaceRAII Space({}, SystemsManager);
+    SpaceRAII Space({ }, SystemsManager);
 
     CreateAvatar::RunTest(SystemsManager, Space.GetRealtimeEngine());
 }
