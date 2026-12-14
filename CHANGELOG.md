@@ -45,6 +45,8 @@ All notable changes to this project will be documented in this file. For compile
 
 - [OF-1781] fix: fix an issue where component `OnCreated` callbacks were emitted for each property when recieving initial Entity creation events, rather than only once per component as it should be by @MAG-ElliotMorris
 
+- [NT-0] fix: Change default `color` value in `LightSpaceComponent` from `[255,255,255]` to `[1,1,1]`, which is the correct range. By @MAG-ElliotMorris
+
 ## [7.5.0]
 
 ### 🔥 ❗Breaking Changes

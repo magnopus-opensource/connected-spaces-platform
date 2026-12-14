@@ -274,7 +274,7 @@ CSP_PUBLIC_TEST(CSPEngine, LightTests, LightSpaceScriptInterfaceTest)
     EXPECT_EQ(LightComponent->GetOuterConeAngle(), 0.78539816339f);
     EXPECT_EQ(LightComponent->GetPosition(), csp::common::Vector3::Zero());
     EXPECT_EQ(LightComponent->GetRotation(), csp::common::Vector4::Identity());
-    EXPECT_EQ(LightComponent->GetColor(), csp::common::Vector3(255, 255, 255));
+    EXPECT_EQ(LightComponent->GetColor(), csp::common::Vector3::One());
     EXPECT_EQ(LightComponent->GetIsVisible(), true);
     EXPECT_EQ(LightComponent->GetIsARVisible(), true);
     EXPECT_EQ(LightComponent->GetIsVirtualVisible(), true);
