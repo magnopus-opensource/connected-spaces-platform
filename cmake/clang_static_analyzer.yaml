@@ -5,3 +5,10 @@ Checks: '-*,clang-analyzer-*,-clang-analyzer-optin.core.EnumCastOutOfRange'
 WarningsAsErrors: ''
 
 HeaderFilterRegex: '.*[/\\]Library[/\\](include|src)[/\\].*'
+
+# Don't step into standard library functions.
+# The motivating warning for this was the analyzer losing track of memory inside std::function,
+# so stepping in produces false leak reports wherever a large callback is copied.
+# See https://github.com/llvm/llvm-project/issues/108823
+# Xclang just means "forward this next argument to clang"
+ExtraArgs: ['-Xclang', '-analyzer-config', '-Xclang', 'c++-stdlib-inlining=false']
