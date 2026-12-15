@@ -104,7 +104,7 @@ HotspotSequenceSystem::HotspotSequenceSystem(csp::systems::SequenceSystem* Seque
     , SequenceSystem { SequenceSystem }
     , CurrentSpace { CurrentSpace }
 {
-    RegisterSystemCallback();
+    HotspotSequenceSystem::RegisterSystemCallback();
 }
 
 void HotspotSequenceSystem::CreateHotspotGroup(

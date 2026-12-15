@@ -306,7 +306,7 @@ SequenceSystem::SequenceSystem(web::WebClient* WebClient, const csp::ServiceDefi
 {
     SequenceAPI = new chs::SequenceApi(WebClient, AggregationServiceDefinition);
 
-    RegisterSystemCallback();
+    SequenceSystem::RegisterSystemCallback();
 }
 
 SequenceSystem::~SequenceSystem() { delete (SequenceAPI); }
