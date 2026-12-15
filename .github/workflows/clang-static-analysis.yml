@@ -1,0 +1,46 @@
+# Runs the Clang Static Analyzer (through clang-tidy) over csp-lib on Linux, using the checks in cmake/clang_static_analyzer.yaml.
+# Findings are errors so this fails if the analyzer reports anything.
+
+
+name: Clang Static Analysis
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clang-static-analysis:
+    name: Clang static analysis (Linux Debug)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Ensure we fetch tags so our automatic versioning script picks up the version.
+          fetch-tags: true
+          persist-credentials: false
+
+      # Fail early if a different clang-tidy (e.g. one preinstalled on the runner) is first on the PATH.
+      - name: Install clang-tidy
+        shell: bash
+        run: |
+          set -euxo pipefail
+          pipx install clang-tidy==22.1.8
+          command -v clang-tidy
+          clang-tidy --version | grep -F 'version 22.1.8'
+
+      - name: Build with static analysis
+        uses: ./.github/actions/build-and-install
+        with:
+          host_profile: linux_clang
+          build_type: Debug
+          configure_preset: debug-static-analysis
+          build_preset: debug-static-analysis
+          output_folder: build/linux-debug-static-analysis
+          build_folder: build/linux-debug-static-analysis/build/Debug
+          install_prefix: install/linux/debug-static-analysis
