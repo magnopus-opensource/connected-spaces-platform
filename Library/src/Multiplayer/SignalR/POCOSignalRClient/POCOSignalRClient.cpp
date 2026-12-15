@@ -52,7 +52,7 @@ CSPWebSocketClientPOCO::CSPWebSocketClientPOCO(
 CSPWebSocketClientPOCO::~CSPWebSocketClientPOCO()
 {
     // Block exit until receive and callback threads exits
-    Stop(nullptr);
+    CSPWebSocketClientPOCO::Stop(nullptr);
 }
 
 CSPWebSocketClientPOCO::ParsedURIInfo CSPWebSocketClientPOCO::ParseMultiplayerServiceUriEndPoint(const std::string& MultiplayerServiceUriEndpoint)
