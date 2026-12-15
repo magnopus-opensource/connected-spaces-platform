@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. For compile
 
 ## [7.6.0]
 
+### 🔥 ❗Breaking Changes
+
+- [OF-1955] chore!: Remove unused stripe methods by @MAG-ElliotMorris.
+  Removes : 
+    - UserSystem::GetCustomerPortalUrl
+    - UserSystem::GetcheckoutSessionUrl
+  and associated support types.
+
 ### 🍰 🙌 New Features
 
 - [OF-1927] feat: Filter CHS paths by @MAG-AdamThorn
@@ -47,25 +55,17 @@ All notable changes to this project will be documented in this file. For compile
 
 - [NT-0] fix: Change default `color` value in `LightSpaceComponent` from `[255,255,255]` to `[1,1,1]`, which is the correct range. By @MAG-ElliotMorris
 
+### 💫 💥 Code Refactors
+
+- [NT-0] refac: Convert fake wrapper gen interfaces to real abstract interfaces by @MAG-ElliotMorris. 
+  Previously, we had faked abstract interfaces due to wrapper generator limitations, which are no longer a problem.
+
 ## [7.5.0]
-
-### 🔥 ❗Breaking Changes
-
-- [OF-1955] chore!: Remove unused stripe methods by @MAG-ElliotMorris.
-  Removes : 
-    - UserSystem::GetCustomerPortalUrl
-    - UserSystem::GetcheckoutSessionUrl
-  and associated support types.
 
 ### 🍰 🙌 New Features
 
 - [OW-2620] feat: Add IsVisible flag to cinematic cameras by @MAG-ME
   Added a new property to cinematic cameras that allows their visibility in space to be controlled. The default value is `true`.
-  
-### 💫 💥 Code Refactors
-
-- [NT-0] refac: Convert fake wrapper gen interfaces to real abstract interfaces by @MAG-ElliotMorris. 
-  Previously, we had faked abstract interfaces due to wrapper generator limitations, which are no longer a problem.
 
 ## [7.4.0]
 
