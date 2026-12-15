@@ -39,6 +39,8 @@ HttpPayload::HttpPayload(const csp::common::String& InContent)
 
 HttpPayload::~HttpPayload() { }
 
+// False positive inside RapidJson
+// NOLINTNEXTLINE(clang-analyzer-core.NullPointerArithm)
 void HttpPayload::SetContent(const rapidjson::Document& InJson) { SetContent(JsonDocToString(InJson)); }
 
 void HttpPayload::SetContent(const csp::common::String& InContent) { Content = InContent; }
