@@ -96,7 +96,11 @@ void EntityScript::RunScript(const csp::common::String& ScriptSource)
 {
     if (RealtimeEnginePtr == nullptr)
     {
-        LogSystem->LogMsg(csp::common::LogLevel::Fatal, "Null RealtimeEngine when trying to run script. Aborting Operation.");
+        if (LogSystem != nullptr)
+        {
+            LogSystem->LogMsg(csp::common::LogLevel::Fatal, "Null RealtimeEngine when trying to run script. Aborting Operation.");
+        }
+
         return;
     }
 

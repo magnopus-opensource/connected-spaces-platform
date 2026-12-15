@@ -561,3 +561,17 @@ CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, ScriptSystemIsReachableThrou
 
     Scripts.DestroyContext(ContextId);
 }
+
+/*
+    A script on an entity with no realtime engine can't run, so RunScript aborts and logs why.
+    With no log system either, it should still abort, rather than trying to log through the null log system.
+*/
+CSP_PUBLIC_TEST(CSPEngine, ScriptErrorLoggingTests, RunScriptWithoutRealtimeEngineOrLogSystemDoesNotCrash)
+{
+    auto& SystemsManager = csp::systems::SystemsManager::Get();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*SystemsManager.GetLogSystem());
+
+    SpaceEntity Entity { nullptr, *ScriptSystem, nullptr };
+
+    Entity.GetScript().RunScript("var Value = 1;");
+}
