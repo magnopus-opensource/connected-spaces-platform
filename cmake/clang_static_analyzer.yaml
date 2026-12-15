@@ -1,8 +1,8 @@
 # EnumCastOutOfRange is disabled because it reports combined values of bit flag enums (e.g. SpaceEntityUpdateFlags), which are valid.
 Checks: '-*,clang-analyzer-*,-clang-analyzer-optin.core.EnumCastOutOfRange'
 
-# Doing this means we report as warnings, which allows us to continue the build and get all the warnings at once.
-WarningsAsErrors: ''
+# Error on failed checks. We could just do "*" here, but this pattern means you can add checks above and not create failing builds until you want to.
+WarningsAsErrors: 'clang-analyzer-*'
 
 HeaderFilterRegex: '.*[/\\]Library[/\\](include|src)[/\\].*'
 
