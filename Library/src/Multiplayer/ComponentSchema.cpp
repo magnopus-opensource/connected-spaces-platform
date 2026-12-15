@@ -702,6 +702,8 @@ void ToJson(csp::json::JsonSerializer& Serializer, const ComponentSchema& Schema
     }
 }
 
+// False positive inside RapidJson
+// NOLINTNEXTLINE(clang-analyzer-core.NullPointerArithm)
 csp::common::String ComponentSchema::ToJson(const ComponentSchema& Schema) { return csp::json::JsonSerializer::Serialize(Schema); }
 
 csp::common::Optional<ComponentSchema> ComponentSchema::FromJson(const csp::common::String& Json)
