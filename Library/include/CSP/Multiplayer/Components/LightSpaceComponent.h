@@ -122,11 +122,11 @@ public:
     /// @param Value The type of light shadow of this light component.
     void SetLightShadowType(LightShadowType Value);
 
-    /// @brief Gets the color of the light of this component.
+    /// @brief Gets the color of the light of this component. Color components are in the range of 0.0 - 1.0.
     /// @return The color of the light of this component.
     const csp::common::Vector3& GetColor() const;
 
-    /// @brief Sets the color of the light of this component.
+    /// @brief Sets the color of the light of this component. Color components are in the range of 0.0 - 1.0.
     /// @param Value The color of the light of this component.
     void SetColor(const csp::common::Vector3& Value);
 

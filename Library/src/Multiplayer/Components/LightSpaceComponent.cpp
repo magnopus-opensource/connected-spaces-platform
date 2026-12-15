@@ -40,7 +40,7 @@ const auto Schema = ComponentSchema {
         {
             static_cast<ComponentProperty::KeyType>(LightPropertyKeys::Color),
             "color",
-            PlainValue<csp::common::Vector3> { csp::common::Vector3 { 255, 255, 255 } },
+            PlainValue<csp::common::Vector3> { csp::common::Vector3::One() },
         },
         {
             static_cast<ComponentProperty::KeyType>(LightPropertyKeys::Intensity),
