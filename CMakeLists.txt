@@ -206,21 +206,24 @@ if(NOT WIN32)
   )
 endif()
 
+# MSVC options are spelled with '-' rather than '/' (cl.exe accepts both). When CMake runs clang-tidy
+# (CSP_ENABLE_CLANG_TIDY), clang-tidy silently drops every '/' option from the compile command, so it would
+# otherwise analyze without exceptions enabled or strict standard compliance.
 target_compile_options(csp-lib
   PRIVATE
     # Needed to compile EntityScriptBindings.cpp
-    $<$<CXX_COMPILER_ID:MSVC>:/bigobj>
+    $<$<CXX_COMPILER_ID:MSVC>:-bigobj>
     # strict standard compliance
-    $<$<CXX_COMPILER_ID:MSVC>:/permissive->
+    $<$<CXX_COMPILER_ID:MSVC>:-permissive->
 
     # Set warning level and exceptions for msvc
     $<$<CXX_COMPILER_ID:MSVC>:
-      /EHsc     # C++ exception handling (not added by default with Ninja generator)
-      /W4       # Sets warning level 4 (high)
-      /utf-8    # fmt asked us for this, seems like we need to explicitly opt into unicode on windows
-      /wd4251   # Allow stl members to be exported
-      /wd4996   # Function maybe unsafe warnings
-      /wd4200   # nonstandard extension: zero-sized array
+      -EHsc     # C++ exception handling (not added by default with Ninja generator)
+      -W4       # Sets warning level 4 (high)
+      -utf-8    # fmt asked us for this, seems like we need to explicitly opt into unicode on windows
+      -wd4251   # Allow stl members to be exported
+      -wd4996   # Function maybe unsafe warnings
+      -wd4200   # nonstandard extension: zero-sized array
     >
 
     $<$<CXX_COMPILER_ID:AppleClang,Clang>:
@@ -457,14 +460,15 @@ if(BUILD_TESTING)
     COMPILE_WARNING_AS_ERROR ON
   )
 
+  # MSVC options are spelled with '-' rather than '/' so clang-tidy can see them, see csp-lib's compile options above.
   target_compile_options(csp-tests PRIVATE
     # strict standard compliance
-    $<$<CXX_COMPILER_ID:MSVC>:/permissive->
+    $<$<CXX_COMPILER_ID:MSVC>:-permissive->
 
     # Set warning level and exceptions for msvc
     $<$<CXX_COMPILER_ID:MSVC>:
-      /W4       # Sets warning level 4 (high)
-      /wd4996   # Function maybe unsafe warnings
+      -W4       # Sets warning level 4 (high)
+      -wd4996   # Function maybe unsafe warnings
     >
 
     $<$<CXX_COMPILER_ID:AppleClang,Clang>:
