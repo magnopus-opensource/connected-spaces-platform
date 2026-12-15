@@ -1,0 +1,15 @@
+# EnumCastOutOfRange is disabled because it reports combined values of bit flag enums (e.g. SpaceEntityUpdateFlags), which are valid.
+# NullPointerArithm is disabled because it only reports a false positive inside rapidjson, reached from several call sites.
+Checks: '-*,clang-analyzer-*,-clang-analyzer-optin.core.EnumCastOutOfRange,-clang-analyzer-core.NullPointerArithm'
+
+# Error on failed checks. We could just do "*" here, but this pattern means you can add checks above and not create failing builds until you want to.
+WarningsAsErrors: 'clang-analyzer-*'
+
+HeaderFilterRegex: '.*[/\\]Library[/\\](include|src)[/\\].*'
+
+# Don't step into standard library functions.
+# The motivating warning for this was the analyzer losing track of memory inside std::function,
+# so stepping in produces false leak reports wherever a large callback is copied.
+# See https://github.com/llvm/llvm-project/issues/108823
+# Xclang just means "forward this next argument to clang"
+ExtraArgs: ['-Xclang', '-analyzer-config', '-Xclang', 'c++-stdlib-inlining=false']

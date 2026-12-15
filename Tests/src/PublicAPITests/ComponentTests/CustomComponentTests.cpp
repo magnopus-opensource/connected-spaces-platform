@@ -21,6 +21,7 @@
 #include "CSP/Common/Optional.h"
 #include "CSP/Multiplayer/Components/CustomSpaceComponent.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
+#include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
 #include "CSP/Systems/SystemsManager.h"
 #include "CSP/Systems/Users/UserSystem.h"
@@ -43,7 +44,9 @@ bool RequestPredicate(const csp::systems::ResultBase& Result) { return Result.Ge
 
 CSP_PUBLIC_TEST(CSPEngine, CustomTests, SetGetCustomPropertyTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
     CustomSpaceComponent MyCustomComponent(csp::systems::SystemsManager::Get().GetLogSystem(), MySpaceEntity);
 
     const csp::common::String PropertyKey("MyPropertyKey");

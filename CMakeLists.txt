@@ -206,21 +206,24 @@ if(NOT WIN32)
   )
 endif()
 
+# MSVC options are spelled with '-' rather than '/' (cl.exe accepts both). When CMake runs clang-tidy
+# (CSP_ENABLE_CLANG_TIDY), clang-tidy silently drops every '/' option from the compile command, so it would
+# otherwise analyze without exceptions enabled or strict standard compliance.
 target_compile_options(csp-lib
   PRIVATE
     # Needed to compile EntityScriptBindings.cpp
-    $<$<CXX_COMPILER_ID:MSVC>:/bigobj>
+    $<$<CXX_COMPILER_ID:MSVC>:-bigobj>
     # strict standard compliance
-    $<$<CXX_COMPILER_ID:MSVC>:/permissive->
+    $<$<CXX_COMPILER_ID:MSVC>:-permissive->
 
     # Set warning level and exceptions for msvc
     $<$<CXX_COMPILER_ID:MSVC>:
-      /EHsc     # C++ exception handling (not added by default with Ninja generator)
-      /W4       # Sets warning level 4 (high)
-      /utf-8    # fmt asked us for this, seems like we need to explicitly opt into unicode on windows
-      /wd4251   # Allow stl members to be exported
-      /wd4996   # Function maybe unsafe warnings
-      /wd4200   # nonstandard extension: zero-sized array
+      -EHsc     # C++ exception handling (not added by default with Ninja generator)
+      -W4       # Sets warning level 4 (high)
+      -utf-8    # fmt asked us for this, seems like we need to explicitly opt into unicode on windows
+      -wd4251   # Allow stl members to be exported
+      -wd4996   # Function maybe unsafe warnings
+      -wd4200   # nonstandard extension: zero-sized array
     >
 
     $<$<CXX_COMPILER_ID:AppleClang,Clang>:
@@ -264,6 +267,24 @@ target_compile_options(csp-lib
 # https://clang.llvm.org/docs/UsersManual.html#cmdoption-fstandalone-debug
 if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
   target_compile_options(csp-lib PRIVATE $<$<CONFIG:Debug>:-fstandalone-debug>)
+endif()
+
+# ------------------------------------------------------------------------------------------------------------------
+# Clang-Tidy
+# Runs clang-tidy over every csp-lib source file as part of the normal build,
+# See cmake/clang_static_analyzer.yaml for which check categories are enabled
+option(CSP_ENABLE_CLANG_TIDY "Run clang-tidy over csp-lib as part of the build" OFF)
+
+if(CSP_ENABLE_CLANG_TIDY)
+  find_program(CSP_CLANG_TIDY_EXE NAMES clang-tidy REQUIRED)
+  message(STATUS "clang-tidy enabled for csp-lib, using ${CSP_CLANG_TIDY_EXE}")
+
+  set_target_properties(csp-lib PROPERTIES
+    CXX_CLANG_TIDY "${CSP_CLANG_TIDY_EXE};--config-file=${CMAKE_CURRENT_SOURCE_DIR}/cmake/clang_static_analyzer.yaml"
+  )
+
+  # The services sources are generated in the csp-services repository, so don't analyze them here.
+  set_source_files_properties(${CSP_SERVICES_SOURCES} PROPERTIES SKIP_LINTING ON)
 endif()
 
 target_link_options(csp-lib PRIVATE
@@ -439,14 +460,15 @@ if(BUILD_TESTING)
     COMPILE_WARNING_AS_ERROR ON
   )
 
+  # MSVC options are spelled with '-' rather than '/' so clang-tidy can see them, see csp-lib's compile options above.
   target_compile_options(csp-tests PRIVATE
     # strict standard compliance
-    $<$<CXX_COMPILER_ID:MSVC>:/permissive->
+    $<$<CXX_COMPILER_ID:MSVC>:-permissive->
 
     # Set warning level and exceptions for msvc
     $<$<CXX_COMPILER_ID:MSVC>:
-      /W4       # Sets warning level 4 (high)
-      /wd4996   # Function maybe unsafe warnings
+      -W4       # Sets warning level 4 (high)
+      -wd4996   # Function maybe unsafe warnings
     >
 
     $<$<CXX_COMPILER_ID:AppleClang,Clang>:

@@ -71,8 +71,9 @@ if(MSVC)
     )
 endif()
 
+# MSVC options are spelled with '-' rather than '/' so clang-tidy can see them, see csp-lib's compile options in the root CMakeLists.txt.
 target_compile_options(MultiplayerTestRunner PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/permissive->
+    $<$<CXX_COMPILER_ID:MSVC>:-permissive->
 
     $<$<CXX_COMPILER_ID:GNU>:
       -Wno-error=changes-meaning

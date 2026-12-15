@@ -856,19 +856,19 @@ void OnlineRealtimeEngine::RetrieveAllEntities(csp::common::EntityFetchCompleteC
 
 void OnlineRealtimeEngine::LocalDestroyAllEntities()
 {
-    LockEntityUpdate();
+    OnlineRealtimeEngine::LockEntityUpdate();
 
-    const auto NumEntities = GetNumEntities();
+    const auto NumEntities = OnlineRealtimeEngine::GetNumEntities();
 
     for (size_t i = 0; i < NumEntities; ++i)
     {
-        SpaceEntity* Entity = GetEntityByIndex(i);
+        SpaceEntity* Entity = OnlineRealtimeEngine::GetEntityByIndex(i);
 
         // We automatically invoke SignalR deletion for all transient entities that were owned by this local client
         // as these are only ever valid for a single connected session
         if (Entity->GetIsTransient() && Entity->GetOwnerId() == GetMultiplayerConnectionInstance()->GetClientId())
         {
-            DestroyEntity(Entity, [](bool /*Ok*/) { });
+            OnlineRealtimeEngine::DestroyEntity(Entity, [](bool /*Ok*/) { });
         }
         // Otherwise we clear up all all locally represented entities
         else
@@ -889,7 +889,7 @@ void OnlineRealtimeEngine::LocalDestroyAllEntities()
     PendingRemoves->clear();
     PendingIncomingUpdates->clear();
 
-    UnlockEntityUpdate();
+    OnlineRealtimeEngine::UnlockEntityUpdate();
 }
 
 void OnlineRealtimeEngine::QueueEntityUpdate(SpaceEntity* EntityToUpdate)
@@ -1346,8 +1346,12 @@ void OnlineRealtimeEngine::ProcessPendingEntityOperations()
             }
             else
             {
-                LogSystem->LogMsg(common::LogLevel::VeryVerbose,
-                    "Skipping patch send in ProcessPendingEntityOperations as not enough time has passed since the last patch");
+                if (LogSystem != nullptr)
+                {
+                    LogSystem->LogMsg(common::LogLevel::VeryVerbose,
+                        "Skipping patch send in ProcessPendingEntityOperations as not enough time has passed since the last patch");
+                }
+
                 ++it;
             }
         }
