@@ -1,0 +1,6 @@
+Checks: '-*,clang-analyzer-*'
+
+# Doing this means we report as warnings, which allows us to continue the build and get all the warnings at once.
+WarningsAsErrors: ''
+
+HeaderFilterRegex: '.*[/\\]Library[/\\](include|src)[/\\].*'

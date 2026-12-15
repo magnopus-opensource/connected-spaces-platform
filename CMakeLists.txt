@@ -266,6 +266,24 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
   target_compile_options(csp-lib PRIVATE $<$<CONFIG:Debug>:-fstandalone-debug>)
 endif()
 
+# ------------------------------------------------------------------------------------------------------------------
+# Clang-Tidy
+# Runs clang-tidy over every csp-lib source file as part of the normal build,
+# See cmake/clang_static_analyzer.yaml for which check categories are enabled
+option(CSP_ENABLE_CLANG_TIDY "Run clang-tidy over csp-lib as part of the build" OFF)
+
+if(CSP_ENABLE_CLANG_TIDY)
+  find_program(CSP_CLANG_TIDY_EXE NAMES clang-tidy REQUIRED)
+  message(STATUS "clang-tidy enabled for csp-lib, using ${CSP_CLANG_TIDY_EXE}")
+
+  set_target_properties(csp-lib PROPERTIES
+    CXX_CLANG_TIDY "${CSP_CLANG_TIDY_EXE};--config-file=${CMAKE_CURRENT_SOURCE_DIR}/cmake/clang_static_analyzer.yaml"
+  )
+
+  # The services sources are generated in the csp-services repository, so don't analyze them here.
+  set_source_files_properties(${CSP_SERVICES_SOURCES} PROPERTIES SKIP_LINTING ON)
+endif()
+
 target_link_options(csp-lib PRIVATE
   $<$<PLATFORM_ID:Emscripten>:
     -pthread
