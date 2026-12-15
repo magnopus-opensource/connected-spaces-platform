@@ -1346,8 +1346,12 @@ void OnlineRealtimeEngine::ProcessPendingEntityOperations()
             }
             else
             {
-                LogSystem->LogMsg(common::LogLevel::VeryVerbose,
-                    "Skipping patch send in ProcessPendingEntityOperations as not enough time has passed since the last patch");
+                if (LogSystem != nullptr)
+                {
+                    LogSystem->LogMsg(common::LogLevel::VeryVerbose,
+                        "Skipping patch send in ProcessPendingEntityOperations as not enough time has passed since the last patch");
+                }
+
                 ++it;
             }
         }
