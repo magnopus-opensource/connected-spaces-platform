@@ -37,8 +37,6 @@ void JsonSerializer::SerializeValue(const char* Value) { Writer.String(Value); }
 
 void JsonSerializer::SerializeValue(const csp::common::String& Value) { Writer.String(Value); }
 
-// False positive inside RapidJson
-// NOLINTNEXTLINE(clang-analyzer-core.NullPointerArithm)
 void JsonSerializer::SerializeValue(std::nullptr_t /*Value*/) { Writer.Null(); }
 
 void JsonSerializer::SerializeValue(const std::string& Value) { Writer.String(Value.c_str()); }
