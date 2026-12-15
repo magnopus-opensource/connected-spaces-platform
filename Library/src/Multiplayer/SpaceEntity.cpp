@@ -95,27 +95,6 @@ inline uint32_t CheckedUInt64ToUint32(uint64_t Value)
     return ValueAsUInt32;
 }
 
-SpaceEntity::SpaceEntity()
-    : EntitySystem(nullptr)
-    , Type(SpaceEntityType::Avatar)
-    , Id(0)
-    , IsTransferable(true)
-    , IsPersistent(true)
-    , OwnerId(0)
-    , ParentId(nullptr)
-    , Transform { { 0, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } }
-    , ThirdPartyRef("")
-    , SelectedId(0)
-    , Parent(nullptr)
-    , EntityLock(LockType::None)
-    , NextComponentId(COMPONENT_KEY_START_COMPONENTS)
-    , Script(this, nullptr, nullptr, nullptr)
-    , ScriptInterface(std::make_unique<EntityScriptInterface>(this))
-    , LogSystem(nullptr)
-    , StatePatcher(nullptr)
-{
-}
-
 SpaceEntity::SpaceEntity(
     csp::common::IRealtimeEngine* InEntitySystem, csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem)
     : EntitySystem(InEntitySystem)
