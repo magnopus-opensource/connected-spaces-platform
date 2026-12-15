@@ -20,6 +20,7 @@
 #include "TestHelpers.h"
 
 #include <gtest/gtest.h>
+#include <utility>
 
 using namespace csp::common;
 
@@ -131,6 +132,18 @@ CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringCopyAssignmentTest)
     EXPECT_NE(Instance.c_str(), OtherInstance.c_str());
 }
 
+CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringSelfCopyAssignmentTest)
+{
+    String Instance = "abcdefg";
+
+    // Assign through a reference, as assigning a variable to itself directly is a compiler warning.
+    const String& SameInstance = Instance;
+    Instance = SameInstance;
+
+    EXPECT_EQ(Instance.Length(), 7);
+    EXPECT_EQ(Instance, "abcdefg");
+}
+
 CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringBufferAssignmentTest)
 {
     const char Buffer[] = "abcdefg";
@@ -144,6 +157,36 @@ CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringBufferAssignmentTest)
     EXPECT_EQ(Instance, Buffer);
     EXPECT_NE(Instance.c_str(), nullptr);
     EXPECT_NE(Instance.c_str(), &Buffer[0]);
+}
+
+CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringSelfBufferAssignmentTest)
+{
+    String Instance = "abcdefg";
+    Instance = Instance.c_str();
+
+    EXPECT_EQ(Instance.Length(), 7);
+    EXPECT_EQ(Instance, "abcdefg");
+}
+
+CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringSelfBufferSubstringAssignmentTest)
+{
+    String Instance = "abcdefg";
+    Instance = Instance.c_str() + 2;
+
+    EXPECT_EQ(Instance.Length(), 5);
+    EXPECT_EQ(Instance, "cdefg");
+}
+
+CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringSelfMoveAssignmentTest)
+{
+    String Instance = "abcdefg";
+
+    // Assign through a reference, as moving a variable into itself directly is a compiler warning.
+    String& SameInstance = Instance;
+    Instance = std::move(SameInstance);
+
+    EXPECT_EQ(Instance.Length(), 7);
+    EXPECT_EQ(Instance, "abcdefg");
 }
 
 CSP_INTERNAL_TEST(CSPEngine, CommonStringTests, StringSplitTest)
