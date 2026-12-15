@@ -22,6 +22,9 @@ jobs:
   linux-test-build:
     uses: ./.github/workflows/linux-test-build.yml
 
+  clang-static-analysis:
+    uses: ./.github/workflows/clang-static-analysis.yml
+
   wasm:
     uses: ./.github/workflows/wasm-build.yml
     with:
