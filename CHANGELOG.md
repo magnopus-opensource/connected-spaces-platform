@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file. For compile
     - UserSystem::GetCustomerPortalUrl
     - UserSystem::GetcheckoutSessionUrl
   and associated support types.
+  
+- [NT-0] refac!: Remove SpaceEntity default constructor by @MAG-ElliotMorris
+
+  This constructor always placed the SpaceEntity into an invalid state, but was neccesary due to the legacy wrapper generator. As that has been removed, so this can be too.
 
 ### 🍰 🙌 New Features
 
@@ -59,6 +63,10 @@ All notable changes to this project will be documented in this file. For compile
 
 - [NT-0] refac: Convert fake wrapper gen interfaces to real abstract interfaces by @MAG-ElliotMorris. 
   Previously, we had faked abstract interfaces due to wrapper generator limitations, which are no longer a problem.
+  
+- [NT-0] refac: Remove error prone or incorrect code based on clang-tidy static analysis by @MAG-ElliotMorris
+
+  This makes no public API changes. Clang-tidy static analysis on all 3 major platform is now part of CI checks.
 
 ## [7.5.0]
 
