@@ -114,7 +114,6 @@ set(CSP_COMMON_PRIVATE_INCLUDES
     ${CSP_COMMON_SOURCE_DIR}/Systems/Log/LogFormat.h
     ${CSP_COMMON_SOURCE_DIR}/ThreadPool.h
     ${CSP_COMMON_SOURCE_DIR}/UUIDGenerator.h
-    ${CSP_COMMON_SOURCE_DIR}/Wrappers.h
 
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpPayload.h
     ${CSP_COMMON_SOURCE_DIR}/Web/HttpProgress.h

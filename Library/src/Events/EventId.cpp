@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 #include "Events/EventId.h"
-#include "Common/Wrappers.h"
+
+#include <cstdio>
+#include <functional>
+#include <string>
 
 namespace csp::events
 {
@@ -22,8 +25,8 @@ namespace csp::events
 EventId::EventId(const char* InEventNamespace, const char* InEventName)
 {
 #if DEBUG
-    STRNCPY(EventNamespaceDebug, sizeof(EventNamespaceDebug), InEventNamespace, sizeof(EventNamespaceDebug));
-    STRNCPY(EventNameDebug, sizeof(EventNameDebug), InEventName, sizeof(EventNameDebug));
+    std::snprintf(EventNamespaceDebug, sizeof(EventNamespaceDebug), "%s", InEventNamespace);
+    std::snprintf(EventNameDebug, sizeof(EventNameDebug), "%s", InEventName);
 #endif
 
     EventNamespace = std::hash<std::string> { }(InEventNamespace);

@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 #include "Events/Event.h"
-#include "Common/Wrappers.h"
 
+#include <cstdlib>
+#include <cstring>
 #include <map>
+#include <string>
 
 namespace csp::events
 {
@@ -93,7 +95,7 @@ private:
             size_t StringLen = strlen(InString);
             StringParam = (char*)std::malloc(StringLen + 1);
 
-            STRCPY(StringParam, StringLen + 1, InString);
+            std::memcpy(StringParam, InString, StringLen + 1);
         }
 
         EParamType ParamType;
