@@ -1021,3 +1021,133 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, OwningRealtimeE
     csp::CSPFoundation::Shutdown();
     delete RealtimeEngine;
 }
+
+namespace
+{
+mcs::ObjectMessage MakePrecacheMessage(uint64_t Id, std::optional<uint64_t> ParentId = std::nullopt, bool IsPersistent = true)
+{
+    return mcs::ObjectMessage { Id, static_cast<uint64_t>(SpaceEntityType::Object), true, IsPersistent, 1, ParentId, std::nullopt };
+}
+
+// Mocks PageObjectsInScope, serving one entry of Pages per call. An empty optional is served as an error.
+auto MakePageInvoker(std::vector<std::optional<std::vector<mcs::ObjectMessage>>> Pages, uint64_t TotalCount)
+{
+    // Shared, as gmock copies the action each time it's performed.
+    struct State
+    {
+        size_t PageIndex = 0;
+        uint64_t ExpectedSkip = 0;
+    };
+
+    return [Pages, TotalCount, Progress = std::make_shared<State>()](
+               const std::string&, const signalr::value& Params, std::function<void(const signalr::value&, std::exception_ptr)> Callback)
+    {
+        EXPECT_EQ(Params.as_array()[0].as_string(), "ScopeId");
+        EXPECT_EQ(Params.as_array()[3].as_uinteger(), Progress->ExpectedSkip);
+
+        signalr::value Response;
+        std::exception_ptr Error;
+        const auto Page = Pages.at(Progress->PageIndex++);
+
+        if (Page.has_value())
+        {
+            Progress->ExpectedSkip += Page->size();
+            SignalRSerializer Serializer;
+            Serializer.WriteValue(*Page);
+            Response = std::vector<signalr::value> { Serializer.Get(), signalr::value(TotalCount) };
+        }
+        else
+        {
+            Error = std::make_exception_ptr(std::runtime_error { "mock exception" });
+        }
+
+        Callback(Response, Error);
+        return async::make_task(std::make_tuple(Response, Error));
+    };
+}
+}
+
+// Entities should be gathered from every page, ignoring non-persistent and repeated ones, and have their hierarchy resolved.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, PrecacheFromScopeTest)
+{
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    // The child is on an earlier page than its parent.
+    EXPECT_CALL(*SignalRMock, Invoke(std::string { "PageObjectsInScope" }, ::testing::_, ::testing::_))
+        .Times(2)
+        .WillRepeatedly(MakePageInvoker({ { { MakePrecacheMessage(2, 1), MakePrecacheMessage(3, std::nullopt, false) } },
+                                            { { MakePrecacheMessage(2, 1), MakePrecacheMessage(1) } } },
+            4));
+
+    testing::MockFunction<void(SpaceEntity*)> CreatedCallback;
+    EXPECT_CALL(CreatedCallback, Call(::testing::NotNull())).Times(2);
+    Engine->SetRemoteEntityCreatedCallback(CreatedCallback.AsStdFunction());
+
+    testing::MockFunction<void(bool)> PrecachedCallback;
+    EXPECT_CALL(PrecachedCallback, Call(true)).Times(1);
+
+    EXPECT_FALSE(Engine->IsPrecached());
+    Engine->PrecacheFromScope("ScopeId", PrecachedCallback.AsStdFunction());
+    EXPECT_TRUE(Engine->IsPrecached());
+
+    EXPECT_EQ(Engine->GetNumEntities(), 2);
+    ASSERT_EQ(Engine->GetRootHierarchyEntities()->Size(), 1);
+
+    auto* Parent = Engine->FindSpaceEntityById(1);
+    auto* Child = Engine->FindSpaceEntityById(2);
+    ASSERT_NE(Parent, nullptr);
+    ASSERT_NE(Child, nullptr);
+    EXPECT_EQ(Child->GetParentEntity(), Parent);
+    EXPECT_EQ(Parent->GetChildEntities()->Size(), 1);
+}
+
+// If any page fails, no entities should be created, and the engine should be able to try again.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, PrecacheFromScopeFailureTest)
+{
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    EXPECT_CALL(*SignalRMock, Invoke).Times(2).WillRepeatedly(MakePageInvoker({ { { MakePrecacheMessage(1) } }, std::nullopt }, 2));
+
+    testing::MockFunction<void(bool)> FailedCallback;
+    EXPECT_CALL(FailedCallback, Call(false)).Times(1);
+    Engine->PrecacheFromScope("ScopeId", FailedCallback.AsStdFunction());
+
+    EXPECT_FALSE(Engine->IsPrecached());
+    EXPECT_EQ(Engine->GetNumEntities(), 0);
+
+    ::testing::Mock::VerifyAndClearExpectations(SignalRMock);
+    EXPECT_CALL(*SignalRMock, Invoke).WillOnce(MakePageInvoker({ { { MakePrecacheMessage(1) } } }, 1));
+
+    testing::MockFunction<void(bool)> SucceededCallback;
+    EXPECT_CALL(SucceededCallback, Call(true)).Times(1);
+    Engine->PrecacheFromScope("ScopeId", SucceededCallback.AsStdFunction());
+
+    EXPECT_EQ(Engine->GetNumEntities(), 1);
+}
+
+// The connection is shared with whichever space we're actually in, so a precached engine mustn't send anything over it.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, PrecachedEngineDoesNotSendTest)
+{
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+
+    // Only the precache itself.
+    EXPECT_CALL(*SignalRMock, Invoke).Times(1).WillOnce(MakePageInvoker({ { { MakePrecacheMessage(1) } } }, 1));
+    Engine->PrecacheFromScope("ScopeId", [](bool Success) { EXPECT_TRUE(Success); });
+
+    auto* Entity = Engine->FindSpaceEntityById(1);
+    ASSERT_NE(Entity, nullptr);
+
+    Entity->SetName("NewName");
+    Entity->QueueUpdate();
+    Engine->TickEntities();
+
+    auto [Created] = AWAIT(Engine.get(), CreateEntity, "Entity", SpaceTransform { }, csp::common::Optional<uint64_t> { });
+    EXPECT_EQ(Created, nullptr);
+
+    auto [Destroyed] = AWAIT(Engine.get(), DestroyEntity, Entity);
+    EXPECT_FALSE(Destroyed);
+    EXPECT_EQ(Engine->GetNumEntities(), 1);
+
+    // Can't be precached twice
+    Engine->PrecacheFromScope("ScopeId", [](bool Success) { EXPECT_FALSE(Success); });
+}

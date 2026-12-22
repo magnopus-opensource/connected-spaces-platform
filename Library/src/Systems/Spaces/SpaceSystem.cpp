@@ -451,6 +451,15 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
         return;
     }
 
+    // The fetch we do on entry doesn't know how to merge with existing entities yet, it'd duplicate all of them.
+    if (RealtimeEngine->GetRealtimeEngineType() == csp::common::RealtimeEngineType::Online
+        && static_cast<csp::multiplayer::OnlineRealtimeEngine*>(RealtimeEngine)->IsPrecached())
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, "Entering a space with a precached RealtimeEngine is not supported yet.");
+        Callback(SpaceResult(EResultCode::Failed, csp::web::EResponseCodes::ResponseBadRequest, ERequestFailureReason::None));
+        return;
+    }
+
     if (!RealtimeEngine->GetEntityFetchCompleteCallback())
     {
         // Would be better if this were a type-invariant on RealtimeEngine, rather than a function precondition, but wrapper gen dosen't let us
@@ -582,6 +591,67 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
                     CurrentSpace = { };
                     Callback(MakeInvalid<SpaceResult>());
                 }));
+}
+
+void SpaceSystem::PrecacheSpace(const String& SpaceId, csp::multiplayer::OnlineRealtimeEngine* RealtimeEngine, NullResultCallback Callback)
+{
+    if (RealtimeEngine == nullptr || !Connection.IsConnected())
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, "PrecacheSpace requires a RealtimeEngine and an established multiplayer connection.");
+        Callback(MakeInvalid<NullResult>());
+        return;
+    }
+
+    const auto OnPrecached = [Callback](bool Success)
+    {
+        Callback(Success ? NullResult(EResultCode::Success, static_cast<uint16_t>(csp::web::EResponseCodes::ResponseOK)) : MakeInvalid<NullResult>());
+    };
+
+    const auto OnScopes = [this, RealtimeEngine, Callback, OnPrecached](const ScopesResult& Result)
+    {
+        if (Result.GetResultCode() == EResultCode::InProgress)
+        {
+            return;
+        }
+
+        const auto& Scopes = Result.GetScopes();
+
+        // The server only creates a space's scope when it is first entered. Until then there can't be any entities.
+        if (Result.GetResultCode() == EResultCode::Success && Scopes.Size() == 0)
+        {
+            RealtimeEngine->PrecacheFromScope("", OnPrecached);
+            return;
+        }
+
+        // Same restriction as RegisterScopesInSpace, we only support spaces with a single global scope.
+        if (Result.GetResultCode() != EResultCode::Success || Scopes.Size() != 1 || Scopes[0].PubSubType != PubSubModelType::Global)
+        {
+            LogSystem.LogMsg(csp::common::LogLevel::Error, "PrecacheSpace: Failed to find a single global scope for the space.");
+            Callback(MakeInvalid<NullResult>());
+            return;
+        }
+
+        RealtimeEngine->PrecacheFromScope(Scopes[0].Id, OnPrecached);
+    };
+
+    GetSpace(SpaceId,
+        [this, SpaceId, Callback, OnScopes](const SpaceResult& Result)
+        {
+            if (Result.GetResultCode() == EResultCode::InProgress)
+            {
+                return;
+            }
+
+            // Check membership here, as the server responds with zero entities rather than an error if we can't access the scope.
+            if (Result.GetResultCode() != EResultCode::Success || !Result.GetSpace().UserIsKnownToSpace(AuthContext.GetLoginState().GetUserId()))
+            {
+                LogSystem.LogMsg(csp::common::LogLevel::Error, "PrecacheSpace: The space was not found, or the user is not a member of it.");
+                Callback(MakeInvalid<NullResult>());
+                return;
+            }
+
+            MultiplayerSystem->GetScopesWithoutEntering(SpaceId, OnScopes);
+        });
 }
 
 void SpaceSystem::ExitSpace(NullResultCallback Callback)

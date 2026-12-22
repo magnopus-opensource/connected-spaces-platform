@@ -62,6 +62,11 @@ namespace csp::common
 class IAuthContext;
 }
 
+namespace csp::multiplayer
+{
+class OnlineRealtimeEngine;
+}
+
 namespace csp::systems
 {
 
@@ -98,6 +103,17 @@ public:
     /// free to release the memory.
     /// @param Callback EnterSpaceResultCallback : callback when asynchronous task finishes
     CSP_ASYNC_RESULT void EnterSpace(const csp::common::String& SpaceId, csp::common::IRealtimeEngine* RealtimeEngine, SpaceResultCallback Callback);
+
+    /// @brief Populates a realtime engine with the entities of a space, without entering that space.
+    /// This can be done whilst in a different space, which is not affected.
+    /// See csp::multiplayer::OnlineRealtimeEngine::PrecacheFromScope for the limitations of a precached engine.
+    /// @warning Prototype. Passing a precached engine to EnterSpace is not supported yet, and will fail.
+    /// @param SpaceId csp::common::String : ID of the space to precache. The user must already be a member of the space.
+    /// @param RealtimeEngine csp::multiplayer::OnlineRealtimeEngine* : A newly created engine to populate. This object belongs to the caller, who
+    /// must keep it alive at least until Callback is called.
+    /// @param Callback NullResultCallback : callback when asynchronous task finishes
+    CSP_ASYNC_RESULT void PrecacheSpace(
+        const csp::common::String& SpaceId, csp::multiplayer::OnlineRealtimeEngine* RealtimeEngine, NullResultCallback Callback);
 
     /// @brief Exits the space and deregisters from the space scope.
     CSP_ASYNC_RESULT void ExitSpace(NullResultCallback Callback);

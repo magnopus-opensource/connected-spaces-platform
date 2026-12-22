@@ -26,6 +26,7 @@
 #include "CSP/Common/String.h"
 #include "CSP/Multiplayer/Components/AvatarSpaceComponent.h"
 
+#include <atomic>
 #include <chrono>
 #include <deque>
 #include <functional>
@@ -275,6 +276,26 @@ public:
     CSP_NO_EXPORT void FetchAllEntitiesAndPopulateBuffers(
         const csp::common::String& SpaceId, csp::common::EntityFetchStartedCallback FetchStartedCallback) override;
 
+    /// @brief Populates this engine with the persistent entities of a scope, without entering the space that owns it.
+    ///
+    /// The multiplayer connection's scopes are not changed, so another engine may be live in a different space while this happens.
+    /// Once precached, entities can be read but not modified: updates are dropped, entity creation and deletion fail, and scripts do not run.
+    /// Non-persistent entities, such as avatars, are not included.
+    ///
+    /// Entities are only created once every page has been fetched, so a failure leaves the engine empty and able to be precached again.
+    /// The callback set via SetRemoteEntityCreatedCallback, if any, is fired for each entity before Callback.
+    ///
+    /// @param ScopeId csp::common::String : The scope to fetch entities from. This is not a space Id, see csp::systems::SpaceSystem::PrecacheSpace.
+    /// If empty, no request is made, and the engine is precached without any entities.
+    /// @param Callback csp::multiplayer::CallbackHandler : Called with true once all entities exist, or false on failure.
+    /// @pre The engine must not have been precached already, or used to enter a space.
+    /// @pre The engine must outlive the call to Callback.
+    CSP_NO_EXPORT void PrecacheFromScope(const csp::common::String& ScopeId, CallbackHandler Callback);
+
+    /// @brief Whether this engine is precaching, or has been precached, and is therefore not connected to the space its entities belong to.
+    /// @return True if precaching or precached, false otherwise.
+    bool IsPrecached() const;
+
     /// @brief Lock a mutex that guards against any changes to the entity list.
     /// If the mutex is already locked, will wait until it is able to acquire the lock. May cause deadlocks.
     CSP_NO_EXPORT virtual void LockEntityUpdate() override;
@@ -450,6 +471,11 @@ private:
     std::function<void(const signalr::value&, std::exception_ptr)> CreateRetrieveAllEntitiesCallback(
         int Skip, csp::common::EntityFetchCompleteCallback FetchCompleteCallback);
 
+    // State accumulated across the pages of a precache.
+    struct PrecacheContext;
+    void PrecacheNextPage(const std::shared_ptr<PrecacheContext>& Context);
+    void FinishPrecache(const PrecacheContext& Context);
+
     // Calls GetEntitiesPaged to start off a paged recursive fetch of all the entities in the space
     void RetrieveAllEntities(csp::common::EntityFetchCompleteCallback FetchCompleteCallback);
 
@@ -519,6 +545,18 @@ private:
     std::chrono::milliseconds EntityPatchRate;
 
     bool EntityPatchRateLimitEnabled = true;
+
+    enum class EPrecacheState
+    {
+        Empty,
+        Precaching,
+        Precached,
+        Live
+    };
+
+    CSP_START_IGNORE
+    std::atomic<EPrecacheState> PrecacheState { EPrecacheState::Empty };
+    CSP_END_IGNORE
 
     // May not be null
     csp::multiplayer::NetworkEventBus* NetworkEventBus;

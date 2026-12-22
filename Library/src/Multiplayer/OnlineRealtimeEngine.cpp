@@ -336,6 +336,13 @@ void OnlineRealtimeEngine::CreateAvatar(const csp::common::String& Name, const c
     const csp::common::String& AvatarId, csp::multiplayer::AvatarPlayMode AvatarPlayMode, csp::multiplayer::LocomotionModel LocomotionModel,
     csp::multiplayer::EntityCreatedCallback Callback)
 {
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot create an avatar in a precached realtime engine.");
+        Callback(nullptr);
+        return;
+    }
+
     // Ask the server for an avatar Id via "GenerateObjectIds"
     RemoteGenerateNewAvatarId()
         .then(SendNewAvatarObjectMessage(Name, UserId, SpaceTransform, IsVisible, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel))
@@ -351,6 +358,13 @@ void OnlineRealtimeEngine::CreateAvatar(const csp::common::String& Name, const c
 void OnlineRealtimeEngine::CreateEntity(const csp::common::String& Name, const csp::multiplayer::SpaceTransform& SpaceTransform,
     const csp::common::Optional<uint64_t>& ParentID, csp::multiplayer::EntityCreatedCallback Callback)
 {
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot create an entity in a precached realtime engine.");
+        Callback(nullptr);
+        return;
+    }
+
     const std::function LocalIDCallback = [this, Name, SpaceTransform, ParentID, Callback, &LogSystem = this->LogSystem](
                                               const signalr::value& Result, const std::exception_ptr& Except)
     {
@@ -419,6 +433,13 @@ void OnlineRealtimeEngine::CreateEntity(const csp::common::String& Name, const c
 
 void OnlineRealtimeEngine::DestroyEntity(SpaceEntity* Entity, CallbackHandler Callback)
 {
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot destroy an entity in a precached realtime engine.");
+        Callback(false);
+        return;
+    }
+
     const auto& Children = Entity->GetChildEntities()->ToArray();
 
     const std::function LocalCallback
@@ -805,8 +826,176 @@ std::function<void(const signalr::value&, std::exception_ptr)> OnlineRealtimeEng
 void OnlineRealtimeEngine::FetchAllEntitiesAndPopulateBuffers(
     const csp::common::String&, csp::common::EntityFetchStartedCallback FetchStartedCallback)
 {
+    PrecacheState = EPrecacheState::Live;
+
     this->RetrieveAllEntities(EntityFetchCompleteCallback);
     FetchStartedCallback();
+}
+
+struct OnlineRealtimeEngine::PrecacheContext
+{
+    std::string ScopeId;
+    CallbackHandler Callback;
+    uint64_t Skip = 0;
+    std::vector<mcs::ObjectMessage> Messages;
+    std::unordered_set<uint64_t> SeenIds;
+};
+
+bool OnlineRealtimeEngine::IsPrecached() const
+{
+    const EPrecacheState State = PrecacheState;
+    return State == EPrecacheState::Precaching || State == EPrecacheState::Precached;
+}
+
+void OnlineRealtimeEngine::PrecacheFromScope(const csp::common::String& ScopeId, CallbackHandler Callback)
+{
+    if ((MultiplayerConnectionInst == nullptr) || (MultiplayerConnectionInst->GetSignalRConnection() == nullptr))
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot precache without a multiplayer connection.");
+        Callback(false);
+        return;
+    }
+
+    EPrecacheState Expected = EPrecacheState::Empty;
+
+    if (!PrecacheState.compare_exchange_strong(Expected, EPrecacheState::Precaching))
+    {
+        LogSystem->LogMsg(
+            csp::common::LogLevel::Error, "Cannot precache a realtime engine that has already been precached or used to enter a space.");
+        Callback(false);
+        return;
+    }
+
+    auto Context = std::make_shared<PrecacheContext>();
+    Context->ScopeId = ScopeId.c_str();
+    Context->Callback = std::move(Callback);
+
+    if (Context->ScopeId.empty())
+    {
+        FinishPrecache(*Context);
+        return;
+    }
+
+    PrecacheNextPage(Context);
+}
+
+void OnlineRealtimeEngine::PrecacheNextPage(const std::shared_ptr<PrecacheContext>& Context)
+{
+    // Unlike PageScopedObjects, which reads whichever scope the connection is currently in, this takes the scope explicitly.
+    const std::vector<signalr::value> Params {
+        signalr::value(Context->ScopeId),
+        signalr::value(true), // excludeClientOwned
+        signalr::value(true), // includeClientOwnedPersistentObjects
+        signalr::value(Context->Skip), // skip
+        signalr::value(ENTITY_PAGE_LIMIT), // limit
+    };
+
+    const std::function OnPage = [this, Context](const signalr::value& Result, std::exception_ptr Except)
+    {
+        const auto Fail = [this, &Context]()
+        {
+            PrecacheState = EPrecacheState::Empty;
+            Context->Callback(false);
+        };
+
+        if (!HandleException(Except, "Failed to retrieve paged entities whilst precaching."))
+        {
+            Fail();
+            return;
+        }
+
+        uint64_t NumItems = 0;
+        uint64_t ItemTotalCount = 0;
+
+        try
+        {
+            const auto& Results = Result.as_array();
+            const auto& Items = Results.at(0).as_array();
+            NumItems = Items.size();
+            ItemTotalCount = Results.at(1).as_uinteger();
+
+            for (const auto& Item : Items)
+            {
+                mcs::ObjectMessage Message;
+
+                try
+                {
+                    SignalRDeserializer Deserializer { Item };
+                    Deserializer.ReadValue(Message);
+                }
+                catch (const std::exception& Exception)
+                {
+                    // Matches CreateRemotelyRetrievedEntity, one malformed entity shouldn't stop the rest from loading.
+                    LogSystem->LogMsg(csp::common::LogLevel::Error,
+                        fmt::format("Entity {}: Failed to deserialize object message whilst precaching. Reason: {}. The entity has not been created.",
+                            Message.GetId(), Exception.what())
+                            .c_str());
+                    continue;
+                }
+
+                // Non-persistent entities (mostly avatars) belong to connected clients, and would be stale by the time we enter.
+                // The server orders pages by update time, so an entity modified between requests can be returned twice.
+                if (Message.GetIsPersistent() && Context->SeenIds.insert(Message.GetId()).second)
+                {
+                    Context->Messages.push_back(std::move(Message));
+                }
+            }
+        }
+        catch (const std::exception& Exception)
+        {
+            LogSystem->LogMsg(
+                csp::common::LogLevel::Error, fmt::format("Unexpected response whilst precaching entities. Reason: {}", Exception.what()).c_str());
+            Fail();
+            return;
+        }
+
+        Context->Skip += NumItems;
+
+        // Check for an empty page too, the total can shrink between requests.
+        if (NumItems > 0 && Context->Skip < ItemTotalCount)
+        {
+            PrecacheNextPage(Context);
+        }
+        else
+        {
+            FinishPrecache(*Context);
+        }
+    };
+
+    MultiplayerConnectionInst->GetSignalRConnection()->Invoke(
+        MultiplayerConnectionInst->GetMultiplayerHubMethods().Get(MultiplayerHubMethod::PAGE_OBJECTS_IN_SCOPE), signalr::value(Params), OnPage);
+}
+
+void OnlineRealtimeEngine::FinishPrecache(const PrecacheContext& Context)
+{
+    std::vector<SpaceEntity*> NewEntities;
+    NewEntities.reserve(Context.Messages.size());
+
+    {
+        std::scoped_lock EntitiesLocker(*EntitiesLock);
+
+        for (const auto& Message : Context.Messages)
+        {
+            auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(Message, *this, *ComponentRegistry, *ScriptSystem, *LogSystem);
+            NewEntities.push_back(PendingAdds->emplace_back(NewEntity.release()));
+        }
+
+        // Moves the entities out of PendingAdds, and resolves the hierarchy.
+        ProcessPendingEntityOperations();
+    }
+
+    // EnableEntityTick is deliberately left false, and scripts uninitialised. Those should only happen once we're in the space.
+    PrecacheState = EPrecacheState::Precached;
+
+    if (RemoteSpaceEntityCreatedCallback)
+    {
+        for (SpaceEntity* Entity : NewEntities)
+        {
+            RemoteSpaceEntityCreatedCallback(Entity);
+        }
+    }
+
+    Context.Callback(true);
 }
 
 void OnlineRealtimeEngine::LockEntityUpdate() { EntitiesLock->lock(); }
@@ -894,6 +1083,13 @@ void OnlineRealtimeEngine::LocalDestroyAllEntities()
 
 void OnlineRealtimeEngine::QueueEntityUpdate(SpaceEntity* EntityToUpdate)
 {
+    // Every engine is ticked whilst the shared connection is alive, so without this we'd send patches for a space we aren't in.
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Warning, "Entity update dropped, the realtime engine is precached and has not entered its space.");
+        return;
+    }
+
     // If we have nothing to update, don't allow a patch to be sent.
     if (!EntityToUpdate->GetStatePatcher()->HasPendingPatch())
     {

@@ -74,6 +74,11 @@ public:
     CSP_NO_EXPORT void GetScopesBySpace(const csp::common::String& SpaceId, ScopesResultCallback Callback);
     CSP_NO_EXPORT async::task<ScopesResult> GetScopesBySpace(const csp::common::String& SpaceId);
 
+    /// @brief Gets all scopes associated with the given space id, without requiring that the space has been entered.
+    /// @param SpaceId const csp::common::String& : The id of the space we want to get scopes for.
+    /// @param Callback csp::systems::ScopesResultCallback : Callback when the scopes are retrieved, or on failure.
+    CSP_NO_EXPORT void GetScopesWithoutEntering(const csp::common::String& SpaceId, ScopesResultCallback Callback);
+
     /// @brief Updates Data on a scope.
     /// Note: These functions are currently not exported, as they are only used for testing, as we haven't fully implemented scopes within csp.
     /// @param ScopeId const csp::common::String& : The id of the scope we want to update.
