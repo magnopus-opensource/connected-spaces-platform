@@ -1262,7 +1262,7 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeIntoPrecac
 
 CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeComponentsIntoPrecachedEntitiesTest)
 {
-    constexpr auto VolumeKey = static_cast<uint16_t>(AudioPropertyKeys::Volume);
+    static constexpr auto VolumeKey = static_cast<uint16_t>(AudioPropertyKeys::Volume);
     const auto Audio = [](float Volume) { return MakeMergeComponent(ComponentType::Audio, { { VolumeKey, mcs::ItemComponentData { Volume } } }); };
 
     auto Engine = MakePrecachedEngine(*SignalRMock,
