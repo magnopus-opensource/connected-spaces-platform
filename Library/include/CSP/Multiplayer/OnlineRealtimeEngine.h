@@ -35,6 +35,7 @@
 #include <mutex>
 #include <optional>
 #include <set>
+#include <vector>
 
 namespace async
 {
@@ -49,6 +50,11 @@ namespace signalr
 {
 class value;
 } // namespace signalr
+
+namespace csp::multiplayer::mcs
+{
+class ObjectMessage;
+} // namespace csp::multiplayer::mcs
 
 class CSPEngine_OnlineRealtimeEngineTests_TestErrorInRemoteGenerateNewAvatarId_Test;
 class CSPEngine_OnlineRealtimeEngineTests_TestSuccessInRemoteGenerateNewAvatarId_Test;
@@ -282,6 +288,8 @@ public:
     /// Once precached, entities can be read but not modified: updates are dropped, entity creation and deletion fail, and scripts do not run.
     /// Non-persistent entities, such as avatars, are not included.
     ///
+    /// Passing the engine to csp::systems::SpaceSystem::EnterSpace lifts those restrictions, and brings the existing entities up to date.
+    ///
     /// Entities are only created once every page has been fetched, so a failure leaves the engine empty and able to be precached again.
     /// The callback set via SetRemoteEntityCreatedCallback, if any, is fired for each entity before Callback.
     ///
@@ -295,6 +303,26 @@ public:
     /// @brief Whether this engine is precaching, or has been precached, and is therefore not connected to the space its entities belong to.
     /// @return True if precaching or precached, false otherwise.
     bool IsPrecached() const;
+
+    /// @brief Whether precaching has started, but not finished. The engine can't be used to enter a space until it has.
+    /// @return True if precaching, false otherwise.
+    CSP_NO_EXPORT bool IsPrecaching() const;
+
+    /// @brief Whether this engine is in a space, and has finished fetching its entities.
+    /// @return True if so, false otherwise.
+    CSP_NO_EXPORT bool HasFetchedEntities() const;
+
+    /// @brief Returns an engine that is in a space to being precached, so that its entities can be kept after leaving.
+    ///
+    /// Pending updates are sent, avatars and other non-persistent entities are removed, and scripts are stopped.
+    /// Destroy callbacks are fired for the removed entities, including the local avatar. All other entities are left as they were.
+    ///
+    /// Must be called before leaving the space, as the removal of the local avatar has to be sent to it.
+    /// @param Callback csp::multiplayer::CallbackHandler : Called once the server has acknowledged the removals, and it's safe to leave the space.
+    /// False if any of them failed, in which case the engine is still precached.
+    /// @pre HasFetchedEntities
+    /// @pre The multiplayer connection must no longer be delivering messages to this engine.
+    CSP_NO_EXPORT void ReturnToPrecached(CallbackHandler Callback);
 
     /// @brief Lock a mutex that guards against any changes to the entity list.
     /// If the mutex is already locked, will wait until it is able to acquire the lock. May cause deadlocks.
@@ -471,10 +499,31 @@ private:
     std::function<void(const signalr::value&, std::exception_ptr)> CreateRetrieveAllEntitiesCallback(
         int Skip, csp::common::EntityFetchCompleteCallback FetchCompleteCallback);
 
-    // State accumulated across the pages of a precache.
+    // Runs scripts, and tells the client that we're done. Called once all entities are in the engine.
+    void FinishEntityFetch(int EntityCount, const csp::common::EntityFetchCompleteCallback& FetchCompleteCallback);
+
+    CSP_START_IGNORE
+    struct FetchedEntities;
     struct PrecacheContext;
+
+    // Appends a page to OutFetched. Returns whether there are more pages, or nullopt on failure.
+    std::optional<bool> ReadEntityPage(
+        const signalr::value& Result, const std::exception_ptr& Except, bool PersistentOnly, FetchedEntities& OutFetched);
+    std::vector<SpaceEntity*> AddEntitiesFromMessages(const std::vector<const mcs::ObjectMessage*>& Messages);
+
     void PrecacheNextPage(const std::shared_ptr<PrecacheContext>& Context);
     void FinishPrecache(const PrecacheContext& Context);
+
+    // Used in place of RetrieveAllEntities when entering a space with a precached engine. Brings the existing entities up to date.
+    void FetchAndMergeNextPage(const std::shared_ptr<FetchedEntities>& Fetched, csp::common::EntityFetchCompleteCallback FetchCompleteCallback);
+    void MergeIntoPrecachedEntities(const FetchedEntities& Fetched);
+    // Fires destroy callbacks, and moves any children that aren't being removed to the root.
+    void RemoveEntitiesLocally(const std::vector<uint64_t>& Ids);
+    void ApplyChangesSincePrecache(SpaceEntity& Entity, const mcs::ObjectMessage& Old, const mcs::ObjectMessage& New);
+
+    // What the server last told us about the entities. Null unless precached.
+    std::shared_ptr<FetchedEntities> PrecachedEntities;
+    CSP_END_IGNORE
 
     // Calls GetEntitiesPaged to start off a paged recursive fetch of all the entities in the space
     void RetrieveAllEntities(csp::common::EntityFetchCompleteCallback FetchCompleteCallback);

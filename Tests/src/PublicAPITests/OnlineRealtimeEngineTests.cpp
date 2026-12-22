@@ -15,6 +15,7 @@
  */
 #include "CSP/Common/ContinuationUtils.h"
 #include "CSP/Multiplayer/Components/AudioSpaceComponent.h"
+#include "CSP/Multiplayer/Components/ScriptSpaceComponent.h"
 #include "CSP/Multiplayer/ContinuationUtils.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/Script/ScriptSystem.h"
@@ -1029,7 +1030,7 @@ mcs::ObjectMessage MakePrecacheMessage(uint64_t Id, std::optional<uint64_t> Pare
     return mcs::ObjectMessage { Id, static_cast<uint64_t>(SpaceEntityType::Object), true, IsPersistent, 1, ParentId, std::nullopt };
 }
 
-// Mocks PageObjectsInScope, serving one entry of Pages per call. An empty optional is served as an error.
+// Mocks PageObjectsInScope and PageScopedObjects, serving one entry of Pages per call. An empty optional is served as an error.
 auto MakePageInvoker(std::vector<std::optional<std::vector<mcs::ObjectMessage>>> Pages, uint64_t TotalCount)
 {
     // Shared, as gmock copies the action each time it's performed.
@@ -1042,8 +1043,14 @@ auto MakePageInvoker(std::vector<std::optional<std::vector<mcs::ObjectMessage>>>
     return [Pages, TotalCount, Progress = std::make_shared<State>()](
                const std::string&, const signalr::value& Params, std::function<void(const signalr::value&, std::exception_ptr)> Callback)
     {
-        EXPECT_EQ(Params.as_array()[0].as_string(), "ScopeId");
-        EXPECT_EQ(Params.as_array()[3].as_uinteger(), Progress->ExpectedSkip);
+        // The parameters are the same, except that PageObjectsInScope takes the scope first.
+        const auto& ParamsArray = Params.as_array();
+        const bool HasScope = ParamsArray.size() == 5;
+        if (HasScope)
+        {
+            EXPECT_EQ(ParamsArray[0].as_string(), "ScopeId");
+        }
+        EXPECT_EQ(ParamsArray[HasScope ? 3 : 2].as_uinteger(), Progress->ExpectedSkip);
 
         signalr::value Response;
         std::exception_ptr Error;
@@ -1150,4 +1157,337 @@ CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, PrecachedEngine
 
     // Can't be precached twice
     Engine->PrecacheFromScope("ScopeId", [](bool Success) { EXPECT_FALSE(Success); });
+}
+
+namespace
+{
+using MCSComponents = std::map<uint16_t, mcs::ItemComponentData>;
+
+mcs::ObjectMessage MakeMergeMessage(
+    uint64_t Id, const std::string& Name, std::optional<uint64_t> ParentId = std::nullopt, MCSComponents Components = { })
+{
+    Components[static_cast<uint16_t>(SpaceEntityComponentKey::Name)] = mcs::ItemComponentData { Name };
+    return mcs::ObjectMessage { Id, static_cast<uint64_t>(SpaceEntityType::Object), true, true, 1, ParentId, Components };
+}
+
+mcs::ItemComponentData MakeMergeComponent(ComponentType Type, MCSComponents Properties = { })
+{
+    Properties[COMPONENT_KEY_COMPONENTTYPE] = mcs::ItemComponentData { static_cast<uint64_t>(Type) };
+    return mcs::ItemComponentData { Properties };
+}
+
+std::unique_ptr<OnlineRealtimeEngine> MakePrecachedEngine(SignalRConnectionMock& SignalRMock, const std::vector<mcs::ObjectMessage>& Messages)
+{
+    std::unique_ptr<OnlineRealtimeEngine> Engine { csp::systems::SystemsManager::Get().MakeOnlineRealtimeEngine() };
+    EXPECT_CALL(SignalRMock, Invoke(std::string { "PageObjectsInScope" }, ::testing::_, ::testing::_))
+        .WillOnce(MakePageInvoker({ Messages }, Messages.size()));
+    Engine->PrecacheFromScope("ScopeId", [](bool Success) { EXPECT_TRUE(Success); });
+    EXPECT_EQ(Engine->GetNumEntities(), Messages.size());
+    return Engine;
+}
+
+// Performs the part of EnterSpace that fetches entities. During is called after the request has been made, but before there's a response.
+void EnterPrecachedEngine(
+    SignalRConnectionMock& SignalRMock, OnlineRealtimeEngine& Engine, const std::vector<std::optional<std::vector<mcs::ObjectMessage>>>& Pages,
+    uint64_t TotalCount, uint32_t ExpectedCount, const std::function<void()>& During = []() { })
+{
+    EXPECT_CALL(SignalRMock, Invoke(std::string { "PageScopedObjects" }, ::testing::_, ::testing::_))
+        .Times(static_cast<int>(Pages.size()))
+        .WillRepeatedly(
+            [During, Invoker = MakePageInvoker(Pages, TotalCount)](
+                const std::string& Method, const signalr::value& Params, std::function<void(const signalr::value&, std::exception_ptr)> Callback)
+            {
+                During();
+                return Invoker(Method, Params, Callback);
+            });
+
+    testing::MockFunction<void(uint32_t)> FetchedCallback;
+    EXPECT_CALL(FetchedCallback, Call(ExpectedCount)).Times(1);
+    Engine.SetEntityFetchCompleteCallback(FetchedCallback.AsStdFunction());
+    Engine.FetchAllEntitiesAndPopulateBuffers("SpaceId", []() { });
+
+    EXPECT_FALSE(Engine.IsPrecached());
+    ::testing::Mock::VerifyAndClearExpectations(&SignalRMock);
+}
+}
+
+// Entities should be updated in place, with callbacks only for what has changed.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeIntoPrecachedEntitiesTest)
+{
+    // Must outlive the engine, as destroying it calls the destroy callbacks.
+    std::map<uint64_t, SpaceEntity*> Before;
+    std::map<uint64_t, int> Updated;
+    std::vector<uint64_t> Destroyed;
+
+    auto Engine = MakePrecachedEngine(*SignalRMock,
+        { MakeMergeMessage(1, "Unchanged"), MakeMergeMessage(2, "Renamed"), MakeMergeMessage(3, "Moved"), MakeMergeMessage(4, "Gone"),
+            MakeMergeMessage(5, "GoneChild", 4), MakeMergeMessage(6, "Orphaned", 4) });
+
+    for (SpaceEntity* Entity : *Engine->GetAllEntities())
+    {
+        const uint64_t Id = Entity->GetId();
+        Before[Id] = Entity;
+        Entity->SetUpdateCallback([&Updated, Id](SpaceEntity*, SpaceEntityUpdateFlags Flags, csp::common::Array<ComponentUpdateInfo>&)
+            { Updated[Id] |= static_cast<int>(Flags); });
+        Entity->SetDestroyCallback([&Destroyed, Id](bool) { Destroyed.push_back(Id); });
+    }
+
+    std::vector<uint64_t> Created;
+    Engine->SetRemoteEntityCreatedCallback([&Created](SpaceEntity* Entity) { Created.push_back(Entity->GetId()); });
+
+    // Over two pages, with an entity moved underneath a new one. Order differs from the precache.
+    EnterPrecachedEngine(*SignalRMock, *Engine,
+        { { { MakeMergeMessage(3, "Moved", 7), MakeMergeMessage(6, "Orphaned"), MakeMergeMessage(2, "NewName") } },
+            { { MakeMergeMessage(1, "Unchanged"), MakeMergeMessage(7, "New") } } },
+        5, 5);
+
+    EXPECT_EQ(Created, std::vector<uint64_t> { 7 });
+    EXPECT_EQ(Destroyed, (std::vector<uint64_t> { 5, 4 })); // Children first
+    EXPECT_EQ(Updated,
+        (std::map<uint64_t, int> { { 2, static_cast<int>(UPDATE_FLAGS_NAME) }, { 3, static_cast<int>(UPDATE_FLAGS_PARENT) },
+            { 6, static_cast<int>(UPDATE_FLAGS_PARENT) } }));
+
+    EXPECT_EQ(Engine->GetNumEntities(), 5);
+    EXPECT_EQ(Engine->GetNumObjects(), 5);
+    for (const uint64_t Id : { 1, 2, 3, 6 })
+    {
+        EXPECT_EQ(Engine->FindSpaceEntityById(Id), Before[Id]);
+    }
+
+    EXPECT_EQ(Engine->FindSpaceEntityById(2)->GetName(), "NewName");
+    EXPECT_EQ(Engine->FindSpaceEntityById(3)->GetParentEntity(), Engine->FindSpaceEntityById(7));
+    EXPECT_EQ(Engine->FindSpaceEntityById(6)->GetParentEntity(), nullptr);
+    EXPECT_EQ(Engine->GetRootHierarchyEntities()->Size(), 4);
+}
+
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeComponentsIntoPrecachedEntitiesTest)
+{
+    constexpr auto VolumeKey = static_cast<uint16_t>(AudioPropertyKeys::Volume);
+    const auto Audio = [](float Volume) { return MakeMergeComponent(ComponentType::Audio, { { VolumeKey, mcs::ItemComponentData { Volume } } }); };
+
+    auto Engine = MakePrecachedEngine(*SignalRMock,
+        { MakeMergeMessage(1, "Entity", std::nullopt,
+            { { 0, Audio(0.1f) }, { 1, Audio(0.2f) }, { 2, Audio(0.3f) }, { 3, MakeMergeComponent(ComponentType::StaticModel) } }) });
+
+    SpaceEntity* Entity = Engine->FindSpaceEntityById(1);
+    ComponentBase* Unchanged = Entity->GetComponent(0);
+    ComponentBase* Changed = Entity->GetComponent(1);
+
+    std::set<uint16_t> UpdatedIds;
+    Entity->SetUpdateCallback(
+        [&UpdatedIds](SpaceEntity*, SpaceEntityUpdateFlags, csp::common::Array<ComponentUpdateInfo>& Updates)
+        {
+            for (const auto& Update : Updates)
+            {
+                UpdatedIds.insert(Update.ComponentId);
+            }
+        });
+
+    // 1 is changed, 2 is removed, 3 is replaced by a different type, and 4 is new.
+    EnterPrecachedEngine(*SignalRMock, *Engine,
+        { { { MakeMergeMessage(1, "Entity", std::nullopt, { { 0, Audio(0.1f) }, { 1, Audio(0.5f) }, { 3, Audio(0.6f) }, { 4, Audio(0.7f) } }) } } },
+        1, 1);
+
+    EXPECT_EQ(UpdatedIds, (std::set<uint16_t> { 1, 2, 3, 4 }));
+    EXPECT_EQ(Entity->GetComponents()->Size(), 4);
+    EXPECT_EQ(Entity->GetComponent(0), Unchanged);
+    EXPECT_EQ(Entity->GetComponent(1), Changed);
+    EXPECT_FALSE(Entity->GetComponents()->HasKey(2));
+
+    const std::map<uint16_t, float> ExpectedVolumes { { 0, 0.1f }, { 1, 0.5f }, { 3, 0.6f }, { 4, 0.7f } };
+    for (const auto& [Id, Volume] : ExpectedVolumes)
+    {
+        ASSERT_TRUE(Entity->GetComponents()->HasKey(Id));
+        ASSERT_EQ(Entity->GetComponent(Id)->GetComponentType(), ComponentType::Audio);
+        EXPECT_EQ(static_cast<AudioSpaceComponent*>(Entity->GetComponent(Id))->GetVolume(), Volume);
+    }
+}
+
+// A script should run once on entry, with its latest source, whether or not it has changed since the precache.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeScriptsIntoPrecachedEntitiesTest)
+{
+    // Sets the position to the number of times that the script has run, and which version of it did.
+    const auto Script = [](const std::string& Version)
+    {
+        const std::string Source = "globalThis.runs = (globalThis.runs || 0) + 1; ThisEntity.position = [globalThis.runs, " + Version + ", 0];";
+        return MakeMergeComponent(
+            ComponentType::ScriptData, { { static_cast<uint16_t>(ScriptComponentPropertyKeys::ScriptSource), mcs::ItemComponentData { Source } } });
+    };
+
+    auto Engine = MakePrecachedEngine(*SignalRMock,
+        { MakeMergeMessage(1, "E", std::nullopt, { { 0, Script("1") } }), MakeMergeMessage(2, "E", std::nullopt, { { 0, Script("1") } }),
+            MakeMergeMessage(3, "E") });
+
+    EnterPrecachedEngine(*SignalRMock, *Engine,
+        { { { MakeMergeMessage(1, "E", std::nullopt, { { 0, Script("1") } }), MakeMergeMessage(2, "E", std::nullopt, { { 0, Script("2") } }),
+            MakeMergeMessage(3, "E", std::nullopt, { { 0, Script("3") } }) } } },
+        3, 3);
+
+    // Changes made by a script are pending until they've been sent.
+    const auto GetPendingPosition = [&Engine](uint64_t Id)
+    {
+        const auto Properties = Engine->FindSpaceEntityById(Id)->GetStatePatcher()->GetDirtyProperties();
+        const auto It = Properties.find(SpaceEntityComponentKey::Position);
+        return It != Properties.end() ? It->second.GetVector3() : csp::common::Vector3 { };
+    };
+
+    EXPECT_EQ(GetPendingPosition(1), csp::common::Vector3(1.0f, 1.0f, 0.0f));
+    EXPECT_EQ(GetPendingPosition(2), csp::common::Vector3(1.0f, 2.0f, 0.0f));
+    EXPECT_EQ(GetPendingPosition(3), csp::common::Vector3(1.0f, 3.0f, 0.0f));
+}
+
+// Other clients can create, modify, and delete entities whilst we're fetching.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeWithLiveChangesTest)
+{
+    const std::vector<mcs::ObjectMessage> Precached { MakeMergeMessage(1, "Modified"), MakeMergeMessage(2, "Deleted") };
+    auto Engine = MakePrecachedEngine(*SignalRMock, Precached);
+
+    std::vector<uint64_t> Created;
+    Engine->SetRemoteEntityCreatedCallback([&Created](SpaceEntity* Entity) { Created.push_back(Entity->GetId()); });
+
+    const auto ToServerParams = [](const auto& Message)
+    {
+        SignalRSerializer Serializer;
+        Serializer.WriteValue(Message);
+        return signalr::value(std::vector<signalr::value> { Serializer.Get() });
+    };
+
+    const auto During = [&]()
+    {
+        const MCSComponents NewName { { static_cast<uint16_t>(SpaceEntityComponentKey::Name), mcs::ItemComponentData { std::string { "Live" } } } };
+        Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 1, 1, false, false, std::nullopt, NewName }));
+        Engine->OnObjectPatch(ToServerParams(mcs::ObjectPatch { 2, 1, true, false, std::nullopt, { } }));
+        Engine->OnObjectMessage(ToServerParams(MakeMergeMessage(3, "FetchedToo")));
+        Engine->OnObjectMessage(ToServerParams(MakeMergeMessage(4, "NotFetched")));
+    };
+
+    // The response is from before the modification and deletion.
+    EnterPrecachedEngine(*SignalRMock, *Engine, { { { Precached[0], Precached[1], MakeMergeMessage(3, "FetchedToo") } } }, 3, 3, During);
+
+    EXPECT_EQ(Created, (std::vector<uint64_t> { 3, 4 }));
+    EXPECT_EQ(Engine->GetNumEntities(), 3);
+    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetName(), "Live");
+    EXPECT_EQ(Engine->FindSpaceEntityById(2), nullptr);
+    EXPECT_NE(Engine->FindSpaceEntityById(3), nullptr);
+    EXPECT_NE(Engine->FindSpaceEntityById(4), nullptr);
+}
+
+// If we can't fetch everything, we shouldn't mistake what's missing for having been removed.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, MergeFailureTest)
+{
+    auto Engine = MakePrecachedEngine(*SignalRMock, { MakeMergeMessage(1, "Entity"), MakeMergeMessage(2, "Entity") });
+    EnterPrecachedEngine(*SignalRMock, *Engine, { { { MakeMergeMessage(1, "NewName") } }, std::nullopt }, 2, 0);
+
+    EXPECT_EQ(Engine->GetNumEntities(), 2);
+    EXPECT_EQ(Engine->FindSpaceEntityById(1)->GetName(), "Entity");
+}
+
+// Leaving and re-entering shouldn't be noticed by entities that haven't changed, including those with properties the server has never been told
+// about.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ReturnToPrecachedTest)
+{
+    const auto MakeTransient = [](uint64_t Id, uint64_t OwnerId)
+    { return mcs::ObjectMessage { Id, static_cast<uint64_t>(SpaceEntityType::Avatar), true, false, OwnerId, std::nullopt, std::nullopt }; };
+
+    // Only has a type, so all of its other properties are defaults. The last isn't a type that we know.
+    const MCSComponents Components { { 0, MakeMergeComponent(ComponentType::Audio) }, { 1, MakeMergeComponent(static_cast<ComponentType>(60000)) },
+        { static_cast<uint16_t>(SpaceEntityComponentKey::Position), mcs::ItemComponentData { std::vector<float> { 1.0f, 2.0f, 3.0f } } },
+        { static_cast<uint16_t>(SpaceEntityComponentKey::LockType), mcs::ItemComponentData { static_cast<uint64_t>(0) } } };
+    const std::vector<mcs::ObjectMessage> Objects { MakeMergeMessage(1, "Parent", std::nullopt, Components), MakeMergeMessage(2, "Child", 1),
+        MakeMergeMessage(3, "Renamed") };
+
+    // Must outlive the engine, as destroying it calls the destroy callbacks.
+    std::vector<uint64_t> Updated;
+    std::vector<uint64_t> Destroyed;
+
+    auto Engine = MakePrecachedEngine(*SignalRMock, Objects);
+    EXPECT_FALSE(Engine->HasFetchedEntities());
+
+    Engine->SetRemoteEntityCreatedCallback([](SpaceEntity*) { });
+    const uint64_t ClientId = csp::systems::SystemsManager::Get().GetMultiplayerConnection()->GetClientId();
+    EnterPrecachedEngine(
+        *SignalRMock, *Engine, { { { Objects[0], Objects[1], Objects[2], MakeTransient(4, ClientId), MakeTransient(5, ClientId + 1) } } }, 5, 5);
+    EXPECT_TRUE(Engine->HasFetchedEntities());
+    EXPECT_EQ(Engine->GetNumAvatars(), 2);
+
+    for (SpaceEntity* Entity : *Engine->GetAllEntities())
+    {
+        const uint64_t Id = Entity->GetId();
+        Entity->SetUpdateCallback(
+            [&Updated, Id](SpaceEntity*, SpaceEntityUpdateFlags, csp::common::Array<ComponentUpdateInfo>&) { Updated.push_back(Id); });
+        Entity->SetDestroyCallback([&Destroyed, Id](bool) { Destroyed.push_back(Id); });
+    }
+
+    // Our avatar has to be removed from the server. Hold the response, to check that it's waited for.
+    std::function<void(const signalr::value&, std::exception_ptr)> Respond;
+    EXPECT_CALL(*SignalRMock, Invoke(std::string { "SendObjectPatches" }, ::testing::_, ::testing::_))
+        .WillOnce(
+            [&Respond](const std::string&, const signalr::value&, std::function<void(const signalr::value&, std::exception_ptr)> Callback)
+            {
+                Respond = Callback;
+                return async::make_task(std::make_tuple(signalr::value { }, std::exception_ptr { }));
+            });
+
+    int NumResponses = 0;
+    Engine->ReturnToPrecached(
+        [&NumResponses](bool Success)
+        {
+            EXPECT_TRUE(Success);
+            ++NumResponses;
+        });
+    EXPECT_EQ(NumResponses, 0);
+    ASSERT_TRUE(Respond);
+    Respond(signalr::value { }, nullptr);
+    EXPECT_EQ(NumResponses, 1);
+
+    EXPECT_TRUE(Engine->IsPrecached());
+    EXPECT_FALSE(Engine->IsLeaderElectionEnabled());
+    EXPECT_EQ(std::set<uint64_t>(Destroyed.begin(), Destroyed.end()), (std::set<uint64_t> { 4, 5 }));
+    EXPECT_EQ(Destroyed.size(), 2);
+    EXPECT_EQ(Engine->GetNumEntities(), 3);
+    EXPECT_EQ(Engine->GetNumAvatars(), 0);
+
+    // Mustn't send anything whilst we're elsewhere.
+    ::testing::Mock::VerifyAndClearExpectations(SignalRMock);
+    EXPECT_CALL(*SignalRMock, Invoke).Times(0);
+    Engine->TickEntities();
+    ::testing::Mock::VerifyAndClearExpectations(SignalRMock);
+
+    EnterPrecachedEngine(*SignalRMock, *Engine, { { { Objects[0], Objects[1], MakeMergeMessage(3, "NewName") } } }, 3, 3);
+    EXPECT_EQ(Updated, std::vector<uint64_t> { 3 });
+    EXPECT_EQ(Engine->FindSpaceEntityById(3)->GetName(), "NewName");
+    EXPECT_EQ(Engine->FindSpaceEntityById(2)->GetParentEntity(), Engine->FindSpaceEntityById(1));
+    EXPECT_EQ(Destroyed.size(), 2);
+}
+
+// Scripts should stop when we leave, and start from scratch when we return.
+CSP_PUBLIC_TEST_WITH_MOCKS(CSPEngine, OnlineRealtimeEngineTests, ReturnToPrecachedScriptTest)
+{
+    const mcs::ItemComponentData Source { std::string {
+        "globalThis.runs = (globalThis.runs || 0) + 1; ThisEntity.position = [globalThis.runs, 0, 0];" } };
+    const std::vector<mcs::ObjectMessage> Messages { MakeMergeMessage(1, "Entity", std::nullopt,
+        { { 0, MakeMergeComponent(ComponentType::ScriptData, { { static_cast<uint16_t>(ScriptComponentPropertyKeys::ScriptSource), Source } }) } }) };
+
+    auto Engine = MakePrecachedEngine(*SignalRMock, Messages);
+    SpaceEntity* Entity = Engine->FindSpaceEntityById(1);
+    const auto GetPendingRuns = [Entity]()
+    {
+        const auto Properties = Entity->GetStatePatcher()->GetDirtyProperties();
+        const auto It = Properties.find(SpaceEntityComponentKey::Position);
+        return It != Properties.end() ? It->second.GetVector3().X : 0.0f;
+    };
+
+    EnterPrecachedEngine(*SignalRMock, *Engine, { Messages }, 1, 1);
+    EXPECT_EQ(GetPendingRuns(), 1.0f);
+
+    // Leave without sending the script's change, so that the server doesn't need to be mocked.
+    Entity->SetPosition(Entity->GetPosition());
+    EXPECT_EQ(GetPendingRuns(), 0.0f);
+    bool Returned = false;
+    Engine->ReturnToPrecached([&Returned](bool Success) { Returned = Success; });
+    EXPECT_TRUE(Returned);
+    EXPECT_EQ(GetPendingRuns(), 0.0f);
+
+    EnterPrecachedEngine(*SignalRMock, *Engine, { Messages }, 1, 1);
+    EXPECT_EQ(GetPendingRuns(), 1.0f);
 }
