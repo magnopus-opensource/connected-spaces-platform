@@ -22,7 +22,6 @@
 #include "CSP/Systems/SystemsManager.h"
 #include "CSP/version.h"
 #include "Common/UUIDGenerator.h"
-#include "Common/Wrappers.h"
 #include "Events/EventSystem.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
 
@@ -216,7 +215,7 @@ std::optional<std::string> LoadDeviceId()
 
     if (!FileExists(DeviceIdFilePath))
     {
-        FILE* File = FOPEN(DeviceIdFilePath.c_str(), "w");
+        FILE* File = fopen(DeviceIdFilePath.c_str(), "w");
         assert(File != nullptr);
 
         DeviceId = csp::GenerateUUID();
@@ -227,7 +226,7 @@ std::optional<std::string> LoadDeviceId()
     }
     else
     {
-        FILE* File = FOPEN(DeviceIdFilePath.c_str(), "r");
+        FILE* File = fopen(DeviceIdFilePath.c_str(), "r");
         assert(File != nullptr);
 
         char Uuid[33];

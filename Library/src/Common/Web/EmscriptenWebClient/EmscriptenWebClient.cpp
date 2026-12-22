@@ -200,7 +200,7 @@ void EmscriptenWebClient::SetFileUploadContentFromBuffer(HttpPayload* Payload, c
     Payload->WriteContent(i, Boundary, BoundaryLen);
     i += BoundaryLen;
     Payload->WriteContent(i, "--", 2);
-    i += 2;
+    // i += 2;
 }
 
 void EmscriptenWebClient::Send(HttpRequest& Request)

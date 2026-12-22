@@ -31,6 +31,16 @@
       }
     },
     {
+      "name": "debug-static-analysis",
+      "displayName": "single-config debug static (with clang static analyzer)",
+      "inherits": "conan-debug",
+      "cacheVariables": {
+        "CSP_BUILD_SHARED": "OFF",
+        "BUILD_TESTING": "OFF",
+        "CSP_ENABLE_CLANG_TIDY": "ON"
+      }
+    },
+    {
       "name": "debug-static-tests",
       "displayName": "single-config debug static (with tests)",
       "inherits": "conan-debug",
@@ -139,6 +149,11 @@
     {
       "name": "debug-static",
       "configurePreset": "debug-static",
+      "configuration": "Debug"
+    },
+    {
+      "name": "debug-static-analysis",
+      "configurePreset": "debug-static-analysis",
       "configuration": "Debug"
     },
     {

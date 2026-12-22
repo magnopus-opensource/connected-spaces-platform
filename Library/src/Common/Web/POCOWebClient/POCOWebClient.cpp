@@ -548,7 +548,7 @@ void POCOWebClient::SetFileUploadContentFromBuffer(HttpPayload* Payload, const c
     Payload->WriteContent(i, Boundary, BoundaryLen);
     i += BoundaryLen;
     Payload->WriteContent(i, "--", 2);
-    i += 2;
+    // i += 2;
 }
 
 void POCOWebClient::SetFileUploadContent(HttpPayload* Payload, Poco::Net::PartSource* Source, const char* Version)

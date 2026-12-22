@@ -206,6 +206,12 @@ String& String::swap(String& Other)
 
 String& String::operator=(const String& Rhs)
 {
+    // Self-assignment would delete the implementation we're about to clone.
+    if (this == &Rhs)
+    {
+        return *this;
+    }
+
     if (ImplPtr != nullptr)
     {
         delete (ImplPtr);
@@ -217,6 +223,12 @@ String& String::operator=(const String& Rhs)
 
 String& String::operator=(String&& Rhs)
 {
+    // Self-assignment would delete the implementation we're about to take, then null it out.
+    if (this == &Rhs)
+    {
+        return *this;
+    }
+
     if (ImplPtr != nullptr)
     {
         delete (ImplPtr);
@@ -229,12 +241,15 @@ String& String::operator=(String&& Rhs)
 
 String& String::operator=(char const* const Text)
 {
+    // Copy Text before deleting our implementation, as Text may point into our own buffer.
+    Impl* NewImpl = new Impl(Text);
+
     if (ImplPtr != nullptr)
     {
         delete (ImplPtr);
     }
 
-    ImplPtr = new Impl(Text);
+    ImplPtr = NewImpl;
     return *this;
 }
 

@@ -68,7 +68,9 @@ bool RequestPredicate(const csp::systems::ResultBase& Result) { return Result.Ge
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ApplicationOriginTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
     CustomSpaceComponent MyCustomComponent(csp::systems::SystemsManager::Get().GetLogSystem(), MySpaceEntity);
 
     csp::common::String TestApplicationOrigin = "UE::CSP";
@@ -79,7 +81,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ApplicationOriginTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, GetRemovedPropertyAssertionTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
     CustomSpaceComponent MyCustomComponent(csp::systems::SystemsManager::Get().GetLogSystem(), MySpaceEntity);
 
     const csp::common::String PropertyKey("MyPropertyKey");
@@ -94,7 +98,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, GetRemovedPropertyAssertionTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ReplacePropertyWithNewTypeTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
     CustomSpaceComponent MyCustomComponent(csp::systems::SystemsManager::Get().GetLogSystem(), MySpaceEntity);
 
     const csp::common::String PropertyKey("MyPropertyKey");
@@ -113,7 +119,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ReplacePropertyWithNewTypeTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, GetKeysPropertyAssertionTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
     CustomSpaceComponent MyCustomComponent(csp::systems::SystemsManager::Get().GetLogSystem(), MySpaceEntity);
 
     EXPECT_EQ(MyCustomComponent.GetCustomPropertyKeys().Size(), 0);
@@ -159,7 +167,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, GetKeysPropertyAssertionTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ARVisibleTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
 
     csp::common::LogSystem* LogSystem = csp::systems::SystemsManager::Get().GetLogSystem();
 
@@ -188,7 +198,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ARVisibleTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, VirtualVisibleTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
 
     csp::common::LogSystem* LogSystem = csp::systems::SystemsManager::Get().GetLogSystem();
 
@@ -217,7 +229,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, VirtualVisibleTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ThirdPartyComponentRefTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
 
     csp::common::LogSystem* LogSystem = csp::systems::SystemsManager::Get().GetLogSystem();
 
@@ -246,7 +260,9 @@ CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ThirdPartyComponentRefTest)
 
 CSP_PUBLIC_TEST(CSPEngine, ComponentTests, ComponentBaseTest)
 {
-    SpaceEntity* MySpaceEntity = new SpaceEntity();
+    auto ScriptSystem = csp::multiplayer::ScriptSystem::MakeInitialised(*csp::systems::SystemsManager::Get().GetLogSystem());
+    SpaceEntity Entity { nullptr, *ScriptSystem, csp::systems::SystemsManager::Get().GetLogSystem() };
+    SpaceEntity* MySpaceEntity = &Entity;
     CustomSpaceComponent MyCustomComponent(csp::systems::SystemsManager::Get().GetLogSystem(), MySpaceEntity);
 
     EXPECT_EQ(MyCustomComponent.GetComponentName(), "");

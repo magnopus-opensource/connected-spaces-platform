@@ -365,7 +365,7 @@ AssetSystem::AssetSystem(web::WebClient* WebClient, const csp::ServiceDefinition
 
     FileManager = new web::RemoteFileManager(WebClient, InAuthContext);
 
-    RegisterSystemCallback();
+    AssetSystem::RegisterSystemCallback();
 }
 
 AssetSystem::~AssetSystem()

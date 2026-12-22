@@ -347,7 +347,7 @@ ConversationSystemInternal::ConversationSystemInternal(systems::AssetSystem* Ass
     , SpaceSystem { SpaceSystem }
     , UserSystem { UserSystem }
 {
-    RegisterSystemCallback();
+    ConversationSystemInternal::RegisterSystemCallback();
 }
 
 ConversationSystemInternal::~ConversationSystemInternal() { }

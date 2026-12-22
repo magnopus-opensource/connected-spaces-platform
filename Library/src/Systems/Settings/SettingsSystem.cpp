@@ -807,6 +807,8 @@ void SettingsSystem::SetAvatarInfo(AvatarType InType, const String& InIdentifier
     Json.AddMember("avatarVisible", InAvatarVisible, Json.GetAllocator());
     rapidjson::StringBuffer Buffer;
     rapidjson::Writer<rapidjson::StringBuffer> Writer(Buffer);
+    // False positive inside RapidJson
+    // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
     Json.Accept(Writer);
 
     SetSettingValue("UserSettings", "AvatarInfo", Buffer.GetString(), Callback);

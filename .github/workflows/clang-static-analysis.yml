@@ -1,0 +1,84 @@
+# Runs the Clang Static Analyzer (through clang-tidy) over csp-lib, using the checks in cmake/clang_static_analyzer.yaml.
+# Findings are errors so this fails if the analyzer reports anything.
+
+
+name: Clang Static Analysis
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clang-static-analysis:
+    name: Clang static analysis (${{ matrix.platform.display_name }} Debug)
+    runs-on: ${{ matrix.platform.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - name: linux
+            display_name: Linux
+            runner: ubuntu-24.04
+            host_profile: linux_clang
+
+          - name: windows
+            display_name: Windows
+            runner: windows-2022
+            host_profile: windows_ninja
+
+          - name: macos
+            display_name: macOS
+            runner: macos-15
+            host_profile: osx_arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Ensure we fetch tags so our automatic versioning script picks up the version.
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up MSVC (Windows only)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      # The pip clang-tidy is upstream clang, which unlike Apple clang can't find the macOS SDK by itself.
+      - name: Point clang at the macOS SDK (macOS only)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          echo "SDKROOT=$(xcrun --show-sdk-path)" >> "$GITHUB_ENV"
+
+      - name: Install clang-tidy
+        shell: bash
+        run: |
+          set -euxo pipefail
+          pipx install clang-tidy==22.1.8
+          # Put pipx's apps ahead of any LLVM preinstalled on the runner, such as the one on Windows runners.
+          pipx environment --value PIPX_BIN_DIR >> "$GITHUB_PATH"
+
+      # Fail early if a different clang-tidy (e.g. one preinstalled on the runner) is first on the PATH.
+      - name: Check clang-tidy version
+        shell: bash
+        run: |
+          set -euxo pipefail
+          command -v clang-tidy
+          clang-tidy --version | grep -F 'version 22.1.8'
+
+      - name: Build with static analysis
+        uses: ./.github/actions/build-and-install
+        with:
+          host_profile: ${{ matrix.platform.host_profile }}
+          build_type: Debug
+          configure_preset: debug-static-analysis
+          build_preset: debug-static-analysis
+          output_folder: build/${{ matrix.platform.name }}-debug-static-analysis
+          build_folder: build/${{ matrix.platform.name }}-debug-static-analysis/build/Debug
+          install_prefix: install/${{ matrix.platform.name }}/debug-static-analysis

@@ -117,9 +117,6 @@ public:
     // Callback that will provide a pointer to a SpaceEntity object.
     typedef std::function<void(SpaceEntity*)> EntityCreatedCallback;
 
-    /// @brief Creates a default instance of a SpaceEntity.
-    SpaceEntity();
-
     /// @brief Creates a SpaceEntity instance using the space entity system provided.
     SpaceEntity(csp::common::IRealtimeEngine* InEntitySystem, csp::multiplayer::ScriptSystem& ScriptRunner, csp::common::LogSystem* LogSystem);
 

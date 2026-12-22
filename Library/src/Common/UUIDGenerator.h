@@ -16,9 +16,8 @@
 #pragma once
 
 #include <chrono>
-#include <iomanip>
+#include <fmt/format.h>
 #include <random>
-#include <sstream>
 #include <string>
 
 namespace csp
@@ -38,21 +37,12 @@ inline uint64_t RandInt()
 /// @return std::string
 inline std::string GenerateUUID()
 {
-    // Generate a random UUID by combining 2 64-bit unsigned integers
-    uint8_t Uuid[16];
+    // Generate a random UUID (128 bit) by combining 2 64-bit unsigned integers
+    // This gives us 32 hex characters.
+    const uint64_t High = RandInt();
+    const uint64_t Low = RandInt();
 
-    *reinterpret_cast<uint64_t*>(&Uuid[0]) = RandInt();
-    *reinterpret_cast<uint64_t*>(&Uuid[8]) = RandInt();
-
-    // Convert to hex string
-    std::ostringstream UUIDStringStream;
-    UUIDStringStream << std::hex << std::uppercase << std::setfill('0');
-
-    for (const auto uuid : Uuid)
-    {
-        UUIDStringStream << std::setw(2) << static_cast<int>(uuid);
-    }
-
-    return UUIDStringStream.str();
+    // Print both High and Low next to eachother as uppercase hex (X), taking at least 16 characters, padding with 0's
+    return fmt::format("{:016X}{:016X}", High, Low);
 }
 }; // namespace csp

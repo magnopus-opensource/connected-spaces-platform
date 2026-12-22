@@ -26,6 +26,7 @@
 #include <fmt/format.h>
 #include <stdexcept>
 #include <thread>
+#include <vector>
 
 // For the profiling stuff ... needs broken, or just removed.
 
@@ -51,7 +52,7 @@ CSPWebSocketClientPOCO::CSPWebSocketClientPOCO(
 CSPWebSocketClientPOCO::~CSPWebSocketClientPOCO()
 {
     // Block exit until receive and callback threads exits
-    Stop(nullptr);
+    CSPWebSocketClientPOCO::Stop(nullptr);
 }
 
 CSPWebSocketClientPOCO::ParsedURIInfo CSPWebSocketClientPOCO::ParseMultiplayerServiceUriEndPoint(const std::string& MultiplayerServiceUriEndpoint)
@@ -310,8 +311,7 @@ void CSPWebSocketClientPOCO::Receive(ReceiveHandler Callback)
 void CSPWebSocketClientPOCO::ReceiveThreadFunc()
 {
     bool HandshakeReceived = false;
-    auto* Buffer = (char*)std::malloc(INITIAL_BUFFER_SIZE);
-    auto CurrentBufferSize = INITIAL_BUFFER_SIZE;
+    std::vector<char> Buffer(INITIAL_BUFFER_SIZE);
     auto CurrentBufferIndex = 0;
     auto SkipWait = false;
     auto SocketPollTimeout = Poco::Timespan(1000);
@@ -342,12 +342,10 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
         if (ShouldRead)
         {
             // Resize buffer if needed
-            if (CurrentBufferIndex + RECEIVE_BLOCK_SIZE > CurrentBufferSize)
+            if (CurrentBufferIndex + RECEIVE_BLOCK_SIZE > Buffer.size())
             {
-                auto* NewBuffer = std::realloc(Buffer, CurrentBufferSize * 2);
-                Buffer = static_cast<char*>(NewBuffer);
-                CurrentBufferSize = CurrentBufferSize * 2;
-                LogSystem.LogMsg(csp::common::LogLevel::Log, fmt::format("Resizing receive buffer to {}", CurrentBufferSize).c_str());
+                Buffer.resize(Buffer.size() * 2);
+                LogSystem.LogMsg(csp::common::LogLevel::Log, fmt::format("Resizing receive buffer to {}", Buffer.size()).c_str());
             }
 
             try
@@ -364,7 +362,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
             }
             catch (const Poco::Net::InvalidSocketException& InvalidSocketEx)
             {
-                std::free(Buffer);
                 HandleReceiveError(fmt::format("InvalidSocketException during poll(). Code: {}, Message: \"{}\", DisplayText: \"{}\"",
                     InvalidSocketEx.code(), InvalidSocketEx.message(), InvalidSocketEx.displayText()));
 
@@ -372,7 +369,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
             }
             catch (const Poco::Exception& PocoEx)
             {
-                std::free(Buffer);
                 HandleReceiveError(fmt::format("Exception during poll(): {}. Code: {}, Message: \"{}\", DisplayText: \"{}\"", PocoEx.className(),
                     PocoEx.code(), PocoEx.message(), PocoEx.displayText()));
 
@@ -380,7 +376,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
             }
             catch (const std::exception& e)
             {
-                std::free(Buffer);
                 HandleReceiveError(fmt::format("std::exception during poll(): {}", e.what()));
 
                 return;
@@ -391,11 +386,10 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
 
             try
             {
-                Received = PocoWebSocket->receiveFrame(Buffer + CurrentBufferIndex, RECEIVE_BLOCK_SIZE, Flags);
+                Received = PocoWebSocket->receiveFrame(Buffer.data() + CurrentBufferIndex, RECEIVE_BLOCK_SIZE, Flags);
             }
             catch (const Poco::Net::InvalidSocketException& InvalidSocketEx)
             {
-                std::free(Buffer);
                 HandleReceiveError(fmt::format("InvalidSocketException during receiveFrame(). Code: {}, Message: \"{}\", DisplayText: \"{}\"",
                     InvalidSocketEx.code(), InvalidSocketEx.message(), InvalidSocketEx.displayText()));
 
@@ -403,7 +397,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
             }
             catch (const Poco::Exception& PocoEx)
             {
-                std::free(Buffer);
                 HandleReceiveError(fmt::format("Exception during receiveFrame(): {}. Code: {}, Message: \"{}\", DisplayText: \"{}\"",
                     PocoEx.className(), PocoEx.code(), PocoEx.message(), PocoEx.displayText()));
 
@@ -411,7 +404,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
             }
             catch (const std::exception& e)
             {
-                std::free(Buffer);
                 HandleReceiveError(fmt::format("std::exception during receiveFrame(): {}", e.what()));
 
                 return;
@@ -419,7 +411,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
 
             if (Received == 0)
             {
-                std::free(Buffer);
                 HandleReceiveError("Error: Socket closed by remote host.");
 
                 return;
@@ -429,7 +420,6 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
 
             if (Flags & Poco::Net::WebSocket::FrameOpcodes::FRAME_OP_CLOSE)
             {
-                std::free(Buffer);
                 HandleReceiveError("Error: Socket closed.");
 
                 return;
@@ -465,12 +455,12 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
                 continue;
             }
 
-            std::string CallbackMessage(Buffer, i + 1);
+            std::string CallbackMessage(Buffer.data(), i + 1);
 
             if (i < (CurrentBufferIndex - (i + 1)))
             {
                 auto Remaining = CurrentBufferIndex - (i + 1);
-                memmove(Buffer, Buffer + i + 1, Remaining);
+                memmove(Buffer.data(), Buffer.data() + i + 1, Remaining);
                 CurrentBufferIndex = Remaining;
                 ShouldRead = false;
             }
@@ -518,14 +508,14 @@ void CSPWebSocketClientPOCO::ReceiveThreadFunc()
          * TODO: Look into modifying SignalR to process byte arrays instead of strings, and re-use a buffer for holding the
          *  message to be processed
          */
-        std::string CallbackMessage(Buffer, Length + i);
+        std::string CallbackMessage(Buffer.data(), Length + i);
         ReceiveReady = false;
 
         // Move remaining data to beginning of buffer
         if (Length < CurrentBufferIndex - i)
         {
             auto Remaining = (CurrentBufferIndex - i) - Length;
-            memmove(Buffer, Buffer + Length + i, Remaining);
+            memmove(Buffer.data(), Buffer.data() + Length + i, Remaining);
             CurrentBufferIndex = Remaining;
             // If we have remaining data, we should try to process it the next time Receive is called without reading from the socket
             ShouldRead = false;
