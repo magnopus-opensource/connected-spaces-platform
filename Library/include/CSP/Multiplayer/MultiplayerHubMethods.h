@@ -37,6 +37,7 @@ enum class MultiplayerHubMethod
     GENERATE_OBJECT_IDS,
     GET_CLIENT_ID,
     PAGE_SCOPED_OBJECTS,
+    PAGE_OBJECTS_IN_SCOPE,
     RESET_SCOPES,
     SEND_EVENT_MESSAGE,
     SEND_OBJECT_MESSAGE,
@@ -66,6 +67,7 @@ struct MultiplayerHubMethodMap : public std::unordered_map<MultiplayerHubMethod,
         this->insert({ MultiplayerHubMethod::GENERATE_OBJECT_IDS, "GenerateObjectIds" });
         this->insert({ MultiplayerHubMethod::GET_CLIENT_ID, "GetClientId" });
         this->insert({ MultiplayerHubMethod::PAGE_SCOPED_OBJECTS, "PageScopedObjects" });
+        this->insert({ MultiplayerHubMethod::PAGE_OBJECTS_IN_SCOPE, "PageObjectsInScope" });
         this->insert({ MultiplayerHubMethod::RESET_SCOPES, "ResetScopes" });
         this->insert({ MultiplayerHubMethod::SEND_EVENT_MESSAGE, "SendEventMessage" });
         this->insert({ MultiplayerHubMethod::SEND_OBJECT_MESSAGE, "SendObjectMessage" });

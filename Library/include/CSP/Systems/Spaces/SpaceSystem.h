@@ -27,6 +27,7 @@
 #include "CSP/Systems/Spaces/UserRoles.h"
 #include "CSP/Systems/SystemBase.h"
 
+#include <atomic>
 #include <memory>
 #include <optional>
 
@@ -60,6 +61,11 @@ class ServiceDefinition;
 namespace csp::common
 {
 class IAuthContext;
+}
+
+namespace csp::multiplayer
+{
+class OnlineRealtimeEngine;
 }
 
 namespace csp::systems
@@ -98,6 +104,41 @@ public:
     /// free to release the memory.
     /// @param Callback EnterSpaceResultCallback : callback when asynchronous task finishes
     CSP_ASYNC_RESULT void EnterSpace(const csp::common::String& SpaceId, csp::common::IRealtimeEngine* RealtimeEngine, SpaceResultCallback Callback);
+
+    /// @brief Populates a realtime engine with the entities of a space, without entering that space.
+    /// This can be done whilst in a different space, which is not affected.
+    /// See csp::multiplayer::OnlineRealtimeEngine::PrecacheFromScope for the limitations of a precached engine.
+    ///
+    /// Once Callback has been called, the engine can be passed to EnterSpace. The existing entities are kept, and brought up to date: update, created
+    /// and destroy callbacks are only fired for entities that changed since precaching, before the engine's EntityFetchCompleteCallback.
+    /// @warning Prototype. Changes made by others whilst EnterSpace is fetching entities may be missed.
+    /// @param SpaceId csp::common::String : ID of the space to precache. The user must already be a member of the space.
+    /// @param RealtimeEngine csp::multiplayer::OnlineRealtimeEngine* : A newly created engine to populate. This object belongs to the caller, who
+    /// must keep it alive at least until Callback is called.
+    /// @param Callback NullResultCallback : callback when asynchronous task finishes
+    CSP_ASYNC_RESULT void PrecacheSpace(
+        const csp::common::String& SpaceId, csp::multiplayer::OnlineRealtimeEngine* RealtimeEngine, NullResultCallback Callback);
+
+    /// @brief Goes from the current space directly to one that has been precached, keeping the entities of both.
+    ///
+    /// The engine of the space being left goes back to being precached, see csp::multiplayer::OnlineRealtimeEngine::PrecacheFromScope. Its entities
+    /// can still be read, and it can be passed to this function again to return. Avatars, including the user's own, are removed from it, which fires
+    /// their destroy callbacks. An avatar should be created in the new space once Callback has been called.
+    ///
+    /// The precached engine is brought up to date in the same way as when passing it to EnterSpace. The engine's EntityFetchCompleteCallback is
+    /// called once that's done. If the user isn't in a space, then this is the same as calling EnterSpace.
+    ///
+    /// If this fails before the current space has been left, then nothing changes. If it fails afterwards then the user isn't in a space, which can
+    /// be checked with IsInSpace. Either engine can then be passed to EnterSpace.
+    /// @warning Prototype. See PrecacheSpace.
+    /// @param SpaceId csp::common::String : ID of the space to enter.
+    /// @param RealtimeEngine csp::multiplayer::OnlineRealtimeEngine* : Engine that has been precached with that space.
+    /// @param Callback SpaceResultCallback : callback when asynchronous task finishes
+    /// @pre The current space must have finished fetching its entities.
+    /// @pre Both engines must be kept alive until Callback has been called.
+    /// @pre EnterSpace, ExitSpace, and TransitionToSpace must not be called until Callback has been. They will fail.
+    CSP_ASYNC_RESULT void TransitionToSpace(
+        const csp::common::String& SpaceId, csp::multiplayer::OnlineRealtimeEngine* RealtimeEngine, SpaceResultCallback Callback);
 
     /// @brief Exits the space and deregisters from the space scope.
     CSP_ASYNC_RESULT void ExitSpace(NullResultCallback Callback);
@@ -459,6 +500,10 @@ private:
     csp::services::ApiBase* GroupAPI;
     csp::services::ApiBase* SpaceAPI;
     Space CurrentSpace;
+
+    CSP_START_IGNORE
+    std::atomic<bool> IsTransitioning { false };
+    CSP_END_IGNORE
 
     csp::multiplayer::MultiplayerConnection& Connection;
     systems::AssetSystem& AssetSystem;

@@ -428,6 +428,39 @@ auto SpaceSystem::FireEnterSpaceEvent(Space& OutCurrentSpace)
     };
 }
 
+namespace
+{
+    auto FetchEntities(csp::common::IRealtimeEngine* RealtimeEngine)
+    {
+        return [RealtimeEngine](const SpaceResult& SpaceResult)
+        {
+            /* Because this is external api (RealtimeEngine) we use the callback for chaining, rather than a nicer interface.
+             * Need to make sure we've finished fetching all the entities before we move on
+             *
+             * The way this works is, in OnlineRealtimeEngine we do a bunch of nested callbacks to refresh scopes,
+             * they can't be synchronous because we need to wait until one callback finishes until we can call the next one.
+             * Once that's done, we're free to request entities from the backend. It is at this point, once we have fired the
+             * entity request, that the login is free to continue.
+             * However, more generally, there are two callback points, when we've made the request, AND, when the request is finished and
+             * all the entities are fetched. We internally care about the first in order to progress the EnterSpace flow, as you
+             * can enter a space before all the entities are fetched. Clients need to know about the latter however.
+             * Via this mechanism, a realtime engine can abstractly decide if its data fetch is synchronous or not, and whether to yield
+             * back to clients before or after all entities have been fetched.
+             *
+             * If we can get rid of this refreshScopes behaviour, this all gets extremely simpler.
+             */
+            auto FinishedFetchEntitySetupEvent = std::make_shared<async::event_task<csp::systems::SpaceResult>>();
+            auto FinishedFetchEntitySetupContinuation = FinishedFetchEntitySetupEvent->get_task();
+
+            // This is what fetches the data for the space, all the assets and whatnot. Creates the space entities in the realtime engine.
+            RealtimeEngine->FetchAllEntitiesAndPopulateBuffers(SpaceResult.GetSpace().Id, [FinishedFetchEntitySetupEvent, ResultCopy = SpaceResult]()
+                { FinishedFetchEntitySetupEvent->set(ResultCopy); }); // Forward through the SpaceResult
+
+            return FinishedFetchEntitySetupContinuation;
+        };
+    }
+}
+
 /*
  * ** EnterSpace Flow **
  * GetSpace
@@ -444,9 +477,24 @@ auto SpaceSystem::FireEnterSpaceEvent(Space& OutCurrentSpace)
  */
 void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine* RealtimeEngine, SpaceResultCallback Callback)
 {
+    if (IsTransitioning)
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, "Cannot enter a space whilst transitioning between spaces.");
+        Callback(MakeInvalid<SpaceResult>());
+        return;
+    }
+
     if (RealtimeEngine == nullptr)
     {
         LogSystem.LogMsg(csp::common::LogLevel::Error, "RealtimeEngine pointer passed to EnterSpace cannot be null");
+        Callback(SpaceResult(EResultCode::Failed, csp::web::EResponseCodes::ResponseBadRequest, ERequestFailureReason::None));
+        return;
+    }
+
+    if (RealtimeEngine->GetRealtimeEngineType() == csp::common::RealtimeEngineType::Online
+        && static_cast<csp::multiplayer::OnlineRealtimeEngine*>(RealtimeEngine)->IsPrecaching())
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, "Cannot enter a space with a RealtimeEngine that is still precaching.");
         Callback(SpaceResult(EResultCode::Failed, csp::web::EResponseCodes::ResponseBadRequest, ERequestFailureReason::None));
         return;
     }
@@ -546,34 +594,7 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
     // Whether we've done an upstream online connection or just a local one, finish entering the space
     UpstreamConnectionTask
         .then(async::inline_scheduler(), FireEnterSpaceEvent(CurrentSpace)) // Neccesary?
-        .then(async::inline_scheduler(),
-            [RealtimeEngine](const SpaceResult& SpaceResult)
-            {
-                /* Because this is external api (RealtimeEngine) we use the callback for chaining, rather than a nicer interface.
-                 * Need to make sure we've finished fetching all the entities before we move on
-                 *
-                 * The way this works is, in OnlineRealtimeEngine we do a bunch of nested callbacks to refresh scopes,
-                 * they can't be synchronous because we need to wait until one callback finishes until we can call the next one.
-                 * Once that's done, we're free to request entities from the backend. It is at this point, once we have fired the
-                 * entity request, that the login is free to continue.
-                 * However, more generally, there are two callback points, when we've made the request, AND, when the request is finished and
-                 * all the entities are fetched. We internally care about the first in order to progress the EnterSpace flow, as you
-                 * can enter a space before all the entities are fetched. Clients need to know about the latter however.
-                 * Via this mechanism, a realtime engine can abstractly decide if its data fetch is synchronous or not, and whether to yield
-                 * back to clients before or after all entities have been fetched.
-                 *
-                 * If we can get rid of this refreshScopes behaviour, this all gets extremely simpler.
-                 */
-                auto FinishedFetchEntitySetupEvent = std::make_shared<async::event_task<csp::systems::SpaceResult>>();
-                auto FinishedFetchEntitySetupContinuation = FinishedFetchEntitySetupEvent->get_task();
-
-                // This is what fetches the data for the space, all the assets and whatnot. Creates the space entities in the realtime engine.
-                RealtimeEngine->FetchAllEntitiesAndPopulateBuffers(SpaceResult.GetSpace().Id,
-                    [FinishedFetchEntitySetupEvent, ResultCopy = SpaceResult]()
-                    { FinishedFetchEntitySetupEvent->set(ResultCopy); }); // Forward through the SpaceResult
-
-                return FinishedFetchEntitySetupContinuation;
-            })
+        .then(async::inline_scheduler(), FetchEntities(RealtimeEngine))
         .then(async::inline_scheduler(), systems::continuations::ReportSuccess(Callback, "Successfully entered space.", LogSystem))
         .then(async::inline_scheduler(),
             csp::common::continuations::InvokeIfExceptionInChain(LogSystem,
@@ -584,8 +605,214 @@ void SpaceSystem::EnterSpace(const String& SpaceId, csp::common::IRealtimeEngine
                 }));
 }
 
+void SpaceSystem::PrecacheSpace(const String& SpaceId, csp::multiplayer::OnlineRealtimeEngine* RealtimeEngine, NullResultCallback Callback)
+{
+    if (RealtimeEngine == nullptr || !Connection.IsConnected())
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, "PrecacheSpace requires a RealtimeEngine and an established multiplayer connection.");
+        Callback(MakeInvalid<NullResult>());
+        return;
+    }
+
+    const auto OnPrecached = [Callback](bool Success)
+    {
+        Callback(Success ? NullResult(EResultCode::Success, static_cast<uint16_t>(csp::web::EResponseCodes::ResponseOK)) : MakeInvalid<NullResult>());
+    };
+
+    const auto OnScopes = [this, RealtimeEngine, Callback, OnPrecached](const ScopesResult& Result)
+    {
+        if (Result.GetResultCode() == EResultCode::InProgress)
+        {
+            return;
+        }
+
+        const auto& Scopes = Result.GetScopes();
+
+        // The server only creates a space's scope when it is first entered. Until then there can't be any entities.
+        if (Result.GetResultCode() == EResultCode::Success && Scopes.Size() == 0)
+        {
+            RealtimeEngine->PrecacheFromScope("", OnPrecached);
+            return;
+        }
+
+        // Same restriction as RegisterScopesInSpace, we only support spaces with a single global scope.
+        if (Result.GetResultCode() != EResultCode::Success || Scopes.Size() != 1 || Scopes[0].PubSubType != PubSubModelType::Global)
+        {
+            LogSystem.LogMsg(csp::common::LogLevel::Error, "PrecacheSpace: Failed to find a single global scope for the space.");
+            Callback(MakeInvalid<NullResult>());
+            return;
+        }
+
+        RealtimeEngine->PrecacheFromScope(Scopes[0].Id, OnPrecached);
+    };
+
+    GetSpace(SpaceId,
+        [this, SpaceId, Callback, OnScopes](const SpaceResult& Result)
+        {
+            if (Result.GetResultCode() == EResultCode::InProgress)
+            {
+                return;
+            }
+
+            // Check membership here, as the server responds with zero entities rather than an error if we can't access the scope.
+            if (Result.GetResultCode() != EResultCode::Success || !Result.GetSpace().UserIsKnownToSpace(AuthContext.GetLoginState().GetUserId()))
+            {
+                LogSystem.LogMsg(csp::common::LogLevel::Error, "PrecacheSpace: The space was not found, or the user is not a member of it.");
+                Callback(MakeInvalid<NullResult>());
+                return;
+            }
+
+            MultiplayerSystem->GetScopesWithoutEntering(SpaceId, OnScopes);
+        });
+}
+
+/*
+ * ** TransitionToSpace Flow **
+ * GetSpace, AddUserToSpaceIfNecessary (Both still in the current space, which is unaffected if they fail)
+ * ReturnToPrecached (The current engine)
+ * StopListening, SetScopes, StartListening
+ * FireEnterSpaceEvent, RegisterScopesInSpace, FetchEntities (As EnterSpace does)
+ */
+void SpaceSystem::TransitionToSpace(const String& SpaceId, csp::multiplayer::OnlineRealtimeEngine* RealtimeEngine, SpaceResultCallback Callback)
+{
+    const auto Fail = [this, Callback](const char* Message)
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, Message);
+        Callback(SpaceResult(EResultCode::Failed, csp::web::EResponseCodes::ResponseBadRequest, ERequestFailureReason::None));
+    };
+
+    if (RealtimeEngine == nullptr || !RealtimeEngine->IsPrecached() || RealtimeEngine->IsPrecaching())
+    {
+        Fail("TransitionToSpace requires a RealtimeEngine that has been precached.");
+        return;
+    }
+
+    if (!RealtimeEngine->GetEntityFetchCompleteCallback())
+    {
+        Fail("The RealtimeEngine passed to TransitionToSpace has a null EntityFetchCompleteCallback.");
+        return;
+    }
+
+    if (!Connection.IsConnected())
+    {
+        Fail("TransitionToSpace requires an established multiplayer connection.");
+        return;
+    }
+
+    if (IsTransitioning.exchange(true))
+    {
+        Fail("Cannot transition whilst already transitioning between spaces.");
+        return;
+    }
+
+    auto* PreviousEngine = Connection.GetOnlineRealtimeEngine();
+
+    if (!IsInSpace() || PreviousEngine == nullptr)
+    {
+        IsTransitioning = false;
+        EnterSpace(SpaceId, RealtimeEngine, Callback);
+        return;
+    }
+
+    // The rest of the fetch would otherwise be answered with the entities of the new space.
+    if (!PreviousEngine->HasFetchedEntities())
+    {
+        IsTransitioning = false;
+        Fail("Cannot transition until the current space has finished fetching its entities.");
+        return;
+    }
+
+    auto HasLeft = std::make_shared<bool>(false);
+
+    const auto OnFailed = [this, HasLeft, Callback]()
+    {
+        if (*HasLeft)
+        {
+            Connection.SetOnlineRealtimeEngine(nullptr);
+            CurrentSpace = { };
+        }
+
+        IsTransitioning = false;
+        Callback(MakeInvalid<SpaceResult>());
+    };
+
+    GetSpace(SpaceId)
+        .then(async::inline_scheduler(),
+            systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
+                "SpaceSystem::TransitionToSpace, successfully discovered space.",
+                "Failed to transition. The space was not found, or the user does not have permission to discover it.", { }, { }, { }, LogSystem))
+        .then(async::inline_scheduler(), AddUserToSpaceIfNecessary(Callback, *this))
+        .then(async::inline_scheduler(),
+            systems::continuations::AssertRequestSuccessOrErrorFromResult<SpaceResult>(
+                "SpaceSystem::TransitionToSpace, successfully added user to space (if not already added).",
+                "Failed to transition. AddUserToSpace returned unexpected failure.", { }, { }, { }, LogSystem))
+        .then(async::inline_scheduler(),
+            [this, PreviousEngine, RealtimeEngine, SpaceId, HasLeft](const SpaceResult& Result)
+            {
+                *HasLeft = true;
+                Connection.SetOnlineRealtimeEngine(nullptr);
+
+                // The server applies patches to whichever space we're in when they arrive, so wait for our avatar to be removed before leaving.
+                auto ReturnedEvent = std::make_shared<async::event_task<void>>();
+                auto ReturnedTask = ReturnedEvent->get_task();
+                PreviousEngine->ReturnToPrecached(
+                    [this, ReturnedEvent](bool Success)
+                    {
+                        if (!Success)
+                        {
+                            // The server removes it eventually, not worth stopping for.
+                            LogSystem.LogMsg(csp::common::LogLevel::Warning, "Failed to remove all avatars from the space being left.");
+                        }
+
+                        ReturnedEvent->set();
+                    });
+
+                return ReturnedTask.then(async::inline_scheduler(), [this]() { return Connection.StopListening(); })
+                    .then(async::inline_scheduler(), multiplayer::continuations::UnwrapSignalRResultOrThrow<false>())
+                    .then(async::inline_scheduler(), [this, SpaceId]() { return Connection.SetScopes(SpaceId); })
+                    .then(async::inline_scheduler(), multiplayer::continuations::UnwrapSignalRResultOrThrow<false>())
+                    .then(async::inline_scheduler(),
+                        [this, RealtimeEngine]()
+                        {
+                            // Only now can we be sure that messages aren't from the previous space.
+                            Connection.SetOnlineRealtimeEngine(RealtimeEngine);
+                            return Connection.StartListening();
+                        })
+                    .then(async::inline_scheduler(), multiplayer::continuations::UnwrapSignalRResultOrThrow<false>())
+                    .then(async::inline_scheduler(),
+                        [this, Result]()
+                        {
+                            events::Event* ExitSpaceEvent = events::EventSystem::Get().AllocateEvent(events::SPACESYSTEM_EXIT_SPACE_EVENT_ID);
+                            ExitSpaceEvent->AddString("SpaceId", CurrentSpace.Id);
+                            events::EventSystem::Get().EnqueueEvent(ExitSpaceEvent);
+                            return Result;
+                        });
+            })
+        .then(async::inline_scheduler(), FireEnterSpaceEvent(CurrentSpace))
+        .then(async::inline_scheduler(), RegisterScopesInSpace(RealtimeEngine))
+        .then(async::inline_scheduler(), FetchEntities(RealtimeEngine))
+        .then(async::inline_scheduler(),
+            [this](const SpaceResult& Result)
+            {
+                IsTransitioning = false;
+                return Result;
+            })
+        .then(async::inline_scheduler(), systems::continuations::ReportSuccess(Callback, "Successfully transitioned to space.", LogSystem))
+        .then(async::inline_scheduler(),
+            csp::common::continuations::InvokeIfExceptionInChain(
+                LogSystem, [OnFailed](const csp::common::continuations::ExpectedExceptionBase&) { OnFailed(); },
+                [OnFailed](const std::exception&) { OnFailed(); }));
+}
+
 void SpaceSystem::ExitSpace(NullResultCallback Callback)
 {
+    if (IsTransitioning)
+    {
+        LogSystem.LogMsg(csp::common::LogLevel::Error, "Cannot exit a space whilst transitioning between spaces.");
+        INVOKE_IF_NOT_NULL(Callback, MakeInvalid<NullResult>());
+        return;
+    }
+
     LogFormat(LogSystem, csp::common::LogLevel::Log, "Exiting Space {}", CurrentSpace.Name.c_str());
 
     // As the user is exiting the space, we now clear all scopes that they are registered to.

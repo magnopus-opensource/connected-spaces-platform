@@ -23,6 +23,7 @@
 #include "CSP/Common/Systems/Log/LogSystem.h"
 #include "CSP/Common/fmt_Formatters.h"
 #include "CSP/Multiplayer/Components/AvatarSpaceComponent.h"
+#include "CSP/Multiplayer/Components/ScriptSpaceComponent.h"
 #include "CSP/Multiplayer/ContinuationUtils.h"
 #include "CSP/Multiplayer/MultiPlayerConnection.h"
 #include "CSP/Multiplayer/NetworkEventBus.h"
@@ -30,11 +31,13 @@
 #include "CSP/Multiplayer/Script/EntityScriptMessages.h"
 #include "CSP/Multiplayer/Script/ScriptSystem.h"
 #include "CSP/Multiplayer/SpaceEntity.h"
+#include "Common/Convert.h"
 #include "Events/EventListener.h"
 #include "Events/EventSystem.h"
 #include "MCS/MCSTypes.h"
 #include "Multiplayer/ComponentSchemaRegistry.h"
 #include "Multiplayer/Election/ScopeLeadershipManager.h"
+#include "Multiplayer/MCSComponentPacker.h"
 #include "Multiplayer/MultiplayerConstants.h"
 #include "Multiplayer/RealtimeEngineUtils.h"
 #include "Multiplayer/Script/EntityScriptBinding.h"
@@ -49,11 +52,13 @@
 #include "Multiplayer/SignalR/POCOSignalRClient/POCOSignalRClient.h"
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <exception>
 #include <fmt/format.h>
 #include <iostream>
 #include <map>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 
@@ -336,6 +341,13 @@ void OnlineRealtimeEngine::CreateAvatar(const csp::common::String& Name, const c
     const csp::common::String& AvatarId, csp::multiplayer::AvatarPlayMode AvatarPlayMode, csp::multiplayer::LocomotionModel LocomotionModel,
     csp::multiplayer::EntityCreatedCallback Callback)
 {
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot create an avatar in a precached realtime engine.");
+        Callback(nullptr);
+        return;
+    }
+
     // Ask the server for an avatar Id via "GenerateObjectIds"
     RemoteGenerateNewAvatarId()
         .then(SendNewAvatarObjectMessage(Name, UserId, SpaceTransform, IsVisible, AvatarId, AvatarState, AvatarPlayMode, LocomotionModel))
@@ -351,6 +363,13 @@ void OnlineRealtimeEngine::CreateAvatar(const csp::common::String& Name, const c
 void OnlineRealtimeEngine::CreateEntity(const csp::common::String& Name, const csp::multiplayer::SpaceTransform& SpaceTransform,
     const csp::common::Optional<uint64_t>& ParentID, csp::multiplayer::EntityCreatedCallback Callback)
 {
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot create an entity in a precached realtime engine.");
+        Callback(nullptr);
+        return;
+    }
+
     const std::function LocalIDCallback = [this, Name, SpaceTransform, ParentID, Callback, &LogSystem = this->LogSystem](
                                               const signalr::value& Result, const std::exception_ptr& Except)
     {
@@ -419,6 +438,13 @@ void OnlineRealtimeEngine::CreateEntity(const csp::common::String& Name, const c
 
 void OnlineRealtimeEngine::DestroyEntity(SpaceEntity* Entity, CallbackHandler Callback)
 {
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot destroy an entity in a precached realtime engine.");
+        Callback(false);
+        return;
+    }
+
     const auto& Children = Entity->GetChildEntities()->ToArray();
 
     const std::function LocalCallback
@@ -759,54 +785,625 @@ std::function<void(const signalr::value&, std::exception_ptr)> OnlineRealtimeEng
         }
         else
         {
-            std::scoped_lock EntitiesLocker(*EntitiesLock);
-            // Ensure entity list is up to date
-            ProcessPendingEntityOperations();
-
-            RealtimeEngineUtils::InitialiseEntityScripts(Entities);
-            EnableEntityTick = true;
-
-            // This is a suboptimal fix. We shouldn't be doing much of the things we do here. Remember this is the
-            // "Space has finished hydrating" call, when all the assets have been fetched. You can be in a space
-            // and moving around before this.
-            // Without this lock, calling "DisableLeadershipElection" after entering a space creates a race condition.
-            // As this function can be called at any point after entering a space.
-
-            std::scoped_lock LeaderElectionLocker(LeadershipElectionLock);
-
-            if (IsLeaderElectionEnabled())
-            {
-                // For server-side leader election, we want to listen for script run requests from other clients.
-                // We will receive these if we are the leader and another client modifies a script or sends an event.
-                this->NetworkEventBus->ListenCustomNetworkEvent("CSPInternal::ScriptEvent", RemoteRunScriptMessage,
-                    [this](const csp::common::NetworkEventData& EventData) { this->OnRemoteRunScriptEvent(EventData.EventValues); });
-
-                if (ScriptSystemReadyCallback)
-                {
-                    ScriptSystemReadyCallback(true);
-                }
-            }
-            else
-            {
-                // Leader election not enabled, set ourselves as the script owner.
-                RealtimeEngineUtils::DetermineScriptOwners(Entities, GetMultiplayerConnectionInstance()->GetClientId());
-            }
-
-            if (FetchCompleteCallback)
-            {
-                FetchCompleteCallback(CurrentEntityCount);
-            }
+            FinishEntityFetch(CurrentEntityCount, FetchCompleteCallback);
         }
     };
 
     return Callback;
 };
 
+void OnlineRealtimeEngine::FinishEntityFetch(int EntityCount, const csp::common::EntityFetchCompleteCallback& FetchCompleteCallback)
+{
+    std::scoped_lock EntitiesLocker(*EntitiesLock);
+    // Ensure entity list is up to date
+    ProcessPendingEntityOperations();
+
+    RealtimeEngineUtils::InitialiseEntityScripts(Entities);
+    EnableEntityTick = true;
+
+    // This is a suboptimal fix. We shouldn't be doing much of the things we do here. Remember this is the
+    // "Space has finished hydrating" call, when all the assets have been fetched. You can be in a space
+    // and moving around before this.
+    // Without this lock, calling "DisableLeadershipElection" after entering a space creates a race condition.
+    // As this function can be called at any point after entering a space.
+
+    std::scoped_lock LeaderElectionLocker(LeadershipElectionLock);
+
+    if (IsLeaderElectionEnabled())
+    {
+        // For server-side leader election, we want to listen for script run requests from other clients.
+        // We will receive these if we are the leader and another client modifies a script or sends an event.
+        this->NetworkEventBus->ListenCustomNetworkEvent("CSPInternal::ScriptEvent", RemoteRunScriptMessage,
+            [this](const csp::common::NetworkEventData& EventData) { this->OnRemoteRunScriptEvent(EventData.EventValues); });
+
+        if (ScriptSystemReadyCallback)
+        {
+            ScriptSystemReadyCallback(true);
+        }
+    }
+    else
+    {
+        // Leader election not enabled, set ourselves as the script owner.
+        RealtimeEngineUtils::DetermineScriptOwners(Entities, GetMultiplayerConnectionInstance()->GetClientId());
+    }
+
+    if (FetchCompleteCallback)
+    {
+        FetchCompleteCallback(EntityCount);
+    }
+}
+
 void OnlineRealtimeEngine::FetchAllEntitiesAndPopulateBuffers(
     const csp::common::String&, csp::common::EntityFetchStartedCallback FetchStartedCallback)
 {
-    this->RetrieveAllEntities(EntityFetchCompleteCallback);
+    if (PrecacheState.exchange(EPrecacheState::Live) == EPrecacheState::Precached)
+    {
+        FetchAndMergeNextPage(std::make_shared<FetchedEntities>(), EntityFetchCompleteCallback);
+    }
+    else
+    {
+        this->RetrieveAllEntities(EntityFetchCompleteCallback);
+    }
+
     FetchStartedCallback();
+}
+
+// Entities accumulated across the pages of a fetch.
+struct OnlineRealtimeEngine::FetchedEntities
+{
+    uint64_t Skip = 0;
+    std::vector<mcs::ObjectMessage> Messages;
+    std::unordered_set<uint64_t> SeenIds;
+};
+
+struct OnlineRealtimeEngine::PrecacheContext
+{
+    std::string ScopeId;
+    CallbackHandler Callback;
+    std::shared_ptr<FetchedEntities> Fetched = std::make_shared<FetchedEntities>();
+};
+
+bool OnlineRealtimeEngine::IsPrecached() const
+{
+    const EPrecacheState State = PrecacheState;
+    return State == EPrecacheState::Precaching || State == EPrecacheState::Precached;
+}
+
+bool OnlineRealtimeEngine::IsPrecaching() const { return PrecacheState == EPrecacheState::Precaching; }
+
+void OnlineRealtimeEngine::PrecacheFromScope(const csp::common::String& ScopeId, CallbackHandler Callback)
+{
+    if ((MultiplayerConnectionInst == nullptr) || (MultiplayerConnectionInst->GetSignalRConnection() == nullptr))
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Error, "Cannot precache without a multiplayer connection.");
+        Callback(false);
+        return;
+    }
+
+    EPrecacheState Expected = EPrecacheState::Empty;
+
+    if (!PrecacheState.compare_exchange_strong(Expected, EPrecacheState::Precaching))
+    {
+        LogSystem->LogMsg(
+            csp::common::LogLevel::Error, "Cannot precache a realtime engine that has already been precached or used to enter a space.");
+        Callback(false);
+        return;
+    }
+
+    auto Context = std::make_shared<PrecacheContext>();
+    Context->ScopeId = ScopeId.c_str();
+    Context->Callback = std::move(Callback);
+
+    if (Context->ScopeId.empty())
+    {
+        FinishPrecache(*Context);
+        return;
+    }
+
+    PrecacheNextPage(Context);
+}
+
+std::optional<bool> OnlineRealtimeEngine::ReadEntityPage(
+    const signalr::value& Result, const std::exception_ptr& Except, bool PersistentOnly, FetchedEntities& OutFetched)
+{
+    if (!HandleException(Except, "Failed to retrieve paged entities."))
+    {
+        return std::nullopt;
+    }
+
+    try
+    {
+        const auto& Results = Result.as_array();
+        const auto& Items = Results.at(0).as_array();
+        const uint64_t ItemTotalCount = Results.at(1).as_uinteger();
+
+        for (const auto& Item : Items)
+        {
+            mcs::ObjectMessage Message;
+
+            try
+            {
+                SignalRDeserializer Deserializer { Item };
+                Deserializer.ReadValue(Message);
+            }
+            catch (const std::exception& Exception)
+            {
+                // Matches CreateRemotelyRetrievedEntity, one malformed entity shouldn't stop the rest from loading.
+                LogSystem->LogMsg(csp::common::LogLevel::Error,
+                    fmt::format(
+                        "Entity {}: Failed to deserialize object message, the source data is malformed. Reason: {}. The entity has been ignored.",
+                        Message.GetId(), Exception.what())
+                        .c_str());
+                continue;
+            }
+
+            // The server orders pages by update time, so an entity modified between requests can be returned twice.
+            if ((Message.GetIsPersistent() || !PersistentOnly) && OutFetched.SeenIds.insert(Message.GetId()).second)
+            {
+                OutFetched.Messages.push_back(std::move(Message));
+            }
+        }
+
+        OutFetched.Skip += Items.size();
+
+        // Check for an empty page too, the total can shrink between requests.
+        return !Items.empty() && OutFetched.Skip < ItemTotalCount;
+    }
+    catch (const std::exception& Exception)
+    {
+        LogSystem->LogMsg(
+            csp::common::LogLevel::Error, fmt::format("Unexpected response whilst fetching entities. Reason: {}", Exception.what()).c_str());
+        return std::nullopt;
+    }
+}
+
+void OnlineRealtimeEngine::PrecacheNextPage(const std::shared_ptr<PrecacheContext>& Context)
+{
+    // Unlike PageScopedObjects, which reads whichever scope the connection is currently in, this takes the scope explicitly.
+    const std::vector<signalr::value> Params {
+        signalr::value(Context->ScopeId),
+        signalr::value(true), // excludeClientOwned
+        signalr::value(true), // includeClientOwnedPersistentObjects
+        signalr::value(Context->Fetched->Skip), // skip
+        signalr::value(ENTITY_PAGE_LIMIT), // limit
+    };
+
+    const std::function OnPage = [this, Context](const signalr::value& Result, std::exception_ptr Except)
+    {
+        // Non-persistent entities (mostly avatars) belong to connected clients, and would be stale by the time we enter.
+        const std::optional<bool> HasMore = ReadEntityPage(Result, Except, true, *Context->Fetched);
+
+        if (!HasMore.has_value())
+        {
+            PrecacheState = EPrecacheState::Empty;
+            Context->Callback(false);
+        }
+        else if (*HasMore)
+        {
+            PrecacheNextPage(Context);
+        }
+        else
+        {
+            FinishPrecache(*Context);
+        }
+    };
+
+    MultiplayerConnectionInst->GetSignalRConnection()->Invoke(
+        MultiplayerConnectionInst->GetMultiplayerHubMethods().Get(MultiplayerHubMethod::PAGE_OBJECTS_IN_SCOPE), signalr::value(Params), OnPage);
+}
+
+std::vector<SpaceEntity*> OnlineRealtimeEngine::AddEntitiesFromMessages(const std::vector<const mcs::ObjectMessage*>& Messages)
+{
+    std::vector<SpaceEntity*> NewEntities;
+    NewEntities.reserve(Messages.size());
+
+    std::scoped_lock EntitiesLocker(*EntitiesLock);
+
+    for (const auto* Message : Messages)
+    {
+        auto NewEntity = SpaceEntityStatePatcher::NewFromObjectMessage(*Message, *this, *ComponentRegistry, *ScriptSystem, *LogSystem);
+        NewEntities.push_back(PendingAdds->emplace_back(NewEntity.release()));
+    }
+
+    // Moves the entities out of PendingAdds, and resolves the hierarchy.
+    ProcessPendingEntityOperations();
+
+    return NewEntities;
+}
+
+void OnlineRealtimeEngine::FinishPrecache(const PrecacheContext& Context)
+{
+    std::vector<const mcs::ObjectMessage*> Messages;
+    for (const auto& Message : Context.Fetched->Messages)
+    {
+        Messages.push_back(&Message);
+    }
+
+    const std::vector<SpaceEntity*> NewEntities = AddEntitiesFromMessages(Messages);
+
+    // Kept so that we can tell what has changed when we enter the space.
+    PrecachedEntities = Context.Fetched;
+
+    // EnableEntityTick is deliberately left false, and scripts uninitialised. Those should only happen once we're in the space.
+    PrecacheState = EPrecacheState::Precached;
+
+    if (RemoteSpaceEntityCreatedCallback)
+    {
+        for (SpaceEntity* Entity : NewEntities)
+        {
+            RemoteSpaceEntityCreatedCallback(Entity);
+        }
+    }
+
+    Context.Callback(true);
+}
+
+void OnlineRealtimeEngine::FetchAndMergeNextPage(
+    const std::shared_ptr<FetchedEntities>& Fetched, csp::common::EntityFetchCompleteCallback FetchCompleteCallback)
+{
+    const std::function OnPage = [this, Fetched, FetchCompleteCallback](const signalr::value& Result, std::exception_ptr Except)
+    {
+        const std::optional<bool> HasMore = ReadEntityPage(Result, Except, false, *Fetched);
+
+        if (!HasMore.has_value())
+        {
+            // Same as when entering without a precache. The precached entities are left as they were.
+            FetchCompleteCallback(0);
+        }
+        else if (*HasMore)
+        {
+            FetchAndMergeNextPage(Fetched, FetchCompleteCallback);
+        }
+        else
+        {
+            MergeIntoPrecachedEntities(*Fetched);
+            FinishEntityFetch(static_cast<int>(Fetched->Messages.size()), FetchCompleteCallback);
+        }
+    };
+
+    GetEntitiesPaged(static_cast<int>(Fetched->Skip), ENTITY_PAGE_LIMIT, OnPage);
+}
+
+/*
+ * PROTOTYPE LIMITATIONS. Both need something in the space to change during the fetch, and are corrected by re-entering:
+ *  - Live patches aren't queued until the merge is done. If one arrives after its entity's page was read, but the page contained some other change
+ *    from the precache, then the older page is applied over the top of it. The entity is stale until it's next modified.
+ *  - The server orders pages by update time, so modifying entities can cause others to be missed between pages. We'll wrongly remove those. To be
+ *    sure that an entity has gone, we'd have to fetch again.
+ */
+void OnlineRealtimeEngine::MergeIntoPrecachedEntities(const FetchedEntities& Fetched)
+{
+    std::scoped_lock EntitiesLocker(*EntitiesLock);
+
+    // Include anything that arrived live during the fetch.
+    ProcessPendingEntityOperations();
+
+    const std::shared_ptr<FetchedEntities> Precached = std::exchange(PrecachedEntities, nullptr);
+    std::unordered_map<uint64_t, const mcs::ObjectMessage*> PrecachedMessages;
+    for (const auto& Message : Precached->Messages)
+    {
+        PrecachedMessages.emplace(Message.GetId(), &Message);
+    }
+
+    // 1. Add new entities. First, as existing entities may have been moved underneath them.
+    std::vector<const mcs::ObjectMessage*> NewMessages;
+    for (const auto& Message : Fetched.Messages)
+    {
+        // If we already have the entity, then it was created live. If it was precached but we don't have it, then it was deleted live.
+        if (PrecachedMessages.count(Message.GetId()) == 0 && FindSpaceEntityById(Message.GetId()) == nullptr)
+        {
+            NewMessages.push_back(&Message);
+        }
+    }
+
+    for (SpaceEntity* Entity : AddEntitiesFromMessages(NewMessages))
+    {
+        FireRemoteSpaceEntityCreatedCallback(Entity, RemoteSpaceEntityCreatedCallback, *LogSystem);
+    }
+
+    // 2. Update entities that have changed. Nothing is called for those that haven't, so clients have no reason to touch them.
+    for (const auto& Message : Fetched.Messages)
+    {
+        const auto PrecachedIt = PrecachedMessages.find(Message.GetId());
+        SpaceEntity* Entity = FindSpaceEntityById(Message.GetId());
+
+        if (PrecachedIt != PrecachedMessages.end() && Entity != nullptr && !(Message == *PrecachedIt->second))
+        {
+            ApplyChangesSincePrecache(*Entity, *PrecachedIt->second, Message);
+        }
+    }
+
+    // 3. Remove entities that have gone. Only those that were precached, as avatars or other entities may have been created since we entered.
+    std::vector<uint64_t> RemovedIds;
+    for (const auto& Message : Precached->Messages)
+    {
+        if (Fetched.SeenIds.count(Message.GetId()) == 0)
+        {
+            RemovedIds.push_back(Message.GetId());
+        }
+    }
+
+    RemoveEntitiesLocally(RemovedIds);
+}
+
+void OnlineRealtimeEngine::RemoveEntitiesLocally(const std::vector<uint64_t>& Ids)
+{
+    std::scoped_lock EntitiesLocker(*EntitiesLock);
+
+    std::vector<std::pair<size_t, uint64_t>> DepthsAndIds;
+    for (const uint64_t Id : Ids)
+    {
+        if (const SpaceEntity* Entity = FindSpaceEntityById(Id))
+        {
+            size_t Depth = 0;
+            for (const SpaceEntity* Parent = Entity->GetParentEntity(); Parent != nullptr; Parent = Parent->GetParentEntity())
+            {
+                ++Depth;
+            }
+
+            DepthsAndIds.emplace_back(Depth, Id);
+        }
+    }
+
+    // Deepest first, so that we never delete an entity that a child still points to.
+    std::sort(DepthsAndIds.begin(), DepthsAndIds.end(), std::greater<> { });
+
+    for (const auto& [Depth, Id] : DepthsAndIds)
+    {
+        if (SpaceEntity* Entity = FindSpaceEntityById(Id))
+        {
+            // Any children left at this point aren't being removed, move them to the root as DestroyEntity does.
+            RealtimeEngineUtils::LocalProcessChildUpdates(*this, RootHierarchyEntities, Entity);
+            LocalDestroyEntity(Entity);
+            ProcessPendingEntityOperations();
+        }
+    }
+}
+
+bool OnlineRealtimeEngine::HasFetchedEntities() const { return PrecacheState == EPrecacheState::Live && EnableEntityTick; }
+
+void OnlineRealtimeEngine::ReturnToPrecached(CallbackHandler Callback)
+{
+    std::vector<SpaceEntity*> OwnedEntities;
+    std::vector<uint64_t> OtherIds;
+
+    // Counts the removals that we're waiting on, plus one for this function.
+    auto NumPending = std::make_shared<std::atomic<size_t>>(1);
+    auto AllSucceeded = std::make_shared<std::atomic<bool>>(true);
+    const auto OnRemoved = [NumPending, AllSucceeded, Callback](bool Success)
+    {
+        if (!Success)
+        {
+            *AllSucceeded = false;
+        }
+
+        if (--*NumPending == 0)
+        {
+            Callback(*AllSucceeded);
+        }
+    };
+
+    {
+        // Same order as TickEntityScripts.
+        std::scoped_lock TickEntitiesLocker(*TickEntitiesLock);
+        std::scoped_lock EntitiesLocker(*EntitiesLock);
+
+        EnableEntityTick = false;
+
+        // Send everything that's waiting, as we won't be able to once we've left.
+        for (SpaceEntity* Entity : TickUpdateEntities)
+        {
+            QueueEntityUpdate(Entity);
+        }
+        TickUpdateEntities.clear();
+
+        const bool WasRateLimited = std::exchange(EntityPatchRateLimitEnabled, false);
+        ProcessPendingEntityOperations();
+        EntityPatchRateLimitEnabled = WasRateLimited;
+
+        for (SpaceEntity* Entity : Entities)
+        {
+            if (Entity->GetIsTransient())
+            {
+                if (Entity->GetOwnerId() == MultiplayerConnectionInst->GetClientId())
+                {
+                    OwnedEntities.push_back(Entity);
+                }
+                else
+                {
+                    OtherIds.push_back(Entity->GetId());
+                }
+            }
+        }
+
+        *NumPending += OwnedEntities.size();
+        for (SpaceEntity* Entity : OwnedEntities)
+        {
+            DestroyEntity(Entity, OnRemoved);
+        }
+
+        RemoveEntitiesLocally(OtherIds);
+        ProcessPendingEntityOperations();
+
+        // Also stops listening for scripts to run, so that the next engine is able to.
+        DisableLeaderElection();
+
+        for (SpaceEntity* Entity : Entities)
+        {
+            if (EntityScript& Script = Entity->GetScript(); Script.HasEntityScriptComponent())
+            {
+                // Clears everything that the script has set up. It's run again if we re-enter.
+                Script.OnSourceChanged(Script.GetScriptSource());
+            }
+        }
+
+        // We don't have the server's messages for changes that arrived as patches, so build what they'd be from the entities.
+        PrecachedEntities = std::make_shared<FetchedEntities>();
+        for (const SpaceEntity* Entity : Entities)
+        {
+            MCSComponentPacker Packer;
+
+            for (const auto& Property : const_cast<SpaceEntity*>(Entity)->CreateReplicatedProperties())
+            {
+                Packer.WriteValue(Property.GetKey(), Property.Get());
+            }
+
+            const std::unique_ptr<const common::Array<uint16_t>> ComponentIds { Entity->GetComponents()->Keys() };
+            for (const uint16_t Id : *ComponentIds)
+            {
+                Packer.WriteValue(Id, const_cast<SpaceEntity*>(Entity)->GetComponent(Id));
+            }
+
+            PrecachedEntities->SeenIds.insert(Entity->GetId());
+            PrecachedEntities->Messages.emplace_back(Entity->GetId(), static_cast<uint64_t>(Entity->GetEntityType()), Entity->GetIsTransferable(),
+                Entity->GetIsPersistent(), Entity->GetOwnerId(), common::Convert(Entity->GetParentId()), Packer.GetComponents());
+        }
+
+        PrecacheState = EPrecacheState::Precached;
+    }
+
+    OnRemoved(true);
+}
+
+namespace
+{
+    // Whether applying New over the top of Old would do nothing. They may not be identical, as Old can come from ReturnToPrecached rather than from
+    // the server. That uses different integer types, and includes properties that the server doesn't know about because they've never been set.
+    bool ComponentDataMatches(const mcs::ItemComponentData& Old, const mcs::ItemComponentData& New)
+    {
+        if (Old == New)
+        {
+            return true;
+        }
+
+        using PropertyMap = std::map<uint16_t, mcs::ItemComponentData>;
+        const auto* OldProperties = std::get_if<PropertyMap>(&Old.GetValue());
+        const auto* NewProperties = std::get_if<PropertyMap>(&New.GetValue());
+
+        if (OldProperties == nullptr && NewProperties == nullptr)
+        {
+            return ToReplicatedValue(Old) == ToReplicatedValue(New);
+        }
+
+        if (OldProperties == nullptr || NewProperties == nullptr)
+        {
+            return false;
+        }
+
+        return std::all_of(NewProperties->begin(), NewProperties->end(),
+            [OldProperties](const auto& Property)
+            {
+                const auto OldIt = OldProperties->find(Property.first);
+                return OldIt != OldProperties->end() && ComponentDataMatches(OldIt->second, Property.second);
+            });
+    }
+}
+
+void OnlineRealtimeEngine::ApplyChangesSincePrecache(SpaceEntity& Entity, const mcs::ObjectMessage& Old, const mcs::ObjectMessage& New)
+{
+    using ComponentMap = std::map<uint16_t, mcs::ItemComponentData>;
+
+    constexpr auto ScriptSourceKey = static_cast<uint16_t>(ScriptComponentPropertyKeys::ScriptSource);
+    const auto GetProperties = [](const mcs::ItemComponentData& Component) { return std::get<ComponentMap>(Component.GetValue()); };
+    const auto GetTypeId = [](const ComponentMap& Properties) { return std::get<uint64_t>(Properties.at(COMPONENT_KEY_COMPONENTTYPE).GetValue()); };
+    const auto HasComponent = [&Entity](uint16_t Id) { return Entity.GetComponents()->HasKey(Id); };
+
+    const ComponentMap OldComponents = Old.GetComponents().value_or(ComponentMap { });
+    const ComponentMap NewComponents = New.GetComponents().value_or(ComponentMap { });
+
+    // An update with a different type is treated as a deletion, see AddComponentFromItemComponentDataPatch.
+    const mcs::ItemComponentData Deletion { ComponentMap {
+        { COMPONENT_KEY_COMPONENTTYPE, mcs::ItemComponentData { static_cast<uint64_t>(ComponentType::Delete) } } } };
+
+    ComponentMap Deletions;
+    ComponentMap Updates;
+    std::map<uint16_t, csp::common::ReplicatedValue> ScriptSources;
+
+    for (const auto& [Id, Component] : OldComponents)
+    {
+        if (Id < COMPONENT_KEY_END_COMPONENTS && NewComponents.count(Id) == 0 && HasComponent(Id))
+        {
+            Deletions.emplace(Id, Deletion);
+        }
+    }
+
+    for (const auto& [Id, Component] : NewComponents)
+    {
+        const auto OldIt = OldComponents.find(Id);
+        if (OldIt != OldComponents.end() && ComponentDataMatches(OldIt->second, Component))
+        {
+            continue;
+        }
+
+        if (Id >= COMPONENT_KEY_END_COMPONENTS)
+        {
+            // An entity property, such as position.
+            Updates.emplace(Id, Component);
+            continue;
+        }
+
+        ComponentMap Properties = GetProperties(Component);
+        const uint64_t TypeId = GetTypeId(Properties);
+
+        // We've already discarded this component because we don't know its type. ReturnToPrecached can't include those.
+        if (OldIt == OldComponents.end() && ComponentRegistry->Find(TypeId) == nullptr && Entity.DiscardedComponentIds.count(Id) > 0)
+        {
+            continue;
+        }
+
+        // Ids are reused, so this may be an unrelated component to the one we have.
+        if (HasComponent(Id) && Entity.GetComponent(Id)->GetTypeId() != TypeId)
+        {
+            Deletions.emplace(Id, Deletion);
+        }
+
+        if (TypeId == static_cast<uint64_t>(ComponentType::Delete))
+        {
+            continue;
+        }
+
+        // Patching the source would run the script immediately, and then FinishEntityFetch would run it again. Set it separately.
+        if (TypeId == static_cast<uint64_t>(ComponentType::ScriptData) && Properties.count(ScriptSourceKey) > 0)
+        {
+            ScriptSources.emplace(Id, ToReplicatedValue(Properties[ScriptSourceKey]));
+            Properties.erase(ScriptSourceKey);
+        }
+
+        Updates.emplace(Id, mcs::ItemComponentData { Properties });
+    }
+
+    const auto SetScriptSources = [&]()
+    {
+        for (const auto& [Id, Source] : ScriptSources)
+        {
+            if (HasComponent(Id) && Entity.GetComponent(Id)->GetComponentType() == ComponentType::ScriptData)
+            {
+                // Deliberately not the ScriptSpaceComponent override, which is what runs the script.
+                Entity.GetComponent(Id)->ComponentBase::SetPropertyFromPatch(ScriptSourceKey, Source);
+            }
+        }
+    };
+
+    // Patches always set the owner and parent. If they haven't changed since the precache then use the current ones, as they may have changed live.
+    const uint64_t OwnerId = Old.GetOwnerId() == New.GetOwnerId() ? Entity.GetOwnerId() : New.GetOwnerId();
+    const bool ParentChanged = Old.GetParentId() != New.GetParentId();
+    const std::optional<uint64_t> ParentId = ParentChanged ? New.GetParentId() : common::Convert(Entity.GetParentId());
+
+    if (!Deletions.empty())
+    {
+        Entity.GetStatePatcher()->ApplyPatchFromObjectPatch(
+            mcs::ObjectPatch { Entity.GetId(), Entity.GetOwnerId(), false, false, common::Convert(Entity.GetParentId()), Deletions });
+    }
+
+    if (Updates.empty() && !ParentChanged && OwnerId == Entity.GetOwnerId())
+    {
+        return;
+    }
+
+    // Before the patch, so that the update callback sees the new source. After, for components that the patch adds.
+    SetScriptSources();
+    Entity.GetStatePatcher()->ApplyPatchFromObjectPatch(mcs::ObjectPatch { Entity.GetId(), OwnerId, false, ParentChanged, ParentId, Updates });
+    SetScriptSources();
 }
 
 void OnlineRealtimeEngine::LockEntityUpdate() { EntitiesLock->lock(); }
@@ -894,6 +1491,13 @@ void OnlineRealtimeEngine::LocalDestroyAllEntities()
 
 void OnlineRealtimeEngine::QueueEntityUpdate(SpaceEntity* EntityToUpdate)
 {
+    // Every engine is ticked whilst the shared connection is alive, so without this we'd send patches for a space we aren't in.
+    if (IsPrecached())
+    {
+        LogSystem->LogMsg(csp::common::LogLevel::Warning, "Entity update dropped, the realtime engine is precached and has not entered its space.");
+        return;
+    }
+
     // If we have nothing to update, don't allow a patch to be sent.
     if (!EntityToUpdate->GetStatePatcher()->HasPendingPatch())
     {
